@@ -4,4 +4,5 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+    base: '/cs/courses/cs571/f26/projects/p76/',
 })
