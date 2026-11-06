@@ -7,12 +7,14 @@
 // ---------------------------------------------------------------------------
 
 import { useState } from 'react'
-import { navigate } from '../router/hashRouter'
+import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import ImageUpload from '../components/ImageUpload'
 import { useData } from '../context/DataContext'
 
 function AddShowPage() {
+  const navigate = useNavigate()
+
   // bands and venues fill the dropdown menus; addShow saves the new show.
   const { bands, venues, addShow } = useData()
 

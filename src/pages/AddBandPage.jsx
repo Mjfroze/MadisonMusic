@@ -4,13 +4,14 @@
 // ---------------------------------------------------------------------------
 
 import { useState } from 'react'
-import { navigate } from '../router/hashRouter'
+import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import ImageUpload from '../components/ImageUpload'
 import ContactField from '../components/ContactField'
 import { useData } from '../context/DataContext'
 
 function AddBandPage() {
+  const navigate = useNavigate()
   const { addBand } = useData()
 
   // All the form's values live together in one object. `contact` is itself a small object

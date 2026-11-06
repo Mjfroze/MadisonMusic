@@ -1,4 +1,4 @@
-import { Link } from '../router/Link'
+import { Link } from 'react-router-dom'
 
 // Shows a name as a link to its page IF that name matches an item in `items`; otherwise plain text.
 // Example: <EntityLink name="Radiohead" items={bands} basePath="/bands" /> links to /bands/<id>

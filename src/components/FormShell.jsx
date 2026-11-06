@@ -1,4 +1,4 @@
-import { Link } from '../router/Link'
+import { Link } from 'react-router-dom'
 
 // The gray form card used by the three "Add" pages: a title, a red X that goes back
 // to Add Music, the form fields (`children`), and a green submit button.

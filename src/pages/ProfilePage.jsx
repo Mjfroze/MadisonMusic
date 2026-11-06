@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------------
 
 import { useState } from 'react'
-import { Link } from '../router/Link'
+import { Link } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import EntityLink from '../components/EntityLink'
 import EditProfileModal from '../components/EditProfileModal'

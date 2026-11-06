@@ -3,7 +3,7 @@
 // (for example someone types /#/banana). It tells the user and links back home.
 // ---------------------------------------------------------------------------
 
-import { Link } from '../router/Link'
+import { Link } from 'react-router-dom'
 
 function NotFoundPage() {
   return (

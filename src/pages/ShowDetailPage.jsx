@@ -1,18 +1,19 @@
-// ---------------------------------------------------------------------------
+// ==================================================
 // ShowDetailPage: the page for ONE show, like the band and venue detail pages.
 // It opens when you click a show in Upcoming Shows, on the Shows page, or on My Music.
 // URL: /#/shows/<show id>, e.g. /#/shows/s1. The `id` prop comes from that URL (see App.jsx).
 // PLACEHOLDER design: build it out later.
-// ---------------------------------------------------------------------------
+// ==================================================
 
-import { Link } from '../router/Link'
+import { Link, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink'
 import EntityLink from '../components/EntityLink'
 import ImageBox from '../components/ImageBox'
 import { useData } from '../context/DataContext'
 import { formatLongDate } from '../utils/dates'
 
-function ShowDetailPage({ id }) {
+function ShowDetailPage() {
+  const { id } = useParams()
   const { shows, bands, venues } = useData()
 
   // Find the show with this id (undefined if there isn't one).

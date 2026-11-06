@@ -5,7 +5,7 @@
 // ==================================================
 
 import { useState } from 'react'
-import { Link } from '../router/Link'
+import { Link } from 'react-router-dom'
 
 // Each section has a label and the options inside it.
 // TO ADD AN OPTION: add a line to `items` (and a page + route for it in App.jsx).

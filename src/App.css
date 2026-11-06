@@ -691,3 +691,13 @@ a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4
 }
 .back-link:hover { text-decoration: underline; }
 .back-link:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+
+/* The Back link is sometimes a <button>; make it look the same as the link version. */
+button.back-link {
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

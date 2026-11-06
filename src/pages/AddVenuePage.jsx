@@ -5,13 +5,14 @@
 // ---------------------------------------------------------------------------
 
 import { useState } from 'react'
-import { navigate } from '../router/hashRouter'
+import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import ImageUpload from '../components/ImageUpload'
 import ContactField from '../components/ContactField'
 import { useData } from '../context/DataContext'
 
 function AddVenuePage() {
+  const navigate = useNavigate()
   const { addVenue } = useData()
 
   // `tags` starts as empty text here; it becomes a list only on submit.

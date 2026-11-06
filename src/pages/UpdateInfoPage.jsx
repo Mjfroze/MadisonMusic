@@ -5,13 +5,15 @@
 // ==================================================
 
 import { useState } from 'react'
-import { navigate } from '../router/hashRouter'
+import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
 import ContactField from '../components/ContactField'
 import { useEditableItems } from '../hooks/useEditableItems'
 
 function UpdateInfoPage({ kind }) {
+  const navigate = useNavigate()
+  
   const { label, items, nameOf, update } = useEditableItems(kind)
   const isShow = kind === 'show'
 
