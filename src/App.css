@@ -84,7 +84,6 @@
 }
 
 /* ---------- Sidebar overlay ---------- */
-/* The backdrop covers the whole screen and dims whatever is underneath. */
 /* The backdrop covers the whole screen and dims whatever is underneath.
    It is invisible (opacity 0) and ignores clicks until the --visible class is added. */
 .sidebar-backdrop {
@@ -311,7 +310,8 @@
 /* Turns off the slide/fade animations for people whose device is set to reduce motion. */
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
-  .sidebar-backdrop { transition: none; }
+  .sidebar-backdrop,
+  .add-link__arrow { transition: none; }
 }
 
 /* =====================================================
@@ -485,6 +485,7 @@ a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4
 }
 .button:focus-within,
 .button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.button:disabled { opacity: 0.5; cursor: not-allowed; }
 .button--primary { background: #2a8a38; color: #fff; }
 .button--primary:hover { background: #226f2d; }
 .button--peach { background: var(--peach); color: var(--text); }
@@ -596,13 +597,21 @@ a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4
   flex-direction: column;
   gap: 36px;
 }
+/* Each section header is a <button>, so remove the browser's default button look. */
 .add-link {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
   color: inherit;
-  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
 }
+
 .add-link__label { font-size: 1.4rem; font-weight: 700; }
 .add-link__line { flex: 1; border-bottom: 2px dotted #888; }
 .add-link__arrow {
@@ -613,6 +622,31 @@ a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4
   border: 2px solid var(--text);
   border-radius: 50%;
   font-size: 1.2rem;
+  transition: transform 0.2s ease;
+}
+
+/* When a section is open, turn its arrow to point down. */
+.add-link[aria-expanded='true'] .add-link__arrow { transform: rotate(90deg); }
+
+/* The options inside an open section, indented under the header. */
+.add-submenu {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0 0 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.add-submenu__link {
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.add-submenu__link:hover { color: var(--red); text-decoration: underline; }
+.add-submenu__link:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .add-link:hover .add-link__arrow { background: var(--red); border-color: var(--red); color: #fff; }
 .add-link:focus-visible { outline: 2px solid var(--orange); outline-offset: 6px; border-radius: 6px; }
@@ -621,15 +655,6 @@ a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4
    Show links and Back links
    ===================================================== */
 
-/* Each line in the Upcoming Shows box is a link. Keep the normal text color and underline on hover,
-   so it reads as part of the box but still shows it can be clicked. */
-.panel__link {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-}
-.panel__link:hover { text-decoration: underline; }
-.panel__link:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
 
 /* Links inside the detail pages (band/venue/show) share the app's red. */
 .detail__text a { color: var(--red); font-weight: 600; }
