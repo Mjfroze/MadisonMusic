@@ -1,4 +1,4 @@
-import { Link } from '../router/Link'
+import { Link } from 'react-router-dom'
 
 // The bar at the top of every page.
 // Props: `title` is the page name, `onMenuClick` is called when the hamburger button is pressed.

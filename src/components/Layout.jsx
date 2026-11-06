@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
 import Header from './Header'
 import Sidebar from './Sidebar'
 import Footer from './Footer'
@@ -21,26 +22,26 @@ function titleFor(path) {
 }
 
 // The shared frame around every page: header + sidebar overlay + footer.
-// Props: `path` is the current URL, `children` is the page to draw in the middle.
-function Layout({ path, children }) {
-  // Is the sidebar menu open? (starts closed)
+// <Outlet /> is where React Router draws the page that matches the URL.
+function Layout() {
+  const { pathname } = useLocation() // the current path, like '/shows'
   const [menuOpen, setMenuOpen] = useState(false)
-  // useCallback keeps this the same function between redraws (the sidebar's Escape-key code needs that).
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
-  // Every time the page (path) changes, scroll back to the top.
+  // Every time the page changes, scroll back to the top.
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [path])
+  }, [pathname])
 
   return (
     <div className="app">
       <Sidebar open={menuOpen} onClose={closeMenu} />
-      <Header title={titleFor(path)} onMenuClick={() => setMenuOpen(true)} />
-      <main className="main">{children}</main>
+      <Header title={titleFor(pathname)} onMenuClick={() => setMenuOpen(true)} />
+      <main className="main"><Outlet /></main>
       <Footer />
     </div>
   )
 }
 
 export default Layout
+  

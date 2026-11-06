@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------------------
+// ==================================================
 // DetailPage: a PLACEHOLDER page for ONE band or ONE venue. Build out its real design later.
 // It is used for both: App.jsx draws it for "/bands/:id" with kind="band", and for
 // "/venues/:id" with kind="venue". (Shows have their own page: ShowDetailPage.jsx.)
@@ -6,13 +6,15 @@
 // Props (inputs):
 //   kind - the text 'band' or 'venue'
 //   id   - which item to show. It comes from the URL: "/bands/b2" gives id "b2".
-// ---------------------------------------------------------------------------
+// ==================================================
 
+import { useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink'
 import ImageBox from '../components/ImageBox'
 import { useData } from '../context/DataContext'
 
-function DetailPage({ kind, id }) {
+function DetailPage({ kind }) {
+  const { id } = useParams()
   const { bands, venues } = useData()
 
   // true when we're showing a band, false for a venue.

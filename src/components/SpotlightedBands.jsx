@@ -1,4 +1,4 @@
-import { Link } from '../router/Link'
+import { Link } from 'react-router-dom'
 import { formatShortDate } from '../utils/dates'
 
 // The peach "Spotlighted Bands" box on the home screen.

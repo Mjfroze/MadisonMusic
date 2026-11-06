@@ -5,13 +5,15 @@
 // ==================================================
 
 import { useState } from 'react'
-import { navigate } from '../router/hashRouter'
+import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
 import ImageUpload from '../components/ImageUpload'
 import { useEditableItems } from '../hooks/useEditableItems'
 
 function AddPhotosPage({ kind }) {
+  const navigate = useNavigate()
+
   const { label, items, nameOf, update } = useEditableItems(kind)
   const [id, setId] = useState('')
   const [image, setImage] = useState(null)

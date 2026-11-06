@@ -1,4 +1,4 @@
-import { NavLink } from '../router/Link'
+import { NavLink } from 'react-router-dom'
 import { useOverlay } from '../hooks/useOverlay'
 
 // The links shown in the menu: `label` is the text, `to` is the page it goes to.

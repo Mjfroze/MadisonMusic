@@ -1,4 +1,4 @@
-import { Link } from '../router/Link'
+import { Link } from 'react-router-dom'
 import ImageBox from './ImageBox'
 
 // One tile in the Shows / Bands / Venues / My Music grids: an image, a bold title, and up to two lines of text.
