@@ -17,6 +17,8 @@ import AddShowPage from './pages/AddShowPage'
 import AddBandPage from './pages/AddBandPage'
 import AddVenuePage from './pages/AddVenuePage'
 import NotFoundPage from './pages/NotFoundPage'
+import UpdateInfoPage from './pages/UpdateInfoPage'
+import AddPhotosPage from './pages/AddPhotosPage'
 import './App.css' // The main stylesheet for the whole app
 
 // The list of pages. Each entry says "when the URL is `path`, draw this page".
@@ -37,6 +39,12 @@ const ROUTES = [
   { path: '/add-music/show', page: () => <AddShowPage /> },
   { path: '/add-music/band', page: () => <AddBandPage /> },
   { path: '/add-music/venue', page: () => <AddVenuePage /> },
+  { path: '/add-music/show/update', page: () => <UpdateInfoPage key="show" kind="show" /> },
+  { path: '/add-music/band/update', page: () => <UpdateInfoPage key="band" kind="band" /> },
+  { path: '/add-music/venue/update', page: () => <UpdateInfoPage key="venue" kind="venue" /> },
+  { path: '/add-music/show/photos', page: () => <AddPhotosPage key="show" kind="show" /> },
+  { path: '/add-music/band/photos', page: () => <AddPhotosPage key="band" kind="band" /> },
+  { path: '/add-music/venue/photos', page: () => <AddPhotosPage key="venue" kind="venue" /> },
 ]
 
 function App() {

@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------------------
+// ==================================================
 // DataProvider: the "storage room" for the whole app's data.
 //
 // It keeps the lists of shows, bands, and venues, plus the user's profile, and shares
@@ -7,7 +7,7 @@
 //
 // IMPORTANT: the data only lives in the browser's memory. Refreshing the page resets
 // everything back to the placeholder data. A real app would save to a server instead.
-// ---------------------------------------------------------------------------
+// ==================================================
 
 // useState = "remember a value between redraws". useMemo = "remember a calculated result".
 import { useMemo, useState } from 'react'
@@ -22,6 +22,11 @@ import { makeId } from '../utils/ids'
 //
 // `children` is whatever is placed between <DataProvider> and </DataProvider>
 // (in App.jsx that's the entire app).
+// Returns a function that copies a list, applying `changes` to the item whose id matches.
+// .map builds a NEW list, so we never change the shared data directly.
+const replaceById = (id, changes) => (list) =>
+  list.map((item) => (item.id === id ? { ...item, ...changes } : item))
+
 function DataProvider({ children }) {
   // Each line below creates one piece of remembered data.
   //   const [thing, setThing] = useState(startingValue)
@@ -58,6 +63,11 @@ function DataProvider({ children }) {
 
       // Same idea for venues. New venues start as not saved.
       addVenue: (venue) => setVenues((prev) => [...prev, { ...venue, id: makeId('v'), saved: false }]),
+      // updateBand('b2', { description: 'New text' }) changes only the fields given.
+      // TODO: send as a request for review instead of changing straight away
+      updateShow: (id, changes) => setShows(replaceById(id, changes)),
+      updateBand: (id, changes) => setBands(replaceById(id, changes)),
+      updateVenue: (id, changes) => setVenues(replaceById(id, changes)),
 
       // updateProfile({ bio: 'Hi' }) keeps the old profile but overwrites only the fields given.
       // In { ...prev, ...changes } the later spread (changes) wins when both have the same field.
