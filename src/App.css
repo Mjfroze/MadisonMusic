@@ -296,6 +296,10 @@
   font-size: 0.85rem;
 }
 .footer a { text-decoration: none; }
+/* margin-left: auto pushes the Team login link to the right end of the footer. */
+.footer__team { margin-left: auto; color: #555; }
+.footer__team:hover { color: var(--red); text-decoration: underline; }
+.footer__team:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
 .footer__help {
   width: 28px;
   height: 28px;
@@ -701,3 +705,24 @@ button.back-link {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ---------- Admin ---------- */
+.admin__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin__top .section-title { margin: 0; }
+.admin__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.admin__card { padding: 16px 20px; background: var(--gray); border-radius: 8px; }
+.admin__meta { margin: 0 0 4px; font-size: 0.85rem; color: #555; text-transform: capitalize; }
+.admin__title { margin: 0 0 10px; font-size: 1.15rem; }
+.admin__data { margin: 0 0 14px; display: grid; gap: 6px; }
+.admin__data div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; }
+.admin__data dt { font-weight: 700; }
+.admin__data dd { margin: 0; overflow-wrap: anywhere; }
+.admin__image { width: 140px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; }
+.admin__actions { display: flex; gap: 10px; }
+.admin__error { color: var(--red); font-weight: 600; }

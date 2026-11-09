@@ -1,7 +1,7 @@
 // ==================================================
-// AddPhotosPage: the form for adding a photo to an existing show, band or venue.
-// App.jsx draws it with kind="show", kind="band" or kind="venue".
-// For now each item has ONE image, so this replaces it.
+// AddPhotosPage: the form for requesting a new photo for a show, band or venue.
+// The photo is uploaded right away, but only replaces the item's image after
+// an admin approves the request.
 // ==================================================
 
 import { useState } from 'react'
@@ -10,28 +10,41 @@ import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
 import ImageUpload from '../components/ImageUpload'
 import { useEditableItems } from '../hooks/useEditableItems'
+import { submitRequest, uploadPhoto } from '../lib/requests'
 
 function AddPhotosPage({ kind }) {
   const navigate = useNavigate()
-
-  const { label, items, nameOf, update } = useEditableItems(kind)
+  const { label, items, nameOf } = useEditableItems(kind)
   const [id, setId] = useState('')
-  const [image, setImage] = useState(null)
+  const [image, setImage] = useState(null) // preview address
+  const [imageFile, setImageFile] = useState(null) // the file to upload
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    // TODO: send as a request for review instead of changing straight away
-    update(id, { image })
-    navigate(`/${kind}s/${id}`)
+    setSubmitting(true)
+    try {
+      const url = await uploadPhoto(imageFile)
+      await submitRequest({ kind, action: 'photo', targetId: id, data: { image: url } })
+      alert('Thanks! Your photo was sent to the Madison Music team for review.')
+      navigate(`/${kind}s/${id}`)
+    } catch (err) {
+      console.error(err)
+      alert('Sorry, something went wrong. Please try again.')
+      setSubmitting(false)
+    }
   }
 
   return (
-    // The submit button stays disabled until an image has been chosen.
     <FormShell title={`Add ${label} Photos`} onSubmit={handleSubmit}
-      submitLabel="Request Photo" submitDisabled={!image}>
+      submitLabel="Request Photo" submitDisabled={!imageFile || submitting}>
       <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
         onChange={(e) => setId(e.target.value)} />
-      <ImageUpload label="Photo" value={image} onChange={setImage} />
+      <ImageUpload label="Photo" value={image}
+        onChange={(url, file) => {
+          setImage(url)
+          setImageFile(file)
+        }} />
     </FormShell>
   )
 }

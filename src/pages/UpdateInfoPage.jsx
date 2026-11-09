@@ -1,7 +1,7 @@
 // ==================================================
 // UpdateInfoPage: the form for requesting changes to an existing show, band or venue.
 // App.jsx draws it with kind="show", kind="band" or kind="venue".
-// Fields start empty; only the ones the user fills in are changed.
+// Fields start empty; only the ones the user fills in are sent.
 // ==================================================
 
 import { useState } from 'react'
@@ -10,30 +10,42 @@ import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
 import ContactField from '../components/ContactField'
 import { useEditableItems } from '../hooks/useEditableItems'
+import { submitRequest } from '../lib/requests'
 
 function UpdateInfoPage({ kind }) {
   const navigate = useNavigate()
-  
-  const { label, items, nameOf, update } = useEditableItems(kind)
+  const { label, items, nameOf } = useEditableItems(kind)
   const isShow = kind === 'show'
 
   const [form, setForm] = useState({
     id: '', description: '', price: '', contact: { type: 'Instagram', handle: '' },
   })
+  const [submitting, setSubmitting] = useState(false)
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     // Collect only the fields that were filled in.
     const changes = {}
     if (form.description.trim()) changes.description = form.description.trim()
-    if (isShow && form.price.trim()) changes.price = form.price.trim()
+    if (isShow && form.price.trim()) changes.price = formatPrice(form.price)
     if (!isShow && form.contact.handle.trim()) {
       changes.contact = { ...form.contact, handle: form.contact.handle.trim() }
     }
-    // TODO: send as a request for review instead of changing straight away
-    update(form.id, changes)
-    navigate(`/${kind}s/${form.id}`) // e.g. /venues/v6, that item's own page
+    if (Object.keys(changes).length === 0) {
+      alert('Fill in at least one field to change.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      await submitRequest({ kind, action: 'update', targetId: form.id, data: changes })
+      alert('Thanks! Your update was sent to the Madison Music team for review.')
+      navigate(`/${kind}s/${form.id}`)
+    } catch (err) {
+      console.error(err)
+      alert('Sorry, something went wrong. Please try again.')
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -41,6 +53,7 @@ function UpdateInfoPage({ kind }) {
       title={isShow ? 'Update Show Info' : 'Update Info/Contacts'}
       onSubmit={handleSubmit}
       submitLabel="Request Update"
+      submitDisabled={submitting}
     >
       <ItemSelect label={label} items={items} nameOf={nameOf} value={form.id}
         onChange={setField('id')} />
@@ -49,7 +62,6 @@ function UpdateInfoPage({ kind }) {
         <textarea value={form.description} onChange={setField('description')}
           placeholder="Change description… (optional)" />
       </label>
-      {/* Shows get a price field; bands and venues get a contact field. */}
       {isShow ? (
         <label className="field">
           <span className="field__label">Ticket price</span>

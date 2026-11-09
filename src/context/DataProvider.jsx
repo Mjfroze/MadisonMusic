@@ -1,84 +1,78 @@
 // ==================================================
-// DataProvider: the "storage room" for the whole app's data.
-//
-// It keeps the lists of shows, bands, and venues, plus the user's profile, and shares
-// them (and the functions that change them) with every component inside it.
-// Any component can read them by calling useData() (see DataContext.js).
-//
-// IMPORTANT: the data only lives in the browser's memory. Refreshing the page resets
-// everything back to the placeholder data. A real app would save to a server instead.
+// DataProvider: loads the app's shows, bands and venues from Supabase and shares
+// them with every component. Components read them with useData().
+// Forms don't change this data directly; they send requests (src/lib/requests.js)
+// that an admin approves on the Admin page.
 // ==================================================
 
-// useState = "remember a value between redraws". useMemo = "remember a calculated result".
-import { useMemo, useState } from 'react'
-// The shared "channel" that this file puts data into (created in DataContext.js).
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DataContext } from './DataContext'
-// The fake starting data.
-import { BANDS, PROFILE, SHOWS, VENUES } from '../data/placeholderData'
-// A helper that creates unique ids for new items.
-import { makeId } from '../utils/ids'
+import { PROFILE } from '../data/placeholderData'
+import { supabase } from '../lib/supabase'
 
-// TODO: replace the useState starting values and the add* functions with real API calls.
-//
-// `children` is whatever is placed between <DataProvider> and </DataProvider>
-// (in App.jsx that's the entire app).
-// Returns a function that copies a list, applying `changes` to the item whose id matches.
-// .map builds a NEW list, so we never change the shared data directly.
-const replaceById = (id, changes) => (list) =>
-  list.map((item) => (item.id === id ? { ...item, ...changes } : item))
+// Fetches all three lists at once. It only RETURNS the data; DataProvider stores it.
+async function fetchAll() {
+  const [showsRes, bandsRes, venuesRes] = await Promise.all([
+    // 'bandId:band_id' renames the database column band_id to bandId,
+    // the name the rest of the app already uses.
+    supabase.from('shows').select('*, bandId:band_id').order('date'),
+    supabase.from('bands').select('*').order('name'),
+    supabase.from('venues').select('*').order('name'),
+  ])
+  const error = showsRes.error || bandsRes.error || venuesRes.error
+  if (error) console.error('Could not load data from Supabase:', error.message)
+  return {
+    shows: showsRes.data ?? [],
+    bands: bandsRes.data ?? [],
+    venues: venuesRes.data ?? [],
+  }
+}
 
 function DataProvider({ children }) {
-  // Each line below creates one piece of remembered data.
-  //   const [thing, setThing] = useState(startingValue)
-  //   - `thing`    : the current value (read it anywhere)
-  //   - `setThing` : the function to replace it (this also makes React redraw the screen)
-  // Never change `thing` directly (like thing.push(...)); always call setThing with a NEW value.
-  const [shows, setShows] = useState(SHOWS)
-  const [bands, setBands] = useState(BANDS)
-  const [venues, setVenues] = useState(VENUES)
+  const [shows, setShows] = useState([])
+  const [bands, setBands] = useState([])
+  const [venues, setVenues] = useState([])
+  const [loading, setLoading] = useState(true)
+  // There is no login for regular users yet, so the profile is still placeholder data.
   const [profile, setProfile] = useState(PROFILE)
 
-  // Bundle everything we want to share into one object called `value`.
-  // useMemo makes React reuse the same object until one of the items in the list at the
-  // bottom ([shows, bands, venues, profile]) changes. Without it, a new object would be
-  // created on every redraw and every component using the data would redraw needlessly.
+  // Stores freshly loaded lists.
+  const applyData = useCallback((data) => {
+    setShows(data.shows)
+    setBands(data.bands)
+    setVenues(data.venues)
+    setLoading(false)
+  }, [])
+
+  // Load once when the site opens. `ignore` stops a late reply from being stored
+  // after this component has gone away.
+  useEffect(() => {
+    let ignore = false
+    fetchAll().then((data) => {
+      if (!ignore) applyData(data)
+    })
+    return () => {
+      ignore = true
+    }
+  }, [applyData])
+
+  // The Admin page calls refresh() after approving a request.
+  const refresh = useCallback(() => fetchAll().then(applyData), [applyData])
+
   const value = useMemo(
     () => ({
-      // ----- The data itself (read-only for components) -----
       shows,
       bands,
       venues,
       profile,
-
-      // ----- Functions components call to change the data -----
-
-      // addShow(show): `prev` is the current list of shows.
-      //   [...prev, newItem] builds a NEW list: everything in `prev`, then the new item at the end.
-      //   { ...show, id: ..., saved: false } builds a NEW object: all fields of `show`, plus a
-      //   freshly made id and saved set to false. makeId('s') gives ids like "s" + random text.
-      addShow: (show) => setShows((prev) => [...prev, { ...show, id: makeId('s'), saved: false }]),
-
-      // Same idea for bands. New bands start as not liked.
-      addBand: (band) => setBands((prev) => [...prev, { ...band, id: makeId('b'), liked: false }]),
-
-      // Same idea for venues. New venues start as not saved.
-      addVenue: (venue) => setVenues((prev) => [...prev, { ...venue, id: makeId('v'), saved: false }]),
-      // updateBand('b2', { description: 'New text' }) changes only the fields given.
-      // TODO: send as a request for review instead of changing straight away
-      updateShow: (id, changes) => setShows(replaceById(id, changes)),
-      updateBand: (id, changes) => setBands(replaceById(id, changes)),
-      updateVenue: (id, changes) => setVenues(replaceById(id, changes)),
-
-      // updateProfile({ bio: 'Hi' }) keeps the old profile but overwrites only the fields given.
-      // In { ...prev, ...changes } the later spread (changes) wins when both have the same field.
+      loading,
+      refresh,
+      // updateProfile({ bio: 'Hi' }) keeps the old profile but overwrites the fields given.
       updateProfile: (changes) => setProfile((prev) => ({ ...prev, ...changes })),
     }),
-    // The "dependency list": only rebuild `value` when one of these changes.
-    [shows, bands, venues, profile],
+    [shows, bands, venues, profile, loading, refresh],
   )
 
-  // Provide `value` to everything inside. Any component below this point can now call
-  // useData() and receive it.
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>
 }
 

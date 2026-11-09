@@ -20,6 +20,7 @@ import AddBandPage from './pages/AddBandPage'
 import AddVenuePage from './pages/AddVenuePage'
 import UpdateInfoPage from './pages/UpdateInfoPage'
 import AddPhotosPage from './pages/AddPhotosPage'
+import AdminPage from './pages/AdminPage'
 import NotFoundPage from './pages/NotFoundPage'
 import './App.css'
 
@@ -51,6 +52,7 @@ function App() {
           <Route path="add-music/band/photos" element={<AddPhotosPage key="band" kind="band" />} />
           <Route path="add-music/venue/photos"
             element={<AddPhotosPage key="venue" kind="venue" />} />
+          <Route path="admin" element={<AdminPage />} />
           {/* "*" matches any URL not listed above. */}
           <Route path="*" element={<NotFoundPage />} />
         </Route>

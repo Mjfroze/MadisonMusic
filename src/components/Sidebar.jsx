@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useOverlay } from '../hooks/useOverlay'
+import { useAdmin } from '../hooks/useAdmin'
 
 // The links shown in the menu: `label` is the text, `to` is the page it goes to.
 // TO ADD A MENU ITEM: add a line here.
@@ -19,6 +20,8 @@ const NAV_ITEMS = [
 function Sidebar({ open, onClose }) {
   // Adds the Escape-key handling and stops the page behind from scrolling while open.
   useOverlay(open, onClose)
+  const { isAdmin } = useAdmin()
+  const navItems = isAdmin ? [...NAV_ITEMS, { label: 'Admin', to: '/admin' }] : NAV_ITEMS
 
   return (
     <>
@@ -40,7 +43,7 @@ function Sidebar({ open, onClose }) {
         </button>
         <ul>
           {/* One link per item in NAV_ITEMS. `key` helps React track list items. */}
-          {NAV_ITEMS.map(({ label, to }) => (
+          {navItems.map(({ label, to }) => (
             <li key={to}>
               <NavLink to={to} onClick={onClose} tabIndex={open ? 0 : -1}>
                 {label}
