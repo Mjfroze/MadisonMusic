@@ -8,29 +8,27 @@
 // things like `show.date >= todayKey`.
 // ---------------------------------------------------------------------------
 
-// toKey: Date object -> "YYYY-MM-DD".   Example: toKey(new Date()) -> "2026-11-05"
+//toKey: Date object -> "YYYY-MM-DD".   Example: toKey(new Date()) -> "2026-11-05"
 export function toKey(date) {
   const y = date.getFullYear()
-  // JavaScript numbers months from 0 (January = 0, December = 11), so add 1 to get the usual number.
-  // String(...) turns the number into text, and padStart(2, '0') pads on the left with "0"
-  // until the text is 2 characters long: "5" becomes "05", "11" stays "11".
+  //JavaScript numbers months from 0 (January = 0, December = 11), so add 1 to get the usual number.
+  //String(...) turns the number into text, and padStart(2, '0') pads on the left with "0"
+  //until the text is 2 characters long: "5" becomes "05", "11" stays "11".
   const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0') // getDate() = day of the month (1-31)
-  // Backticks with ${...} put the values into one piece of text.
+  const d = String(date.getDate()).padStart(2, '0') //getDate() = day of the month (1-31)
+  //Backticks with ${...} put the values into one piece of text.
   return `${y}-${m}-${d}`
 }
 
-// fromKey: "YYYY-MM-DD" -> Date object. This is the reverse of toKey.
+//fromKey: "YYYY-MM-DD" -> Date object. This is the reverse of toKey.
 export function fromKey(key) {
-  // key.split('-') cuts "2026-11-05" into ["2026", "11", "05"].
-  // .map(Number) turns each piece of text into a real number: [2026, 11, 5].
-  // The [y, m, d] on the left unpacks those three numbers into three variables.
+  //Turns the date into three variables
   const [y, m, d] = key.split('-').map(Number)
-  // new Date(year, month, day). Subtract 1 from the month because JavaScript months start at 0.
+  //new Date(year, month, day). Subtract 1 from the month because JavaScript months start at 0.
   return new Date(y, m - 1, d)
 }
 
-// addDays: returns the date that is `days` later than `date`. Use a negative number to go back.
+//addDays: returns the date that is `days` later than `date`. Use a negative number to go back.
 //   addDays(today, 1) is tomorrow; addDays(today, -7) is a week ago.
 export function addDays(date, days) {
   // Make a copy first. setDate() would otherwise change the original date, surprising

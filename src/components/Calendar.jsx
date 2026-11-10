@@ -3,37 +3,36 @@ import { toKey } from '../utils/dates'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-// A month calendar with previous/next buttons.
-// Days with a show get a red box; days with a show by a liked band get an orange box.
-// Prop: `showsByDate` is an object like { '2026-11-07': [show, show], ... }
-// where each show also has `bandName` and `liked`.
+//A month calendar with previous/next buttons.
+//Days with a show get a red box; days with a show by a liked band get an orange box.
+//Prop: `showsByDate` is an object like { '2026-11-07': [show, show], ... }
+//where each show also has `bandName` and `liked`.
 function Calendar({ showsByDate }) {
   const today = new Date()
-  // `viewDate` is the first day of the month currently being viewed. It starts on this month.
+  //`viewDate` is the first day of the month currently being viewed. It starts on this month.
   const [viewDate, setViewDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
 
   const year = viewDate.getFullYear()
-  const month = viewDate.getMonth() // 0 = January
+  const month = viewDate.getMonth() //0 = January
   const monthLabel = viewDate.toLocaleString('en-US', { month: 'long', year: 'numeric' }) // "November 2026"
 
   // --- Build the grid of days ---
-  // A calendar shows whole weeks, so the first row usually starts with days from the previous month.
+  //A calendar shows whole weeks, so the first row usually starts with days from the previous month.
   const firstOfMonth = new Date(year, month, 1)
-  // getDay() is the weekday of the 1st (0 = Sunday). Stepping back that many days lands on the
-  // Sunday that starts the grid. (JavaScript handles "day 0 or negative" by going into last month.)
+  //getDay() is the weekday of the 1st (0 = Sunday). Stepping back that many days lands on the
+  //Sunday that starts the grid. (JavaScript handles "day 0 or negative" by going into last month.)
   const gridStart = new Date(year, month, 1 - firstOfMonth.getDay())
-  // Make 42 cells (6 weeks x 7 days). Each cell knows its date, its text key, and whether it
-  // belongs to the month we're viewing.
+  //Make 42 cells (6 weeks x 7 days). Each cell knows its date, its text key, and whether it belongs to the month we're viewing.
   const cells = Array.from({ length: 42 }, (_, i) => {
     const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i)
     return { date, key: toKey(date), inMonth: date.getMonth() === month }
   })
 
-  // If the 6th week is entirely next month (cell 35 isn't in this month), hide it and show 5 weeks.
+  //If the 6th week is entirely next month (cell 35 isn't in this month), hide it and show 5 weeks.
   const visibleCells = cells.slice(0, cells[35].inMonth ? 42 : 35)
 
-  // Move to another month. delta is -1 (previous) or +1 (next).
-  // JavaScript fixes overflow itself: month 12 becomes January of the next year.
+  //Move to another month. delta is -1 (previous) or +1 (next).
+  //JavaScript fixes overflow itself: month 12 becomes January of the next year.
   const changeMonth = (delta) => setViewDate(new Date(year, month + delta, 1))
   const todayKey = toKey(today)
 
@@ -53,16 +52,16 @@ function Calendar({ showsByDate }) {
 
         {/* One box for each day. */}
         {visibleCells.map(({ date, key, inMonth }) => {
-          const shows = showsByDate[key] || [] // shows on this day (empty list if none)
+          const shows = showsByDate[key] || [] //shows on this day (empty list if none)
           const hasShow = shows.length > 0
-          const hasLiked = shows.some((s) => s.liked) // is any show by a liked band?
-          // Build the CSS class list. `condition && 'class'` gives the class only when the
-          // condition is true; filter(Boolean) throws away the false/empty ones.
+          const hasLiked = shows.some((s) => s.liked) //is any show by a liked band?
+          //Build the CSS class list. `condition && 'class'` gives the class only when the
+          //condition is true; filter(Boolean) throws away the false/empty ones.
           const classes = [
             'calendar__day',
-            !inMonth && 'calendar__day--outside', // grayed out (belongs to another month)
-            key === todayKey && 'calendar__day--today', // bold (today)
-            hasShow && (hasLiked ? 'calendar__day--liked' : 'calendar__day--show'), // orange or red box
+            !inMonth && 'calendar__day--outside', //grayed out (belongs to another month)
+            key === todayKey && 'calendar__day--today', //bold (today)
+            hasShow && (hasLiked ? 'calendar__day--liked' : 'calendar__day--show'), //orange or red box
           ].filter(Boolean).join(' ')
 
           return (
