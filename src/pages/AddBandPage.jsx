@@ -1,0 +1,69 @@
+// AddBandPage: the form for requesting a new band. Same pattern as AddShowPage.
+
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import FormShell from '../components/FormShell'
+import ImageUpload from '../components/ImageUpload'
+import ContactField from '../components/ContactField'
+import { submitRequest, uploadPhoto } from '../lib/requests'
+
+function AddBandPage() {
+  const navigate = useNavigate()
+  const [form, setForm] = useState({
+    name: '', genre: '', description: '', image: null, imageFile: null,
+    contact: { type: 'Instagram', handle: '' },
+  })
+  const [submitting, setSubmitting] = useState(false)
+  const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setSubmitting(true)
+    try {
+      const image = form.imageFile ? await uploadPhoto(form.imageFile) : null
+      await submitRequest({
+        kind: 'band',
+        action: 'new',
+        data: {
+          name: form.name.trim(),
+          genre: form.genre.trim(),
+          description: form.description.trim(),
+          image,
+          contact: form.contact,
+        },
+      })
+      alert('Thanks! Your band was sent to the Madison Music team for review.')
+      navigate('/bands')
+    } catch (err) {
+      console.error(err)
+      alert('Sorry, something went wrong. Please try again.')
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <FormShell title="Add Band" onSubmit={handleSubmit} submitLabel="Request New Band"
+      submitDisabled={submitting}>
+      <label className="field">
+        <span className="field__label">Name</span>
+        <input value={form.name} onChange={setField('name')}
+          placeholder="Add name… (required)" required />
+      </label>
+      <label className="field">
+        <span className="field__label">Genre</span>
+        <input value={form.genre} onChange={setField('genre')} placeholder="e.g. Punk (optional)" />
+      </label>
+      <label className="field">
+        <span className="field__label">Description</span>
+        <textarea value={form.description} onChange={setField('description')}
+          placeholder="Add description…" />
+      </label>
+      <ImageUpload label="Band image (optional)" value={form.image}
+        onChange={(image, imageFile) => setForm((f) => ({ ...f, image, imageFile }))} />
+      <ContactField value={form.contact}
+        onChange={(contact) => setForm((f) => ({ ...f, contact }))} />
+    </FormShell>
+  )
+}
+
+export default AddBandPage

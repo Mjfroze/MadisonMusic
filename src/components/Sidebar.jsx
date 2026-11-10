@@ -1,0 +1,61 @@
+import { NavLink } from 'react-router-dom'
+import { useOverlay } from '../hooks/useOverlay'
+import { useAdmin } from '../hooks/useAdmin'
+
+// The links shown in the menu: `label` is the text, `to` is the page it goes to.
+// TO ADD A MENU ITEM: add a line here.
+const NAV_ITEMS = [
+  { label: 'Shows', to: '/shows' },
+  { label: 'Bands', to: '/bands' },
+  { label: 'Venues', to: '/venues' },
+  { label: 'My Music', to: '/my-music' },
+  { label: 'Add Music', to: '/add-music' },
+  { label: 'My Profile', to: '/profile' },
+]
+
+// The red slide-out menu that overlays whatever page is showing.
+// A dark backdrop dims the page underneath. Clicking the backdrop, pressing Escape,
+// or choosing a link closes the menu.
+// Props: `open` (true/false) and `onClose` (function that closes the menu).
+function Sidebar({ open, onClose }) {
+  // Adds the Escape-key handling and stops the page behind from scrolling while open.
+  useOverlay(open, onClose)
+  const { isAdmin } = useAdmin()
+  const navItems = isAdmin ? [...NAV_ITEMS, { label: 'Admin', to: '/admin' }] : NAV_ITEMS
+
+  return (
+    <>
+      {/* The dark backdrop. The CSS class changes with `open`, and the CSS does the fading. */}
+      <div
+        className={`sidebar-backdrop ${open ? 'sidebar-backdrop--visible' : ''}`}
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      {/* The menu panel. The 'sidebar--open' class slides it in from the left. */}
+      {/* aria-hidden + tabIndex={-1} (below) keep screen readers and the Tab key out of the menu while it's closed. */}
+      <nav
+        className={`sidebar ${open ? 'sidebar--open' : ''}`}
+        aria-label="Main navigation"
+        aria-hidden={!open}
+      >
+        <button type="button" className="sidebar__close" onClick={onClose} tabIndex={open ? 0 : -1} aria-label="Close menu">
+          ×
+        </button>
+        <ul>
+          {/* One link per item in NAV_ITEMS. `key` helps React track list items. */}
+          {navItems.map(({ label, to }) => (
+            <li key={to}>
+              <NavLink to={to} onClick={onClose} tabIndex={open ? 0 : -1}>
+                {label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+        {/* Placeholder for the mascot image. */}
+        <div className="sidebar__mascot" aria-hidden="true">W</div>
+      </nav>
+    </>
+  )
+}
+
+export default Sidebar

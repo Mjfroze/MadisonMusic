@@ -1,184 +1,728 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
+/* ==========================================================================
+   App.css: styles for the whole app, grouped into sections.
+   Class names follow the BEM pattern: block__element--modifier
+     .calendar            = a block (a standalone piece)
+     .calendar__day       = an element (a part of that block)
+     .calendar__day--liked = a modifier (a variation)
+   Colors come from the variables defined in index.css (var(--red), etc.).
+   ========================================================================== */
 
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-}
-
-.hero {
-  position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
-}
-
-#center {
+/* ---------- Layout shell (full screen) ---------- */
+/* The outer wrapper: a full-height column (header on top, page in the middle, footer at the bottom). */
+.app {
+  width: 100%;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
+  background: var(--bg);
 }
 
-#next-steps {
+/* The home screen's spacing: its three sections (shows, bands, calendar) stack with a gap between. */
+.home {
+  flex: 1;
+  width: 100%;
+  padding: 20px clamp(16px, 4vw, 56px) 36px;
   display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
+  flex-direction: column;
+  gap: 20px;
 }
 
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
+/* ---------- Header ---------- */
+/* A 3-column grid: menu button | centered title | logo. */
+.header {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: center;
+  padding: 14px clamp(12px, 3vw, 40px) 10px;
+  border-bottom: 1px solid #ddd;
+}
+.header__title {
+  margin: 0;
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.header__menu {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  background: none;
+  border: none;
+}
+/* Each <span> is one line of the three-line hamburger icon. */
+.header__menu span {
+  display: block;
+  height: 3px;
+  background: var(--text);
+  border-radius: 2px;
+}
+/* Orange outline shown when a control is selected with the keyboard (Tab key). */
+.header__menu:focus-visible,
+.footer__help:focus-visible,
+.calendar__nav button:focus-visible,
+.sidebar a:focus-visible,
+.sidebar__close:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+/* The red W logo box (a placeholder for the real logo). */
+.header__logo {
+  justify-self: end;
+  width: 42px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: var(--red);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.1rem;
+  border-radius: 6px;
 }
 
-#next-steps ul {
+/* ---------- Sidebar overlay ---------- */
+/* The backdrop covers the whole screen and dims whatever is underneath.
+   It is invisible (opacity 0) and ignores clicks until the --visible class is added. */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.sidebar-backdrop--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The red menu panel. position: fixed pins it to the screen. transform: translateX(-100%) parks it
+   off-screen to the left; the --open class slides it in. z-index keeps it above the page. */
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(280px, 85vw);
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 56px 24px 32px;
+  background: var(--red);
+  color: #fff;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+  transform: translateX(-100%);
+  transition: transform 0.25s ease, visibility 0.25s;
+  visibility: hidden;
+  overflow-y: auto;
+}
+/* Slides the menu into view. */
+.sidebar--open {
+  transform: translateX(0);
+  visibility: visible;
+}
+.sidebar__close {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 2rem;
+  line-height: 1;
+}
+.sidebar ul {
   list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* Thin white line under each menu item. */
+.sidebar li { border-bottom: 1px solid rgba(255, 255, 255, 0.45); }
+.sidebar a {
+  display: block;
+  padding: 16px 0 10px;
+  text-decoration: none;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.sidebar a:hover { text-decoration: underline; }
+/* The circle at the bottom of the menu (placeholder for the mascot image). */
+.sidebar__mascot {
+  align-self: center;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  margin-top: 24px;
+  font-size: 2.8rem;
+  font-weight: 800;
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+
+/* ---------- Home panels ---------- */
+/* The Upcoming Shows (pink) and Spotlighted Bands (peach) boxes. */
+.panel {
+  width: 100%;
+  padding: 18px clamp(16px, 3vw, 36px) 22px;
+  border-radius: 10px;
+}
+.panel--shows { background: var(--pink); }
+.panel--bands { background: var(--peach); }
+
+.panel__title {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.panel__list {
+  list-style: none;
+  margin: 0;
   padding: 0;
   display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
+  flex-direction: column;
+  gap: 10px;
+  font-size: 1rem;
+}
+.panel__empty {
+  margin: 16px 0 6px;
+  text-align: center;
+  font-size: 1.05rem;
+  font-style: italic;
 }
 
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
-}
-
-.ticks {
-  position: relative;
+/* ---------- Calendar ---------- */
+/* The calendar: month navigation on top, a 7-column grid of days below. */
+.calendar {
   width: 100%;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
-  }
-
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
-  }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
-  }
+  margin-top: 4px;
 }
+
+.calendar__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.calendar__month {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.calendar__nav button {
+  width: 44px;
+  height: 44px;
+  font-size: 1.8rem;
+  line-height: 1;
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 50%;
+}
+.calendar__nav button:hover { background: #f2f2f2; }
+
+/* display: grid with 7 equal columns = one column per weekday. */
+.calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: clamp(4px, 0.8vw, 10px);
+  text-align: center;
+}
+.calendar__weekday {
+  padding-bottom: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #555;
+}
+/* One day box. A transparent border reserves space so adding a colored border later doesn't shift the layout. */
+.calendar__day {
+  display: grid;
+  place-items: center;
+  min-height: clamp(52px, 9vh, 96px);   /* wide rectangles on desktop, near-square on phones */
+  font-size: clamp(1.05rem, 1.6vw, 1.5rem);
+  border: 3px solid transparent;        /* reserves space so highlights don't shift layout */
+  border-radius: 6px;
+}
+.calendar__day--outside { color: var(--muted); }
+.calendar__day--today { font-weight: 800; background: #f3f3f3; }
+
+/* The highlight colors. */
+/* Red box = show; orange box = show by a band the user liked */
+.calendar__day--show {
+  border-color: var(--red);
+  background: rgba(197, 5, 12, 0.12);
+}
+.calendar__day--liked {
+  border-color: var(--orange);
+  background: rgba(240, 138, 0, 0.18);
+}
+
+.calendar__legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 16px 0 0;
+  font-size: 0.9rem;
+  color: #555;
+}
+/* Tiny colored squares in the calendar's color key. */
+.legend-box {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 3px solid;
+  border-radius: 3px;
+}
+.legend-box--show { border-color: var(--red); }
+.legend-box--liked { border-color: var(--orange); margin-left: 12px; }
+
+/* ---------- Footer ---------- */
+/* The gray bar at the bottom. */
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px clamp(14px, 3vw, 40px);
+  background: var(--gray);
+  font-size: 0.85rem;
+}
+.footer a { text-decoration: none; }
+/* margin-left: auto pushes the Team login link to the right end of the footer. */
+.footer__team { margin-left: auto; color: #555; }
+.footer__team:hover { color: var(--red); text-decoration: underline; }
+.footer__team:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+.footer__help {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  background: none;
+  font-weight: 700;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+/* Turns off the slide/fade animations for people whose device is set to reduce motion. */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebar-backdrop,
+  .add-link__arrow { transition: none; }
+}
+
+/* =====================================================
+   Pages, cards, forms, profile
+   ===================================================== */
+/* The area between header and footer. flex: 1 makes it grow to fill leftover height. */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Padding shared by every page. clamp(min, preferred, max) scales smoothly with screen width. */
+.page {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  padding: 24px clamp(16px, 4vw, 56px) 40px;
+}
+
+.header__logo { text-decoration: none; }
+.panel__title a { color: inherit; text-decoration: underline; }
+.panel__title a:hover { color: var(--red-dark); }
+.sidebar a.active { font-weight: 800; }
+
+/* Hides something from view but keeps it available to screen readers (used for the real file input). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.empty-note {
+  margin: 16px 0;
+  text-align: center;
+  font-style: italic;
+}
+
+/* ---------- Images ---------- */
+/* Images and the gray "No image available" box are square (aspect-ratio 1/1). object-fit: cover crops instead of stretching. */
+.image-box {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.image-box--empty {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  background: #d3d3d3;
+  color: #555;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* The round profile picture. Its size comes from the --size variable set in Avatar.jsx. */
+.avatar {
+  flex: none;
+  width: var(--size, 140px);
+  height: var(--size, 140px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #cfcfcf;
+  color: #fff;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar svg { width: 62%; height: 62%; }
+
+/* ---------- Card grids (Shows / Bands / Venues / My Music) ---------- */
+/* The grid on Shows/Bands/Venues/My Music: fit as many columns of at least 170px as the screen allows. */
+.card-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 28px clamp(16px, 2.5vw, 36px);
+}
+.media-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: inherit;
+  text-decoration: none;
+}
+.media-card__title { font-weight: 700; }
+a.media-card:hover .media-card__title { text-decoration: underline; }
+a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; border-radius: 6px; }
+
+.music-section + .music-section { margin-top: 36px; }
+.section-title {
+  margin: 0 0 16px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* ---------- Detail placeholder ---------- */
+/* The placeholder band/venue detail page: image and text side by side, wrapping on narrow screens. */
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  align-items: flex-start;
+}
+.detail__image { width: min(100%, 320px); }
+.detail__text { flex: 1 1 280px; }
+.detail__text h2 { margin: 0 0 8px; font-size: 1.6rem; }
+
+/* ---------- Profile ---------- */
+/* Extra top space leaves room for the Edit button under the W logo. */
+.profile { padding-top: 84px; }  /* room for the Edit button under the W logo */
+
+/* The pencil + "Edit" button, positioned in the top-right corner of the profile page. */
+.edit-button {
+  position: absolute;
+  top: 10px;
+  right: clamp(16px, 4vw, 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.8rem;
+}
+.edit-button:hover { background: #f0f0f0; }
+.edit-button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+.profile__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.profile__text { flex: 1 1 260px; }
+.profile p { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.4; }
+.profile__block { margin-bottom: 24px; }
+.profile a { color: var(--red); font-weight: 600; }
+.profile__music {
+  display: block;
+  width: fit-content;
+  margin: 40px auto 0;
+  min-width: 160px;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* ---------- Buttons ---------- */
+/* Shared button look; the --primary (green), --peach, and --light modifiers change the color. */
+.button {
+  display: inline-block;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.button:focus-within,
+.button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.button:disabled { opacity: 0.5; cursor: not-allowed; }
+.button--primary { background: #2a8a38; color: #fff; }
+.button--primary:hover { background: #226f2d; }
+.button--peach { background: var(--peach); color: var(--text); }
+.button--peach:hover { background: #f2c185; }
+.button--light { background: #fff; border-color: #aaa; color: var(--text); font-weight: 600; }
+.button--light:hover { background: #f4f4f4; }
+
+/* A button that looks like a plain underlined link (the "Remove" image button). */
+.link-button {
+  background: none;
+  border: none;
+  padding: 4px;
+  color: var(--red);
+  text-decoration: underline;
+  font-size: 0.9rem;
+}
+
+/* ---------- Forms ---------- */
+/* The gray card around the Add forms and the Edit Profile popup. */
+.form-card {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 18px clamp(16px, 4vw, 32px) 28px;
+  background: #d9d9d9;
+  border-radius: 8px;
+}
+.form-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #aaa;
+}
+.form-card__header h2 { margin: 0; font-size: 1.3rem; }
+.form-card__section { margin: 8px 0 12px; font-weight: 700; }
+.form-card__submit { display: block; margin: 20px auto 0; min-width: 180px; }
+
+.close-x {
+  background: none;
+  border: none;
+  padding: 0 6px;
+  color: #e01b1b;
+  font-size: 2.2rem;
+  line-height: 1;
+  text-decoration: none;
+}
+.close-x:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* One labeled form row (label on top, input below). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.field__label { font-size: 0.9rem; font-weight: 600; }
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  color: var(--text);
+}
+.field textarea { min-height: 120px; resize: vertical; }
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+
+/* Contact type dropdown and handle box sit side by side. */
+.contact-field { display: grid; grid-template-columns: minmax(110px, 150px) 1fr; gap: 8px; }
+
+.image-upload {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.image-upload__preview { width: 120px; }
+.image-upload__actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+/* ---------- Edit profile overlay ---------- */
+/* The dark full-screen layer behind the Edit Profile popup. overflow-y: auto lets it scroll on short screens. */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.55);
+}
+.modal { margin: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); }
+
+/* ---------- Add Music links ---------- */
+/* The three big links on the Add Music page. */
+.add-links {
+  list-style: none;
+  max-width: 720px;
+  margin: 24px auto 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+/* Each section header is a <button>, so remove the browser's default button look. */
+.add-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-link__label { font-size: 1.4rem; font-weight: 700; }
+.add-link__line { flex: 1; border-bottom: 2px dotted #888; }
+.add-link__arrow {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  font-size: 1.2rem;
+  transition: transform 0.2s ease;
+}
+
+/* When a section is open, turn its arrow to point down. */
+.add-link[aria-expanded='true'] .add-link__arrow { transform: rotate(90deg); }
+
+/* The options inside an open section, indented under the header. */
+.add-submenu {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0 0 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.add-submenu__link {
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.add-submenu__link:hover { color: var(--red); text-decoration: underline; }
+.add-submenu__link:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.add-link:hover .add-link__arrow { background: var(--red); border-color: var(--red); color: #fff; }
+.add-link:focus-visible { outline: 2px solid var(--orange); outline-offset: 6px; border-radius: 6px; }
+
+/* =====================================================
+   Show links and Back links
+   ===================================================== */
+
+
+/* Links inside the detail pages (band/venue/show) share the app's red. */
+.detail__text a { color: var(--red); font-weight: 600; }
+
+/* =====================================================
+   Show links on the home screen and the Back link
+   ===================================================== */
+
+/* Each Upcoming Shows line is a link. Keep the panel's normal text color (no browser blue),
+   show an underline when hovered or selected with the keyboard, and let the whole line be
+   clickable by making the link fill its row. */
+.panel__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.panel__link:hover,
+.panel__link:focus-visible {
+  text-decoration: underline;
+}
+.panel__link:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* The "<- Back to ..." link at the bottom of band, venue and show pages. */
+.back-link {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--red);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back-link:hover { text-decoration: underline; }
+.back-link:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+
+/* The Back link is sometimes a <button>; make it look the same as the link version. */
+button.back-link {
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Admin ---------- */
+.admin__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin__top .section-title { margin: 0; }
+.admin__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.admin__card { padding: 16px 20px; background: var(--gray); border-radius: 8px; }
+.admin__meta { margin: 0 0 4px; font-size: 0.85rem; color: #555; text-transform: capitalize; }
+.admin__title { margin: 0 0 10px; font-size: 1.15rem; }
+.admin__data { margin: 0 0 14px; display: grid; gap: 6px; }
+.admin__data div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; }
+.admin__data dt { font-weight: 700; }
+.admin__data dd { margin: 0; overflow-wrap: anywhere; }
+.admin__image { width: 140px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; }
+.admin__actions { display: flex; gap: 10px; }
+.admin__error { color: var(--red); font-weight: 600; }

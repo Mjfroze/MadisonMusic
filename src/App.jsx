@@ -1,121 +1,63 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+// The top-level component. It decides WHICH PAGE to show based on the URL.
+// Layout is the parent route: it draws the header, sidebar and footer, and its
+// <Outlet /> shows whichever child page matches the URL.
+// TO ADD A PAGE: create it in src/pages, import it below, and add a <Route>.
+
+import { Route, Routes } from 'react-router-dom'
+import DataProvider from './context/DataProvider'
+import Layout from './components/Layout'
+import HomePage from './pages/HomePage'
+import ShowsPage from './pages/ShowsPage'
+import BandsPage from './pages/BandsPage'
+import VenuesPage from './pages/VenuesPage'
+import DetailPage from './pages/DetailPage'
+import ShowDetailPage from './pages/ShowDetailPage'
+import MyMusicPage from './pages/MyMusicPage'
+import ProfilePage from './pages/ProfilePage'
+import AddMusicPage from './pages/AddMusicPage'
+import AddShowPage from './pages/AddShowPage'
+import AddBandPage from './pages/AddBandPage'
+import AddVenuePage from './pages/AddVenuePage'
+import UpdateInfoPage from './pages/UpdateInfoPage'
+import AddPhotosPage from './pages/AddPhotosPage'
+import AdminPage from './pages/AdminPage'
+import NotFoundPage from './pages/NotFoundPage'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    // DataProvider shares the app's data (shows, bands, venues, profile) with every page.
+    <DataProvider>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<HomePage />} />
+          <Route path="shows" element={<ShowsPage />} />
+          <Route path="shows/:id" element={<ShowDetailPage />} />
+          <Route path="bands" element={<BandsPage />} />
+          <Route path="bands/:id" element={<DetailPage kind="band" />} />
+          <Route path="venues" element={<VenuesPage />} />
+          <Route path="venues/:id" element={<DetailPage kind="venue" />} />
+          <Route path="my-music" element={<MyMusicPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="add-music" element={<AddMusicPage />} />
+          <Route path="add-music/show" element={<AddShowPage />} />
+          <Route path="add-music/band" element={<AddBandPage />} />
+          <Route path="add-music/venue" element={<AddVenuePage />} />
+          {/* The `key` makes React start a fresh form when you switch kinds. */}
+          <Route path="add-music/show/update" element={<UpdateInfoPage key="show" kind="show" />} />
+          <Route path="add-music/band/update" element={<UpdateInfoPage key="band" kind="band" />} />
+          <Route path="add-music/venue/update"
+            element={<UpdateInfoPage key="venue" kind="venue" />} />
+          <Route path="add-music/show/photos" element={<AddPhotosPage key="show" kind="show" />} />
+          <Route path="add-music/band/photos" element={<AddPhotosPage key="band" kind="band" />} />
+          <Route path="add-music/venue/photos"
+            element={<AddPhotosPage key="venue" kind="venue" />} />
+          <Route path="admin" element={<AdminPage />} />
+          {/* "*" matches any URL not listed above. */}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </DataProvider>
   )
 }
 
