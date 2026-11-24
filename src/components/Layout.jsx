@@ -12,6 +12,7 @@ const TITLES = [
   ['/my-music', 'My Music'],
   ['/profile', 'My Profile'],
   ['/add-music', 'Add Music'],
+   ['/admin', 'Admin'],
 ]
 
 // Picks the header title for a path. startsWith lets '/bands/b2' also count as "Bands".
@@ -44,4 +45,3 @@ function Layout() {
 }
 
 export default Layout
-  

@@ -296,6 +296,10 @@
   font-size: 0.85rem;
 }
 .footer a { text-decoration: none; }
+/* margin-left: auto pushes the Team login link to the right end of the footer. */
+.footer__team { margin-left: auto; color: #555; }
+.footer__team:hover { color: var(--red); text-decoration: underline; }
+.footer__team:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
 .footer__help {
   width: 28px;
   height: 28px;
@@ -701,3 +705,449 @@ button.back-link {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* ---------- Admin ---------- */
+.admin__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin__top .section-title { margin: 0; }
+.admin__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.admin__card { padding: 16px 20px; background: var(--gray); border-radius: 8px; }
+.admin__meta { margin: 0 0 4px; font-size: 0.85rem; color: #555; text-transform: capitalize; }
+.admin__title { margin: 0 0 10px; font-size: 1.15rem; }
+.admin__data { margin: 0 0 14px; display: grid; gap: 6px; }
+.admin__data div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; }
+.admin__data dt { font-weight: 700; }
+.admin__data dd { margin: 0; overflow-wrap: anywhere; }
+.admin__image { width: 140px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; }
+.admin__actions { display: flex; gap: 10px; }
+.admin__error { color: var(--red); font-weight: 600; }
+
+/* =====================================================
+   Photo carousel (Carousel.jsx)
+   ===================================================== */
+/* The window: everything outside it is hidden, so only one slide shows at a time. */
+.carousel {
+  position: relative;
+  overflow: hidden;
+  background: #111;
+  color: #fff;
+}
+/* All slides in one row. Carousel.jsx moves the row with translateX(-N * 100%). */
+.carousel__track {
+  position: absolute; /* fills the carousel exactly, whatever size the photos are */
+  inset: 0;
+  display: flex;
+  transition: transform 0.5s ease;
+}
+.carousel__slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  overflow: hidden;
+}
+/* Blurred copy of the photo behind it, so a tall or narrow photo still fills the width. */
+.carousel__backdrop {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(28px) brightness(0.55);
+}
+/* The real photo: whole picture visible (contain = never cropped). */
+.carousel__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.carousel__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0 0 4px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 2rem;
+  line-height: 1;
+}
+.carousel__arrow:hover { background: var(--red); }
+.carousel__arrow--prev { left: 14px; }
+.carousel__arrow--next { right: 14px; }
+.carousel__dots {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  max-width: 90%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.carousel__dot {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+}
+.carousel__dot[aria-current='true'] { background: #fff; }
+.carousel__count,
+.carousel__badge {
+  position: absolute;
+  top: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.carousel__count { right: 12px; }
+.carousel__badge { left: 12px; }
+.carousel__arrow:focus-visible,
+.carousel__dot:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* Full-width banner across the top of band, venue and show pages. */
+.carousel--hero {
+  width: 100%;
+  height: clamp(240px, 52vw, 70svh);
+}
+/* The big right-hand side of the Bands page; it grows to fill the space. */
+.carousel--stage {
+  flex: 1;
+  min-height: 300px;
+  border-radius: 10px;
+}
+
+/* =====================================================
+   Slideshow layout for Bands / Venues / Shows (MediaBrowser.jsx)
+   ===================================================== */
+/* Two columns: band list | photos. The height fills the screen below the header. */
+.browser {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  grid-template-rows: minmax(0, 1fr); /* one row that never grows past the set height */
+  gap: 20px;
+  flex: none; /* .page normally stretches with flex: 1; here the fixed height below must win */
+  height: calc(100svh - 120px);
+  min-height: 520px;
+}
+.browser__list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--gray);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.browser__search { padding: 10px; }
+.browser__search input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+  font: inherit;
+}
+.browser__search input:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+/* Only the list scrolls, not the whole page. */
+.browser__list ul {
+  flex: 1;
+  min-height: 0; /* lets the list shrink and scroll instead of stretching the page */
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+.browser-row {
+  position: relative;
+  width: 100%;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 10px;
+  overflow: hidden;
+  border: none; /* a border would leave a dark edge around the photo */
+  border-radius: 10px;
+  /* --thumb is the band's cover photo, set in BandsPage.jsx; ::before below draws it.
+     #222 shows while it loads. */
+  background: #222;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+}
+/* The band's photo IS the row background. It is drawn slightly larger than the row (inset: -6px)
+   so the blurred edges get cut off by overflow: hidden and no border shows. The filter blurs it
+   a little and darkens it so the white text stays readable. */
+.browser-row::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  background: var(--thumb) center / cover no-repeat;
+  filter: blur(1px) brightness(0.55) saturate(1.2);
+  transition: filter 0.2s ease;
+}
+.browser-row:hover::before { filter: blur(1px) brightness(0.7) saturate(1.2); }
+.browser-row:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+/* The selected band: a red outline drawn ON TOP of the photo (::after), plus a brighter photo. */
+.browser-row[aria-current='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--red);
+  border-radius: inherit;
+}
+.browser-row[aria-current='true']::before { filter: blur(1px) brightness(0.75) saturate(1.2); }
+
+.browser-row__text {
+  position: relative; /* sits above the photo layer (::before) */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 4px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.browser-row__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.browser-row__meta { font-size: 0.85rem; color: rgba(255, 255, 255, 0.85); }
+.browser-row__heart {
+  position: relative;
+  margin-left: auto;
+  color: #fff;
+  font-size: 1.1rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.browser__stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+}
+.browser__info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.browser__name { margin: 0 0 2px; font-size: 1.6rem; }
+.browser__meta { margin: 0; color: #555; }
+.browser__meta a { color: var(--red); font-weight: 600; }
+.browser__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.browser__actions .button { text-decoration: none; }
+
+/* Phones: photos on top, then the band list as a sideways-scrolling strip of thumbnails. */
+@media (max-width: 720px) {
+  .browser {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+  .browser__stage { order: -1; }
+  .carousel--stage { flex: none; height: 62vw; min-height: 240px; }
+  .browser__list ul {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .browser__list li { flex: none; }
+  .browser__list li { width: 150px; }
+  .browser-row { height: 96px; margin-bottom: 0; align-items: flex-end; }
+  .browser-row__text { width: 100%; }
+  .browser-row__heart { position: absolute; top: 6px; right: 8px; }
+}
+
+/* =====================================================
+   Detail pages (band / venue / show) under the hero carousel
+   ===================================================== */
+.detail__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-bottom: 8px;
+}
+.detail__heading h2 { margin: 0; }
+
+/* =====================================================
+   Favorite (heart) button (FavoriteButton.jsx)
+   ===================================================== */
+.fav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid #bbb;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.fav-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.fav-button span { padding-right: 6px; }
+.fav-button:hover { border-color: var(--red); color: var(--red); }
+.fav-button--on { border-color: var(--red); color: var(--red); }
+.fav-button--on svg { fill: var(--red); stroke: var(--red); }
+.fav-button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* The heart on a card sits over the top-right corner of the card's image. */
+.media-card-wrap { position: relative; }
+.media-card__fav {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.section-count { font-weight: 400; color: #666; }
+.empty-note a { color: var(--red); font-weight: 600; font-style: normal; }
+
+/* =====================================================
+   Calendar month / year jump
+   ===================================================== */
+.calendar__jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.calendar__select {
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.calendar__select:hover { border-color: var(--red); }
+.calendar__select:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+/* The Today button is NOT inside .calendar__nav's round-button rule because it has a class. */
+.calendar__nav .calendar__today {
+  width: auto;
+  height: auto;
+  padding: 7px 14px;
+  border: 1px solid var(--red);
+  border-radius: 999px;
+  color: var(--red);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.calendar__nav .calendar__today:hover { background: var(--red); color: #fff; }
+
+/* =====================================================
+   Add Music options (button-style cards)
+   ===================================================== */
+.add-submenu { padding-left: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.add-submenu__link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 14px 16px;
+  border: 2px solid var(--text);
+  border-radius: 10px;
+  background: #fff;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.add-submenu__link:hover { background: var(--red); border-color: var(--red); color: #fff; text-decoration: none; }
+.add-submenu__label { font-size: 1.05rem; font-weight: 700; }
+.add-submenu__hint { font-size: 0.85rem; font-weight: 400; opacity: 0.8; }
+
+/* =====================================================
+   Photo manager (PhotoManager.jsx)
+   ===================================================== */
+.photo-manager {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+.photo-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.photo-tile__img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+.photo-tile__badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.photo-tile__badge--new { left: auto; right: 6px; background: #2a8a38; }
+.photo-tile__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; padding: 6px; }
+.photo-tile__btn {
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.photo-tile__btn--danger { color: var(--red); }
+.photo-tile__btn:focus-visible,
+.photo-tile__btn:focus-within,
+.photo-tile--add:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
+/* The "+ Add photos" tile. */
+.photo-tile--add {
+  height: 100%;
+  min-height: 140px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px dashed #888;
+  background: #f4f4f4;
+  box-shadow: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+.photo-tile--add:hover { border-color: var(--red); color: var(--red); }
+.photo-tile__plus { font-size: 2rem; line-height: 1; }
+.photo-summary { margin: -4px 0 0; font-size: 0.9rem; color: #444; }
+
+/* Admin: a wrapping row of photo thumbnails. */
+.admin__images { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin__images .admin__image { width: 96px; }

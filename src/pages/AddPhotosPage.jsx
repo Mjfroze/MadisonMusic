@@ -1,37 +1,79 @@
 // ==================================================
-// AddPhotosPage: the form for adding a photo to an existing show, band or venue.
-// App.jsx draws it with kind="show", kind="band" or kind="venue".
-// For now each item has ONE image, so this replaces it.
+// AddPhotosPage: the "Add / remove photos" form for a show, band or venue.
+// Pick an item and its CURRENT photos appear. You can add new ones, replace or remove
+// existing ones, and choose the cover. Submitting sends the whole new list as a request;
+// the item's photos only change after an admin approves it.
+// The item can be chosen in advance with ?id=<id> in the URL (the "Manage photos" links do this).
 // ==================================================
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
-import ImageUpload from '../components/ImageUpload'
+import PhotoManager from '../components/PhotoManager'
 import { useEditableItems } from '../hooks/useEditableItems'
+import { submitRequest, uploadPhotos } from '../lib/requests'
+import { photosOf } from '../utils/photos'
 
 function AddPhotosPage({ kind }) {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const { label, items, nameOf } = useEditableItems(kind)
+  const [id, setId] = useState(searchParams.get('id') ?? '')
+  // The user's edits, remembered together with the item they belong to.
+  const [edits, setEdits] = useState({ id: null, photos: [] })
+  const [submitting, setSubmitting] = useState(false)
 
-  const { label, items, nameOf, update } = useEditableItems(kind)
-  const [id, setId] = useState('')
-  const [image, setImage] = useState(null)
+  const item = items.find((x) => x.id === id)
+  const original = photosOf(item) // the photos the item has right now
+  // Until the user changes something for THIS item, the list is simply its current photos.
+  // Picking a different item therefore starts fresh from that item's photos.
+  const photos = edits.id === id ? edits.photos : original.map((url) => ({ url, file: null }))
+  const setPhotos = (next) => setEdits({ id, photos: next })
 
-  const handleSubmit = (e) => {
+  // A short summary of the changes, and whether there are any.
+  const added = photos.filter((p) => p.file).length
+  const removed = original.filter((url) => !photos.some((p) => p.url === url)).length
+  const changed = photos.length !== original.length || photos.some((p, i) => p.url !== original[i])
+  let summary = 'No changes yet.'
+  if (added || removed) {
+    summary = [added && `${added} new`, removed && `${removed} removed`].filter(Boolean).join(' · ')
+  } else if (changed) {
+    summary = 'New cover / order'
+  }
+
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    // TODO: send as a request for review instead of changing straight away
-    update(id, { image })
-    navigate(`/${kind}s/${id}`)
+    setSubmitting(true)
+    try {
+      const urls = await uploadPhotos(photos)
+      // `image` (the cover) is kept in step with `images` for anything that still reads it.
+      await submitRequest({
+        kind, action: 'photo', targetId: id, data: { images: urls, image: urls[0] ?? null },
+      })
+      alert('Thanks! Your photo changes were sent to the Madison Music team for review.')
+      navigate(`/${kind}s/${id}`)
+    } catch (err) {
+      console.error(err)
+      alert('Sorry, something went wrong. Please try again.')
+      setSubmitting(false)
+    }
   }
 
   return (
-    // The submit button stays disabled until an image has been chosen.
-    <FormShell title={`Add ${label} Photos`} onSubmit={handleSubmit}
-      submitLabel="Request Photo" submitDisabled={!image}>
+    <FormShell title={`${label} Photos`} onSubmit={handleSubmit}
+      submitLabel="Request Photo Changes" submitDisabled={!item || !changed || submitting}>
       <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
         onChange={(e) => setId(e.target.value)} />
-      <ImageUpload label="Photo" value={image} onChange={setImage} />
+
+      {item ? (
+        <>
+          <PhotoManager label={`Photos (${photos.length})`} photos={photos} onChange={setPhotos} />
+          <p className="photo-summary" aria-live="polite">{summary}</p>
+        </>
+      ) : (
+        <p className="photo-summary">Choose a {label.toLowerCase()} to see its current photos.</p>
+      )}
     </FormShell>
   )
 }

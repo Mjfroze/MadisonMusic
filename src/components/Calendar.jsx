@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { toKey } from '../utils/dates'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December']
 
-// A month calendar with previous/next buttons.
+// A month calendar with previous/next buttons, plus Month and Year dropdowns to jump
+// straight to any month (and a Today button to come back).
 // Days with a show get a red box; days with a show by a liked band get an orange box.
 // Prop: `showsByDate` is an object like { '2026-11-07': [show, show], ... }
 // where each show also has `bandName` and `liked`.
@@ -15,6 +18,24 @@ function Calendar({ showsByDate }) {
   const year = viewDate.getFullYear()
   const month = viewDate.getMonth() // 0 = January
   const monthLabel = viewDate.toLocaleString('en-US', { month: 'long', year: 'numeric' }) // "November 2026"
+  const isThisMonth = year === today.getFullYear() && month === today.getMonth()
+
+  // --- Data for the Month / Year dropdowns ---
+  // Count the shows in each month: { '2026-11': 4, '2026-12': 1, ... }. The first 7 characters
+  // of a "YYYY-MM-DD" key are "YYYY-MM".
+  const showsPerMonth = {}
+  Object.entries(showsByDate).forEach(([key, list]) => {
+    const monthKey = key.slice(0, 7)
+    showsPerMonth[monthKey] = (showsPerMonth[monthKey] ?? 0) + list.length
+  })
+  // Years to offer: last year through two years ahead, stretched to cover every show
+  // and whatever year is being viewed.
+  const showYears = Object.keys(showsPerMonth).map((k) => Number(k.slice(0, 4)))
+  const firstYear = Math.min(today.getFullYear() - 1, year, ...showYears)
+  const lastYear = Math.max(today.getFullYear() + 2, year, ...showYears)
+  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i)
+  // How many shows a month of the viewed year has, e.g. countFor(11) for December.
+  const countFor = (m) => showsPerMonth[`${year}-${String(m + 1).padStart(2, '0')}`] ?? 0
 
   // --- Build the grid of days ---
   // A calendar shows whole weeks, so the first row usually starts with days from the previous month.
@@ -35,13 +56,39 @@ function Calendar({ showsByDate }) {
   // Move to another month. delta is -1 (previous) or +1 (next).
   // JavaScript fixes overflow itself: month 12 becomes January of the next year.
   const changeMonth = (delta) => setViewDate(new Date(year, month + delta, 1))
+  // Jump straight to a month and year (used by the dropdowns and the Today button).
+  const jumpTo = (y, m) => setViewDate(new Date(y, m, 1))
   const todayKey = toKey(today)
 
   return (
     <section className="calendar" aria-label="Show calendar">
       <div className="calendar__nav">
         <button type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">‹</button>
-        <h2 className="calendar__month">{monthLabel}</h2>
+        <div className="calendar__jump">
+          {/* The heading is read out by screen readers when the month changes (aria-live);
+              sighted users see the dropdowns instead. */}
+          <h2 className="visually-hidden" aria-live="polite">{monthLabel}</h2>
+          <select className="calendar__select" aria-label="Month" value={month}
+            onChange={(e) => jumpTo(year, Number(e.target.value))}>
+            {MONTHS.map((name, i) => (
+              // Months with shows say how many, so you can spot busy months from the list.
+              <option key={name} value={i}>
+                {countFor(i) > 0 ? `${name} · ${countFor(i)} show${countFor(i) === 1 ? '' : 's'}` : name}
+              </option>
+            ))}
+          </select>
+          <select className="calendar__select" aria-label="Year" value={year}
+            onChange={(e) => jumpTo(Number(e.target.value), month)}>
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+          {/* Only offered when you've moved away from the current month. */}
+          {!isThisMonth && (
+            <button type="button" className="calendar__today"
+              onClick={() => jumpTo(today.getFullYear(), today.getMonth())}>
+              Today
+            </button>
+          )}
+        </div>
         <button type="button" onClick={() => changeMonth(1)} aria-label="Next month">›</button>
       </div>
 

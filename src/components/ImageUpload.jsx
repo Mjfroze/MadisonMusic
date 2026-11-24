@@ -14,7 +14,7 @@ function ImageUpload({ label, value, onChange, variant = 'box' }) {
   const handleChange = (e) => {
     const file = e.target.files?.[0] // the first chosen file (if any)
     // createObjectURL makes a temporary web address the browser can use to display the file.
-    if (file) onChange(URL.createObjectURL(file))
+    if (file) onChange(URL.createObjectURL(file), file)
   }
 
   return (
@@ -35,7 +35,7 @@ function ImageUpload({ label, value, onChange, variant = 'box' }) {
           </label>
           {/* Only show "Remove" when there is an image to remove. */}
           {value && (
-            <button type="button" className="link-button" onClick={() => onChange(null)}>
+            <button type="button" className="link-button" onClick={() => onChange(null, null)}>
               Remove
             </button>
           )}

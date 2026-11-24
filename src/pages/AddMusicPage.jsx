@@ -9,29 +9,30 @@ import { Link } from 'react-router-dom'
 
 // Each section has a label and the options inside it.
 // TO ADD AN OPTION: add a line to `items` (and a page + route for it in App.jsx).
+// `hint` is the small line of text under the option's name.
 const SECTIONS = [
   {
     label: 'Show',
     items: [
-      { label: 'New show', to: '/add-music/show' },
-      { label: 'Add photos', to: '/add-music/show/photos' },
-      { label: 'Update show info', to: '/add-music/show/update' },
+      { label: 'New show', hint: 'Request a show that isn’t listed yet', to: '/add-music/show' },
+      { label: 'Add / remove photos', hint: 'Add, replace or remove a show’s photos', to: '/add-music/show/photos' },
+      { label: 'Update show info', hint: 'Fix the description or ticket price', to: '/add-music/show/update' },
     ],
   },
   {
     label: 'Band',
     items: [
-      { label: 'New band', to: '/add-music/band' },
-      { label: 'Add photos', to: '/add-music/band/photos' },
-      { label: 'Update info/contacts', to: '/add-music/band/update' },
+      { label: 'New band', hint: 'Request a band that isn’t listed yet', to: '/add-music/band' },
+      { label: 'Add / remove photos', hint: 'Add, replace or remove a band’s photos', to: '/add-music/band/photos' },
+      { label: 'Update info/contacts', hint: 'Fix the description or contact', to: '/add-music/band/update' },
     ],
   },
   {
     label: 'Venue',
     items: [
-      { label: 'New venue', to: '/add-music/venue' },
-      { label: 'Add photos', to: '/add-music/venue/photos' },
-      { label: 'Update info/contacts', to: '/add-music/venue/update' },
+      { label: 'New venue', hint: 'Request a venue that isn’t listed yet', to: '/add-music/venue' },
+      { label: 'Add / remove photos', hint: 'Add, replace or remove a venue’s photos', to: '/add-music/venue/photos' },
+      { label: 'Update info/contacts', hint: 'Fix the description or contact', to: '/add-music/venue/update' },
     ],
   },
 ]
@@ -68,7 +69,11 @@ function AddMusicPage() {
                 <ul className="add-submenu">
                   {items.map((item) => (
                     <li key={item.to}>
-                      <Link to={item.to} className="add-submenu__link">{item.label}</Link>
+                      {/* Each option is a button-style card: the action in bold, a short hint below. */}
+                      <Link to={item.to} className="add-submenu__link">
+                        <span className="add-submenu__label">{item.label}</span>
+                        <span className="add-submenu__hint">{item.hint}</span>
+                      </Link>
                     </li>
                   ))}
                 </ul>
