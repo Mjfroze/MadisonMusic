@@ -4,16 +4,18 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
-import ImageUpload from '../components/ImageUpload'
+import PhotoManager from '../components/PhotoManager'
 import ContactField from '../components/ContactField'
-import { submitRequest, uploadPhoto } from '../lib/requests'
+import { submitRequest, uploadPhotos } from '../lib/requests'
 
 function AddVenuePage() {
   const navigate = useNavigate()
   const [form, setForm] = useState({
-    name: '', tags: '', description: '', image: null, imageFile: null,
+    name: '', tags: '', description: '',
     contact: { type: 'Instagram', handle: '' },
   })
+  // The photos picked so far: { url (preview), file } for each. The first one is the cover.
+  const [photos, setPhotos] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
@@ -21,7 +23,7 @@ function AddVenuePage() {
     e.preventDefault()
     setSubmitting(true)
     try {
-      const image = form.imageFile ? await uploadPhoto(form.imageFile) : null
+      const images = await uploadPhotos(photos)
       // "Cozy, Food available" -> ['Cozy', 'Food available']
       const tags = form.tags.split(',').map((t) => t.trim()).filter(Boolean)
       await submitRequest({
@@ -31,7 +33,8 @@ function AddVenuePage() {
           name: form.name.trim(),
           tags,
           description: form.description.trim(),
-          image,
+          images,
+          image: images[0] ?? null, // the cover, for anything that still reads `image`
           contact: form.contact,
         },
       })
@@ -62,8 +65,7 @@ function AddVenuePage() {
         <textarea value={form.description} onChange={setField('description')}
           placeholder="Add description…" />
       </label>
-      <ImageUpload label="Venue image (optional)" value={form.image}
-        onChange={(image, imageFile) => setForm((f) => ({ ...f, image, imageFile }))} />
+      <PhotoManager label="Venue photos (optional)" photos={photos} onChange={setPhotos} />
       <ContactField value={form.contact}
         onChange={(contact) => setForm((f) => ({ ...f, contact }))} />
     </FormShell>

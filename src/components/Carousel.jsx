@@ -1,0 +1,106 @@
+import { useEffect, useState } from 'react'
+import { PLACEHOLDER_PHOTOS } from '../utils/photos'
+
+// A photo slideshow. It moves to the next photo every few seconds, and also has
+// previous/next arrows, dots to jump to a photo, and works with the Left/Right arrow keys.
+// It pauses while the mouse is over it or a button inside it is focused.
+// When `photos` is empty it shows the placeholder photos with a small "placeholder" badge.
+//
+// Props:
+//   photos    - list of image addresses (cover first)
+//   alt       - what the photos are of, e.g. the band name (for screen readers)
+//   className - extra CSS classes that set the size (carousel--hero, carousel--stage)
+//   interval  - milliseconds between automatic slides
+//
+// To start again from the first photo when the item changes, give it a `key`:
+//   <Carousel key={band.id} photos={...} />
+function Carousel({ photos, alt, className = '', interval = 5000 }) {
+  const usingPlaceholders = photos.length === 0
+  const slides = usingPlaceholders ? PLACEHOLDER_PHOTOS : photos
+  const count = slides.length
+
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  // `% count` keeps the position valid even if the list of photos gets shorter.
+  const current = index % count
+
+  // Step forward (+1) or back (-1), wrapping around at both ends.
+  const go = (delta) => setIndex((i) => ((i % count) + delta + count) % count)
+
+  // Automatic sliding. Skipped when paused, when there is only one photo, or when the
+  // device asks for reduced motion. The cleanup stops the timer.
+  useEffect(() => {
+    if (paused || count < 2) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = setInterval(() => setIndex((i) => (i + 1) % count), interval)
+    return () => clearInterval(timer)
+  }, [paused, count, interval])
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowLeft') go(-1)
+    if (e.key === 'ArrowRight') go(1)
+  }
+
+  return (
+    <section
+      className={`carousel ${className}`}
+      aria-roledescription="carousel"
+      aria-label={`Photos of ${alt}`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      // Only un-pause when focus leaves the whole carousel, not when it moves between its buttons.
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setPaused(false)}
+      onKeyDown={onKeyDown}
+    >
+      {/* All slides sit side by side in one long row; sliding the row left shows the next one. */}
+      <div className="carousel__track" style={{ transform: `translateX(-${current * 100}%)` }}>
+        {slides.map((src, i) => (
+          <div
+            key={`${src}-${i}`}
+            className="carousel__slide"
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${count}`}
+            aria-hidden={i !== current}
+          >
+            {/* A blurred, darkened copy of the photo fills any empty space around it,
+                so the whole width is used without cropping the real photo. */}
+            <div className="carousel__backdrop" style={{ backgroundImage: `url("${src}")` }} />
+            <img
+              className="carousel__img"
+              src={src}
+              alt={usingPlaceholders ? 'Placeholder photo' : `${alt}, photo ${i + 1}`}
+            />
+          </div>
+        ))}
+      </div>
+
+      {usingPlaceholders && <span className="carousel__badge">No photos yet · placeholder</span>}
+
+      {count > 1 && (
+        <>
+          <span className="carousel__count" aria-live="polite">{current + 1} / {count}</span>
+          <button type="button" className="carousel__arrow carousel__arrow--prev"
+            onClick={() => go(-1)} aria-label="Previous photo">‹</button>
+          <button type="button" className="carousel__arrow carousel__arrow--next"
+            onClick={() => go(1)} aria-label="Next photo">›</button>
+          <div className="carousel__dots">
+            {slides.map((src, i) => (
+              <button
+                key={`${src}-${i}`}
+                type="button"
+                className="carousel__dot"
+                aria-label={`Show photo ${i + 1}`}
+                aria-current={i === current}
+                onClick={() => setIndex(i)}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+export default Carousel

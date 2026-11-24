@@ -11,6 +11,7 @@ import ItemSelect from '../components/ItemSelect'
 import ContactField from '../components/ContactField'
 import { useEditableItems } from '../hooks/useEditableItems'
 import { submitRequest } from '../lib/requests'
+import { formatPrice } from '../utils/price'
 
 function UpdateInfoPage({ kind }) {
   const navigate = useNavigate()

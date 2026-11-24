@@ -1,23 +1,27 @@
 // ==================================================
 // ShowDetailPage: the page for ONE show, like the band and venue detail pages.
 // It opens when you click a show in Upcoming Shows, on the Shows page, or on My Music.
-// URL: /#/shows/<show id>, e.g. /#/shows/s1. The `id` prop comes from that URL (see App.jsx).
-// PLACEHOLDER design: build it out later.
+// URL: /#/shows/<show id>, e.g. /#/shows/s1. The `id` comes from that URL (see App.jsx).
+// A full-width photo carousel runs across the top; the details sit underneath.
 // ==================================================
 
 import { Link, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink'
+import Carousel from '../components/Carousel'
 import EntityLink from '../components/EntityLink'
-import ImageBox from '../components/ImageBox'
+import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
 import { formatLongDate } from '../utils/dates'
+import { photosOf } from '../utils/photos'
 
 function ShowDetailPage() {
   const { id } = useParams()
-  const { shows, bands, venues } = useData()
+  const { shows, bands, venues, loading } = useData()
 
   // Find the show with this id (undefined if there isn't one).
   const show = shows.find((s) => s.id === id)
+
+  if (loading) return <div className="page"><p className="empty-note">Loading…</p></div>
 
   // No such show (for example a mistyped URL): show a friendly message and return early.
   if (!show) {
@@ -32,23 +36,31 @@ function ShowDetailPage() {
   // A show only stores its band's id, so find the band to get its name.
   const band = bands.find((b) => b.id === show.bandId)
   const bandName = band?.name ?? 'Unknown band'
+  const title = `${bandName} @ ${show.venue}`
 
   return (
-    <div className="page detail">
-      <ImageBox src={show.image} alt={`${bandName} @ ${show.venue}`} className="detail__image" />
-      <div className="detail__text">
-        <h2>{bandName} @ {show.venue}</h2>
-        <p>{formatLongDate(show.date)}</p>
-        <p>{show.price}</p>
-        {/* `a || b` uses b when a is empty. Shows added without a description get this text. */}
-        <p>{show.description || 'No description yet.'}</p>
-        {/* Link to the band's page if the band exists; plain text otherwise. */}
-        <p>Band: {band ? <Link to={`/bands/${band.id}`}>{band.name}</Link> : bandName}</p>
-        {/* A show stores the venue's NAME; EntityLink finds the matching venue and links to it. */}
-        <p>Venue: <EntityLink name={show.venue} items={venues} basePath="/venues" /></p>
-        <p><BackLink fallbackTo="/shows" fallbackLabel="all shows" /></p>
+    <>
+      <Carousel key={show.id} photos={photosOf(show)} alt={title} className="carousel--hero" />
+
+      <div className="page detail">
+        <div className="detail__text">
+          <div className="detail__heading">
+            <h2>{title}</h2>
+            <FavoriteButton kind="show" id={show.id} name={title} withLabel />
+          </div>
+          <p>{formatLongDate(show.date)}</p>
+          <p>{show.price}</p>
+          {/* `a || b` uses b when a is empty. Shows added without a description get this text. */}
+          <p>{show.description || 'No description yet.'}</p>
+          {/* Link to the band's page if the band exists; plain text otherwise. */}
+          <p>Band: {band ? <Link to={`/bands/${band.id}`}>{band.name}</Link> : bandName}</p>
+          {/* A show stores the venue's NAME; EntityLink finds the matching venue and links to it. */}
+          <p>Venue: <EntityLink name={show.venue} items={venues} basePath="/venues" /></p>
+          <p><Link to={`/add-music/show/photos?id=${show.id}`}>Add or change photos</Link></p>
+          <p><BackLink fallbackTo="/shows" fallbackLabel="all shows" /></p>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 

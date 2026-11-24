@@ -6,9 +6,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
-import ImageUpload from '../components/ImageUpload'
+import PhotoManager from '../components/PhotoManager'
 import { useData } from '../context/DataContext'
-import { submitRequest, uploadPhoto } from '../lib/requests'
+import { submitRequest, uploadPhotos } from '../lib/requests'
 import { formatPrice } from '../utils/price'
 
 function AddShowPage() {
@@ -16,10 +16,11 @@ function AddShowPage() {
   // bands and venues fill the dropdown menus.
   const { bands, venues } = useData()
 
-  // image = the preview address; imageFile = the actual file to upload.
   const [form, setForm] = useState({
-    bandId: '', venue: '', date: '', price: '', description: '', image: null, imageFile: null,
+    bandId: '', venue: '', date: '', price: '', description: '',
   })
+  // The photos picked so far: { url (preview), file } for each. The first one is the cover.
+  const [photos, setPhotos] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
@@ -27,8 +28,8 @@ function AddShowPage() {
     e.preventDefault()
     setSubmitting(true)
     try {
-      // Upload the photo first (if there is one) so the request can store its address.
-      const image = form.imageFile ? await uploadPhoto(form.imageFile) : null
+      // Upload the photos first so the request can store their addresses.
+      const images = await uploadPhotos(photos)
       await submitRequest({
         kind: 'show',
         action: 'new',
@@ -39,7 +40,8 @@ function AddShowPage() {
           date: form.date,
           price: formatPrice(form.price) || 'Price unknown',
           description: form.description.trim(),
-          image,
+          images,
+          image: images[0] ?? null, // the cover, for anything that still reads `image`
         },
       })
       alert('Thanks! Your show was sent to the Madison Music team for review.')
@@ -82,8 +84,7 @@ function AddShowPage() {
         <textarea value={form.description} onChange={setField('description')}
           placeholder="Add description… (optional)" />
       </label>
-      <ImageUpload label="Show image (optional)" value={form.image}
-        onChange={(image, imageFile) => setForm((f) => ({ ...f, image, imageFile }))} />
+      <PhotoManager label="Show photos (optional)" photos={photos} onChange={setPhotos} />
     </FormShell>
   )
 }

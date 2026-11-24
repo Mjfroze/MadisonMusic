@@ -10,6 +10,13 @@ export async function uploadPhoto(file) {
   return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl
 }
 
+// Takes the list from PhotoManager ({ url, file } objects), uploads the NEW photos
+// (the ones with a file) and returns the final list of web addresses, in the same order.
+// Promise.all uploads them all at the same time instead of one after another.
+export async function uploadPhotos(photos) {
+  return Promise.all(photos.map((p) => (p.file ? uploadPhoto(p.file) : p.url)))
+}
+
 // Saves a request for an admin to review.
 //   kind     - 'show', 'band' or 'venue'
 //   action   - 'new', 'update' or 'photo'

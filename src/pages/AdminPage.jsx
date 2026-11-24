@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAdmin } from '../hooks/useAdmin'
 import { useData } from '../context/DataContext'
+import { photosOf } from '../utils/photos'
 
 const ACTION_LABELS = { new: 'New', update: 'Update', photo: 'Photo' }
 
@@ -57,14 +58,28 @@ function AdminPage() {
     if (req.action === 'new') {
       return req.kind === 'show' ? `${bandName(req.data.band_id)} @ ${req.data.venue}` : req.data.name
     }
-    const list = { show: shows, band: bands, venue: venues }[req.kind]
-    const item = list.find((x) => x.id === req.target_id)
+    const item = targetOf(req)
     if (!item) return 'Unknown item'
     return req.kind === 'show' ? `${bandName(item.bandId)} @ ${item.venue}` : item.name
   }
 
+  // The existing show/band/venue a request is about (undefined for 'new' requests).
+  const targetOf = (req) => {
+    const list = { show: shows, band: bands, venue: venues }[req.kind]
+    return list.find((x) => x.id === req.target_id)
+  }
+
+  // A row of small pictures (used for photo lists).
+  const renderPhotos = (urls) =>
+    urls.length === 0 ? '(no photos)' : (
+      <div className="admin__images">
+        {urls.map((url, i) => <img key={`${url}-${i}`} src={url} alt={`Photo ${i + 1}`} className="admin__image" />)}
+      </div>
+    )
+
   // Shows one submitted field: images as pictures, band ids as band names.
   const renderValue = (field, value) => {
+    if (field === 'images' && Array.isArray(value)) return renderPhotos(value)
     if (field === 'image' && value) {
       return <img src={value} alt="Submitted" className="admin__image" />
     }
@@ -153,9 +168,19 @@ function AdminPage() {
               </p>
               <h3 className="admin__title">{nameFor(req)}</h3>
               <dl className="admin__data">
-                {Object.entries(req.data).map(([field, value]) => (
+                {/* For photo requests, show the photos it has NOW above the requested ones,
+                    so the admin can compare. `image` is skipped since it's just the cover. */}
+                {req.action === 'photo' && (
+                  <div>
+                    <dt>current</dt>
+                    <dd>{renderPhotos(photosOf(targetOf(req)))}</dd>
+                  </div>
+                )}
+                {Object.entries(req.data)
+                  .filter(([field]) => !(field === 'image' && 'images' in req.data))
+                  .map(([field, value]) => (
                   <div key={field}>
-                    <dt>{field === 'band_id' ? 'band' : field}</dt>
+                    <dt>{{ band_id: 'band', images: req.action === 'photo' ? 'requested' : 'photos' }[field] ?? field}</dt>
                     <dd>{renderValue(field, value)}</dd>
                   </div>
                 ))}
