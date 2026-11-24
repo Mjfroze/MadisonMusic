@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import PhotoManager from '../components/PhotoManager'
 import ContactField from '../components/ContactField'
-import { submitRequest, uploadPhotos } from '../lib/requests'
+import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
 
 function AddVenuePage() {
   const navigate = useNavigate()
@@ -42,7 +42,7 @@ function AddVenuePage() {
       navigate('/venues')
     } catch (err) {
       console.error(err)
-      alert('Sorry, something went wrong. Please try again.')
+      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }

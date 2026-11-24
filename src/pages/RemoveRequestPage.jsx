@@ -1,0 +1,55 @@
+// ==================================================
+// RemoveRequestPage: the form for asking the team to take a show, band or venue off the site.
+// Like the other forms, it only sends a REQUEST: nothing is removed until an admin
+// approves it on the Admin page. A reason is required so the admin knows why.
+// App.jsx draws it with kind="show", kind="band" or kind="venue".
+// The item can be chosen in advance with ?id=<id> in the URL (the "Request removal" links do this).
+// ==================================================
+
+import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import FormShell from '../components/FormShell'
+import ItemSelect from '../components/ItemSelect'
+import { useEditableItems } from '../hooks/useEditableItems'
+import { errorMessage, submitRequest } from '../lib/requests'
+
+function RemoveRequestPage({ kind }) {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const { label, items, nameOf } = useEditableItems(kind)
+  const [id, setId] = useState(searchParams.get('id') ?? '')
+  const [reason, setReason] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setSubmitting(true)
+    try {
+      await submitRequest({ kind, action: 'delete', targetId: id, data: { reason: reason.trim() } })
+      alert('Thanks! Your removal request was sent to the Madison Music team for review.')
+      navigate(`/${kind}s`)
+    } catch (err) {
+      console.error(err)
+      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <FormShell title={`Remove a ${label}`} onSubmit={handleSubmit} submitLabel="Request Removal"
+      submitDisabled={!id || !reason.trim() || submitting}>
+      <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
+        onChange={(e) => setId(e.target.value)} />
+      <label className="field">
+        <span className="field__label">Why should it be removed? (required)</span>
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} required
+          placeholder={kind === 'show'
+            ? 'e.g. The show was cancelled, or it’s listed twice'
+            : `e.g. The ${kind} closed, broke up, or is listed twice`} />
+      </label>
+      <p className="photo-summary">An admin will review this before anything is removed.</p>
+    </FormShell>
+  )
+}
+
+export default RemoveRequestPage

@@ -17,6 +17,7 @@ const SECTIONS = [
       { label: 'New show', hint: 'Request a show that isn’t listed yet', to: '/add-music/show' },
       { label: 'Add / remove photos', hint: 'Add, replace or remove a show’s photos', to: '/add-music/show/photos' },
       { label: 'Update show info', hint: 'Fix the description or ticket price', to: '/add-music/show/update' },
+      { label: 'Request removal', hint: 'Ask the team to take a show off the site', to: '/add-music/show/remove' },
     ],
   },
   {
@@ -25,6 +26,7 @@ const SECTIONS = [
       { label: 'New band', hint: 'Request a band that isn’t listed yet', to: '/add-music/band' },
       { label: 'Add / remove photos', hint: 'Add, replace or remove a band’s photos', to: '/add-music/band/photos' },
       { label: 'Update info/contacts', hint: 'Fix the description or contact', to: '/add-music/band/update' },
+      { label: 'Request removal', hint: 'Ask the team to take a band off the site', to: '/add-music/band/remove' },
     ],
   },
   {
@@ -33,6 +35,7 @@ const SECTIONS = [
       { label: 'New venue', hint: 'Request a venue that isn’t listed yet', to: '/add-music/venue' },
       { label: 'Add / remove photos', hint: 'Add, replace or remove a venue’s photos', to: '/add-music/venue/photos' },
       { label: 'Update info/contacts', hint: 'Fix the description or contact', to: '/add-music/venue/update' },
+      { label: 'Request removal', hint: 'Ask the team to take a venue off the site', to: '/add-music/venue/remove' },
     ],
   },
 ]

@@ -7,8 +7,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import PhotoManager from '../components/PhotoManager'
+import PriceInput from '../components/PriceInput'
 import { useData } from '../context/DataContext'
-import { submitRequest, uploadPhotos } from '../lib/requests'
+import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
 import { formatPrice } from '../utils/price'
 
 function AddShowPage() {
@@ -48,7 +49,7 @@ function AddShowPage() {
       navigate('/shows')
     } catch (err) {
       console.error(err)
-      alert('Sorry, something went wrong. Please try again.')
+      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }
@@ -74,11 +75,7 @@ function AddShowPage() {
         <span className="field__label">Date</span>
         <input type="date" value={form.date} onChange={setField('date')} required />
       </label>
-      <label className="field">
-        <span className="field__label">Ticket price</span>
-        <input value={form.price} onChange={setField('price')}
-          placeholder="e.g. $10 or Free (optional)" />
-      </label>
+      <PriceInput value={form.price} onChange={(price) => setForm((f) => ({ ...f, price }))} />
       <label className="field">
         <span className="field__label">Description</span>
         <textarea value={form.description} onChange={setField('description')}

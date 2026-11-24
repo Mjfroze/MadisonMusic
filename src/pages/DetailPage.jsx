@@ -9,7 +9,8 @@
 //   id   - which item to show. It comes from the URL: "/bands/b2" gives id "b2".
 // ==================================================
 
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import AdminDeleteButton from '../components/AdminDeleteButton'
 import BackLink from '../components/BackLink'
 import Carousel from '../components/Carousel'
 import FavoriteButton from '../components/FavoriteButton'
@@ -18,6 +19,7 @@ import { photosOf } from '../utils/photos'
 
 function DetailPage({ kind }) {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { bands, venues, loading } = useData()
 
   // true when we're showing a band, false for a venue.
@@ -63,6 +65,13 @@ function DetailPage({ kind }) {
           {item.contact?.handle && <p>{item.contact.type}: {item.contact.handle}</p>}
           <p>
             <Link to={`/add-music/${kind}/photos?id=${item.id}`}>Add or change photos</Link>
+            {' · '}
+            <Link to={`/add-music/${kind}/remove?id=${item.id}`}>Request removal</Link>
+          </p>
+          {/* Only admins see this. After deleting, go back to the list. */}
+          <p>
+            <AdminDeleteButton kind={kind} id={item.id} name={item.name}
+              onDeleted={() => navigate(fallbackTo)} />
           </p>
           {/* Goes back to whichever page you came from (see BackLink.jsx). */}
           <p><BackLink fallbackTo={fallbackTo} fallbackLabel={fallbackLabel} /></p>

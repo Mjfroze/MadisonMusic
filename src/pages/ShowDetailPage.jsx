@@ -5,7 +5,8 @@
 // A full-width photo carousel runs across the top; the details sit underneath.
 // ==================================================
 
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import AdminDeleteButton from '../components/AdminDeleteButton'
 import BackLink from '../components/BackLink'
 import Carousel from '../components/Carousel'
 import EntityLink from '../components/EntityLink'
@@ -16,6 +17,7 @@ import { photosOf } from '../utils/photos'
 
 function ShowDetailPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { shows, bands, venues, loading } = useData()
 
   // Find the show with this id (undefined if there isn't one).
@@ -56,7 +58,15 @@ function ShowDetailPage() {
           <p>Band: {band ? <Link to={`/bands/${band.id}`}>{band.name}</Link> : bandName}</p>
           {/* A show stores the venue's NAME; EntityLink finds the matching venue and links to it. */}
           <p>Venue: <EntityLink name={show.venue} items={venues} basePath="/venues" /></p>
-          <p><Link to={`/add-music/show/photos?id=${show.id}`}>Add or change photos</Link></p>
+          <p>
+            <Link to={`/add-music/show/photos?id=${show.id}`}>Add or change photos</Link>
+            {' · '}
+            <Link to={`/add-music/show/remove?id=${show.id}`}>Request removal</Link>
+          </p>
+          {/* Only admins see this. After deleting, go back to the Shows list. */}
+          <p>
+            <AdminDeleteButton kind="show" id={show.id} name={title} onDeleted={() => navigate('/shows')} />
+          </p>
           <p><BackLink fallbackTo="/shows" fallbackLabel="all shows" /></p>
         </div>
       </div>

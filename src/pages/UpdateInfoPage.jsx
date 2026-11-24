@@ -8,9 +8,10 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
+import PriceInput from '../components/PriceInput'
 import ContactField from '../components/ContactField'
 import { useEditableItems } from '../hooks/useEditableItems'
-import { submitRequest } from '../lib/requests'
+import { errorMessage, submitRequest } from '../lib/requests'
 import { formatPrice } from '../utils/price'
 
 function UpdateInfoPage({ kind }) {
@@ -44,7 +45,7 @@ function UpdateInfoPage({ kind }) {
       navigate(`/${kind}s/${form.id}`)
     } catch (err) {
       console.error(err)
-      alert('Sorry, something went wrong. Please try again.')
+      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }
@@ -64,11 +65,8 @@ function UpdateInfoPage({ kind }) {
           placeholder="Change description… (optional)" />
       </label>
       {isShow ? (
-        <label className="field">
-          <span className="field__label">Ticket price</span>
-          <input value={form.price} onChange={setField('price')}
-            placeholder="Change price… (optional)" />
-        </label>
+        <PriceInput value={form.price} placeholder="New price… (optional)"
+          onChange={(price) => setForm((f) => ({ ...f, price }))} />
       ) : (
         <ContactField value={form.contact}
           onChange={(contact) => setForm((f) => ({ ...f, contact }))} />

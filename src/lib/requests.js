@@ -1,20 +1,57 @@
 import { supabase } from './supabase'
 
+// Photos are shrunk to at most this many pixels wide/tall before uploading. Phone photos are
+// often 4000px+ and several MB, which is slow to load and can go over the storage bucket's
+// size limit. 1600px still looks sharp in the full-width carousels.
+const MAX_PHOTO_SIZE = 1600
+
+// A random file name, so two uploads never overwrite each other. crypto.randomUUID only
+// exists on https:// or localhost pages, so there is a fallback for testing on a phone over
+// the local network
+function randomName() {
+  if (crypto.randomUUID) return crypto.randomUUID()
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+// Shrinks a big photo and turns it into a JPEG. Returns the original file when it is already
+// small, is a GIF/SVG (shrinking would break animation/vector art), or the browser can't read
+// it (for example an iPhone HEIC photo in Chrome).
+async function shrinkPhoto(file) {
+  if (/image\/(gif|svg)/.test(file.type)) return file
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, MAX_PHOTO_SIZE / Math.max(bitmap.width, bitmap.height))
+    if (scale === 1 && file.size < 1_500_000) return file // already small enough
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+    return blob ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : file
+  } catch {
+    return file
+  }
+}
+
 // Uploads an image file to the 'photos' storage bucket and returns its public web address.
-export async function uploadPhoto(file) {
-  // A random file name, so two uploads never overwrite each other.
-  const extension = file.name.split('.').pop()
-  const path = `${crypto.randomUUID()}.${extension}`
-  const { error } = await supabase.storage.from('photos').upload(path, file)
+export async function uploadPhoto(original) {
+  const file = await shrinkPhoto(original)
+  const extension = (file.name.split('.').pop() || 'jpg').toLowerCase()
+  const path = `${randomName()}.${extension}`
+  const { error } = await supabase.storage
+    .from('photos')
+    .upload(path, file, { contentType: file.type || 'image/jpeg' })
   if (error) throw error
   return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl
 }
 
 // Takes the list from PhotoManager ({ url, file } objects), uploads the NEW photos
 // (the ones with a file) and returns the final list of web addresses, in the same order.
-// Promise.all uploads them all at the same time instead of one after another.
+// They go up one at a time so a slow connection isn't asked to send them all at once.
 export async function uploadPhotos(photos) {
-  return Promise.all(photos.map((p) => (p.file ? uploadPhoto(p.file) : p.url)))
+  const urls = []
+  for (const p of photos) urls.push(p.file ? await uploadPhoto(p.file) : p.url)
+  return urls
 }
 
 // Saves a request for an admin to review.
@@ -28,4 +65,23 @@ export async function submitRequest({ kind, action, targetId = null, data }) {
     .from('requests')
     .insert({ kind, action, target_id: targetId, data })
   if (error) throw error
+}
+
+// Turns an error from Supabase (or the browser) into a sentence for the "went wrong" alert,
+// so people can tell WHY it failed instead of just "try again".
+export function errorMessage(err) {
+  const text = `${err?.message ?? err ?? ''}`
+  if (/maximum allowed size|payload too large|413/i.test(text)) {
+    return 'One of the photos is too big to upload.'
+  }
+  if (/mime type|invalid_mime|not supported/i.test(text)) {
+    return 'That file type isn’t allowed. Try a JPG or PNG photo.'
+  }
+  if (/row-level security|violates|unauthorized|403/i.test(text)) {
+    return `The database refused the upload (a Supabase permission/policy problem). Details: ${text}`
+  }
+  if (/failed to fetch|networkerror|load failed/i.test(text)) {
+    return 'Couldn’t reach the server. Check your internet connection.'
+  }
+  return text || 'Unknown error.'
 }

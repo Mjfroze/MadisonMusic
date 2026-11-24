@@ -1151,3 +1151,50 @@ button.back-link {
 /* Admin: a wrapping row of photo thumbnails. */
 .admin__images { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin__images .admin__image { width: 96px; }
+
+/* =====================================================
+   Ticket price box (PriceInput.jsx): a "$" shown inside the left edge of the input
+   ===================================================== */
+.price-input { position: relative; display: block; }
+.price-input__symbol {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: #555;
+  pointer-events: none; /* clicks go through to the input */
+}
+.field .price-input input { padding-left: 26px; }
+.field__hint { font-size: 0.8rem; color: #555; }
+
+/* =====================================================
+   Upcoming / Past / All tabs above a slideshow list (MediaBrowser `filters`)
+   ===================================================== */
+.browser__filters { display: flex; gap: 6px; padding: 10px 10px 0; }
+.browser__filter {
+  flex: 1;
+  padding: 7px 4px;
+  border: 1px solid #aaa;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  white-space: nowrap; /* keep "Upcoming 2" on one line */
+  font-weight: 600;
+}
+.browser__filter:hover { border-color: var(--red); }
+.browser__filter[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: #fff; }
+.browser__filter:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.browser__filter-count { font-weight: 400; opacity: 0.8; }
+/* Shown on the right when a tab has nothing in it (e.g. no past shows yet). */
+.browser__stage--empty {
+  justify-content: center;
+  border: 2px dashed #ccc;
+  border-radius: 10px;
+}
+
+/* Red button for admin-only deleting. */
+.button--danger { background: var(--red); color: #fff; }
+.button--danger:hover { background: var(--red-dark); }

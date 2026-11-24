@@ -8,9 +8,11 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAdmin } from '../hooks/useAdmin'
 import { useData } from '../context/DataContext'
+import { deleteItem } from '../lib/admin'
+import { errorMessage } from '../lib/requests'
 import { photosOf } from '../utils/photos'
 
-const ACTION_LABELS = { new: 'New', update: 'Update', photo: 'Photo' }
+const ACTION_LABELS = { new: 'New', update: 'Update', photo: 'Photo', delete: 'Remove' }
 
 // Turns one submitted value into readable text.
 function formatValue(value) {
@@ -97,16 +99,32 @@ function AdminPage() {
     setRequests((prev) => prev.filter((r) => r.id !== req.id))
   }
 
-  // Approving copies the request into the real table, then marks it approved.
+  // Approving a removal deletes the item (lib/admin.js). Approving anything else copies the
+  // request into the real table. Either way the request is then marked approved.
   const approve = async (req) => {
-    const table = `${req.kind}s` // 'show' -> 'shows', 'band' -> 'bands', 'venue' -> 'venues'
-    const { error } =
-      req.action === 'new'
-        ? await supabase.from(table).insert(req.data)
-        : await supabase.from(table).update(req.data).eq('id', req.target_id)
-    if (error) {
-      alert(error.message)
-      return
+    if (req.action === 'delete') {
+      const item = targetOf(req)
+      if (!item) {
+        alert('That item is already gone. Marking the request as done.')
+      } else {
+        if (!window.confirm(`Remove “${nameFor(req)}” from the site? This can’t be undone.`)) return
+        try {
+          await deleteItem(req.kind, req.target_id)
+        } catch (err) {
+          alert(errorMessage(err))
+          return
+        }
+      }
+    } else {
+      const table = `${req.kind}s` // 'show' -> 'shows', 'band' -> 'bands', 'venue' -> 'venues'
+      const { error } =
+        req.action === 'new'
+          ? await supabase.from(table).insert(req.data)
+          : await supabase.from(table).update(req.data).eq('id', req.target_id)
+      if (error) {
+        alert(error.message)
+        return
+      }
     }
     await setStatus(req, 'approved')
     refresh() // reload the public lists so the change shows everywhere
@@ -187,7 +205,9 @@ function AdminPage() {
               </dl>
               <div className="admin__actions">
                 <button type="button" className="button button--primary"
-                  onClick={() => approve(req)}>Approve</button>
+                  onClick={() => approve(req)}>
+                  {req.action === 'delete' ? 'Approve removal' : 'Approve'}
+                </button>
                 <button type="button" className="button button--light"
                   onClick={() => setStatus(req, 'denied')}>Deny</button>
               </div>

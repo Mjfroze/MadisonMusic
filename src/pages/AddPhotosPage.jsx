@@ -12,7 +12,7 @@ import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
 import PhotoManager from '../components/PhotoManager'
 import { useEditableItems } from '../hooks/useEditableItems'
-import { submitRequest, uploadPhotos } from '../lib/requests'
+import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
 import { photosOf } from '../utils/photos'
 
 function AddPhotosPage({ kind }) {
@@ -55,7 +55,7 @@ function AddPhotosPage({ kind }) {
       navigate(`/${kind}s/${id}`)
     } catch (err) {
       console.error(err)
-      alert('Sorry, something went wrong. Please try again.')
+      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }

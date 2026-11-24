@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // ShowsPage: the Shows screen. The same slideshow layout as the Bands page
-// (see MediaBrowser.jsx): every show in a list on the left (soonest first), its photos
-// on the right. It opens on the next upcoming show. Reached from the sidebar's "Shows" link.
+// (see MediaBrowser.jsx): every show in a list on the left, its photos on the right.
+// Tabs above the list switch between Upcoming (soonest first, the default), Past (most recent
+// first) and All. Reached from the sidebar's "Shows" link.
 // ---------------------------------------------------------------------------
 
 import { Link } from 'react-router-dom'
@@ -22,8 +23,15 @@ function ShowsPage() {
   // Sort by date. [...shows] makes a COPY first, because .sort() changes the list it is
   // called on and we must never change the shared data directly.
   const sorted = [...shows].sort((a, b) => a.date.localeCompare(b.date))
-  // Start on the next show that hasn't happened yet.
-  const nextUpcoming = sorted.find((s) => s.date >= todayKey)
+
+  // The Upcoming / Past / All tabs. Each `apply` picks the shows for that tab, in display order.
+  // "Upcoming" includes today's shows. .reverse() puts the most recent past show first
+  // (filter() already made a new list, so reversing it doesn't touch `sorted`).
+  const filters = [
+    { key: 'upcoming', label: 'Upcoming', apply: (list) => list.filter((s) => s.date >= todayKey) },
+    { key: 'past', label: 'Past', apply: (list) => list.filter((s) => s.date < todayKey).reverse() },
+    { key: 'all', label: 'All', apply: (list) => list },
+  ]
 
   // The lines under the show's name: date, price, and links to the band and venue.
   const detailsOf = (show) => {
@@ -47,7 +55,7 @@ function ShowsPage() {
       subtitleOf={(s) => [formatShortDate(s.date), s.price].filter(Boolean).join(' · ')}
       searchOf={(s) => `${titleOf(s)} ${formatShortDate(s.date)}`}
       detailsOf={detailsOf}
-      defaultId={nextUpcoming?.id}
+      filters={filters}
     />
   )
 }
