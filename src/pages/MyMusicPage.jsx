@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
-// MyMusicPage: the user's favorites, in three sections: Saved Bands, Saved Venues,
-// Saved Shows. Reached from the sidebar, from the "Spotlighted Bands" title on the home
-// screen, or from the "My Music" button on the profile.
+// MyMusicPage: the user's favorites, in three sections: Saved Shows, Saved Bands,
+// Saved Venues. Reached from the sidebar, from the "Spotlighted Bands" title on the home
+// screen, or from the "My Music" button on the profile. Sections follow the sidebar's order.
 //
 // Anything gets added here by tapping its heart (on the Shows, Bands and Venues pages or
 // on an item's own page). Tapping the heart on a card here removes it again.
@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom'
 import MediaCard from '../components/MediaCard'
 import { useData } from '../context/DataContext'
 import { formatShortDate } from '../utils/dates'
-import { coverOf, photosOf } from '../utils/photos'
+import { coverOf } from '../utils/photos'
 
 // A small helper component used three times below, so we don't repeat the same markup.
 // It draws a heading, then EITHER an "empty" message OR a grid of cards.
@@ -50,6 +50,21 @@ function MyMusicPage() {
 
   return (
     <div className="page">
+      {/* Same order as the sidebar: Shows, Bands, Venues. */}
+      <Section title="Saved Shows" emptyText="No saved shows yet." browseTo="/shows" count={savedShows.length}>
+        {savedShows.map((s) => (
+          <MediaCard
+            key={s.id}
+            to={`/shows/${s.id}`}
+            image={coverOf(s)}
+            title={`${bandName(s.bandId)} @ ${s.venue}`}
+            subtitle={formatShortDate(s.date)}
+            meta={s.price}
+            favorite={{ kind: 'show', id: s.id }}
+          />
+        ))}
+      </Section>
+
       <Section title="Saved Bands" emptyText="No saved bands yet." browseTo="/bands" count={savedBands.length}>
         {savedBands.map((b) => (
           <MediaCard key={b.id} to={`/bands/${b.id}`} image={coverOf(b)} title={b.name}
@@ -59,22 +74,8 @@ function MyMusicPage() {
 
       <Section title="Saved Venues" emptyText="No saved venues yet." browseTo="/venues" count={savedVenues.length}>
         {savedVenues.map((v) => (
-          <MediaCard key={v.id} to={`/venues/${v.id}`} image={photosOf(v)[0]} title={v.name}
+          <MediaCard key={v.id} to={`/venues/${v.id}`} image={coverOf(v)} title={v.name}
             subtitle={(v.tags ?? []).join(', ')} favorite={{ kind: 'venue', id: v.id }} />
-        ))}
-      </Section>
-
-      <Section title="Saved Shows" emptyText="No saved shows yet." browseTo="/shows" count={savedShows.length}>
-        {savedShows.map((s) => (
-          <MediaCard
-            key={s.id}
-            to={`/shows/${s.id}`}
-            image={photosOf(s)[0]}
-            title={`${bandName(s.bandId)} @ ${s.venue}`}
-            subtitle={formatShortDate(s.date)}
-            meta={s.price}
-            favorite={{ kind: 'show', id: s.id }}
-          />
         ))}
       </Section>
     </div>
