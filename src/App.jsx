@@ -3,7 +3,7 @@
 // <Outlet /> shows whichever child page matches the URL.
 // TO ADD A PAGE: create it in src/pages, import it below, and add a <Route>.
 
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import DataProvider from './context/DataProvider'
 import Layout from './components/Layout'
 import HomePage from './pages/HomePage'
@@ -25,11 +25,35 @@ import AdminPage from './pages/AdminPage'
 import NotFoundPage from './pages/NotFoundPage'
 import './App.css'
 
+// The Add Music forms: [address under /add-music, the form]. The `key` makes React start a
+// fresh form when you switch kinds.
+const FORM_ROUTES = [
+  ['show', <AddShowPage />],
+  ['band', <AddBandPage />],
+  ['venue', <AddVenuePage />],
+  ['show/update', <UpdateInfoPage key="show" kind="show" />],
+  ['band/update', <UpdateInfoPage key="band" kind="band" />],
+  ['venue/update', <UpdateInfoPage key="venue" kind="venue" />],
+  ['show/photos', <AddPhotosPage key="show" kind="show" />],
+  ['band/photos', <AddPhotosPage key="band" kind="band" />],
+  ['venue/photos', <AddPhotosPage key="venue" kind="venue" />],
+  ['show/remove', <RemoveRequestPage key="show" kind="show" />],
+  ['band/remove', <RemoveRequestPage key="band" kind="band" />],
+  ['venue/remove', <RemoveRequestPage key="venue" kind="venue" />],
+]
+
 function App() {
+  // A form opened from another page (like the + next to the search on Bands) carries that
+  // page along as `background`. The app keeps drawing the background page, and draws the
+  // form's popup on top of it, so you never leave the page you were on. Opened any other
+  // way (from Add Music, or a pasted link), the form shows over the Add Music page instead.
+  const location = useLocation()
+  const background = location.state?.background
+
   return (
     // DataProvider shares the app's data (shows, bands, venues, profile) with every page.
     <DataProvider>
-      <Routes>
+      <Routes location={background ?? location}>
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />} />
           <Route path="shows" element={<ShowsPage />} />
@@ -42,26 +66,25 @@ function App() {
           <Route path="profile" element={<ProfilePage />} />
           {/* The Add Music page. The forms below are "child" routes: they open as a popup on
               top of it (AddMusicPage draws them where its <Outlet /> is). */}
+          {/* The Add Music page. The forms are "child" routes: they open as a popup on top of
+              it (AddMusicPage draws them where its <Outlet /> is). */}
           <Route path="add-music" element={<AddMusicPage />}>
-            <Route path="show" element={<AddShowPage />} />
-            <Route path="band" element={<AddBandPage />} />
-            <Route path="venue" element={<AddVenuePage />} />
-            {/* The `key` makes React start a fresh form when you switch kinds. */}
-            <Route path="show/update" element={<UpdateInfoPage key="show" kind="show" />} />
-            <Route path="band/update" element={<UpdateInfoPage key="band" kind="band" />} />
-            <Route path="venue/update" element={<UpdateInfoPage key="venue" kind="venue" />} />
-            <Route path="show/photos" element={<AddPhotosPage key="show" kind="show" />} />
-            <Route path="band/photos" element={<AddPhotosPage key="band" kind="band" />} />
-            <Route path="venue/photos" element={<AddPhotosPage key="venue" kind="venue" />} />
-            <Route path="show/remove" element={<RemoveRequestPage key="show" kind="show" />} />
-            <Route path="band/remove" element={<RemoveRequestPage key="band" kind="band" />} />
-            <Route path="venue/remove" element={<RemoveRequestPage key="venue" kind="venue" />} />
+            {FORM_ROUTES.map(([path, element]) => <Route key={path} path={path} element={element} />)}
           </Route>
           <Route path="admin" element={<AdminPage />} />
           {/* "*" matches any URL not listed above. */}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
+
+      {/* The form popup over the background page (only when a form was opened from one). */}
+      {background && (
+        <Routes>
+          {FORM_ROUTES.map(([path, element]) => (
+            <Route key={path} path={`/add-music/${path}`} element={element} />
+          ))}
+        </Routes>
+      )}
     </DataProvider>
   )
 }

@@ -3,6 +3,7 @@
 
 import { useState } from 'react'
 import FormShell from '../components/FormShell'
+import { showToast } from '../utils/toast'
 import PhotoManager from '../components/PhotoManager'
 import ContactField from '../components/ContactField'
 import { EMPTY_CONTACT, cleanContacts, contactProblem } from '../utils/contact'
@@ -19,14 +20,17 @@ function AddVenuePage() {
   // The photos picked so far: { url (preview), file } for each. The first one is the cover.
   const [photos, setPhotos] = useState([])
   const [submitting, setSubmitting] = useState(false)
+  // A problem to show in red in the form (instead of a browser alert), or '' for none.
+  const [error, setError] = useState('')
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
     // Each contact handle needs its contact type picked too.
     const problem = contactProblem(form.contacts)
     if (problem) {
-      alert(problem)
+      setError(problem)
       return
     }
     setSubmitting(true)
@@ -47,17 +51,17 @@ function AddVenuePage() {
           contact: cleanContacts(form.contacts).length ? cleanContacts(form.contacts) : null,
         },
       })
-      alert('Thanks! Your venue was sent to the Madison Music team for review.')
+      showToast('Thanks! Your venue was sent to the team for review.', 'success')
       goBack()
     } catch (err) {
       console.error(err)
-      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
+      setError(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }
 
   return (
-    <FormShell kind="venue" title="Add Venue" onSubmit={handleSubmit} submitLabel="Request New Venue"
+    <FormShell error={error} kind="venue" title="Add Venue" onSubmit={handleSubmit} submitLabel="Request New Venue"
       submitDisabled={submitting || !form.name.trim()}>
       <label className="field">
         <span className="field__label">Name</span>

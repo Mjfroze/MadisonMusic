@@ -15,7 +15,10 @@ function SpotlightedBands({ bands }) {
       {/* The title is a link to the My Music page. */}
       <h2 id="spotlight-heading" className="panel__title"><Link to="/my-music">Spotlighted Bands</Link></h2>
       {bands.length === 0 ? (
-        <p className="panel__empty">No spotlighted bands</p>
+        <p className="panel__empty">
+          No spotlighted bands yet. Tap the ♡ on a band to spotlight it here.{' '}
+          <Link to="/bands">Browse bands →</Link>
+        </p>
       ) : (
         <ul className="card-grid">
           {bands.map((band) => (

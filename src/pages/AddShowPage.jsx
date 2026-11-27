@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import AddBubble from '../components/AddBubble'
 import FormShell from '../components/FormShell'
+import { showToast } from '../utils/toast'
 import PhotoManager from '../components/PhotoManager'
 import PriceInput from '../components/PriceInput'
 import { useData } from '../context/DataContext'
@@ -27,6 +28,8 @@ function AddShowPage() {
   // The photos picked so far: { url (preview), file } for each. The first one is the cover.
   const [photos, setPhotos] = useState([])
   const [submitting, setSubmitting] = useState(false)
+  // A problem to show in red in the form (instead of a browser alert), or '' for none.
+  const [error, setError] = useState('')
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
   const setBandAt = (index, id) => setBandIds((ids) => ids.map((x, i) => (i === index ? id : x)))
@@ -37,6 +40,7 @@ function AddShowPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
     // The picked bands, in order, without blanks or repeats.
     const chosenBands = [...new Set(bandIds.filter(Boolean))]
     setSubmitting(true)
@@ -59,17 +63,17 @@ function AddShowPage() {
           image: images[0] ?? null, // the cover, for anything that still reads `image`
         },
       })
-      alert('Thanks! Your show was sent to the Madison Music team for review.')
+      showToast('Thanks! Your show was sent to the team for review.', 'success')
       goBack()
     } catch (err) {
       console.error(err)
-      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
+      setError(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }
 
   return (
-    <FormShell kind="show" title="Add Show" onSubmit={handleSubmit} submitLabel="Request New Show"
+    <FormShell error={error} kind="show" title="Add Show" onSubmit={handleSubmit} submitLabel="Request New Show"
       submitDisabled={submitting || !form.venue || !form.date || bandIds.some((id) => !id)}>
       <div className="field">
         <span className="field__label">

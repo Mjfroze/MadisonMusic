@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 // The small round "+" button next to the search box on the Shows, Bands and Venues pages.
 // Clicking it opens a gray speech-bubble popup under it asking "Add show?" (or band / venue),
@@ -7,6 +7,8 @@ import { Link } from 'react-router-dom'
 // outside, or Escape also close it.
 // Prop: `kind` - 'show', 'band' or 'venue'.
 function AddPrompt({ kind }) {
+  // Passed to the form links, so their popups open over this page (see App.jsx).
+  const location = useLocation()
   const [open, setOpen] = useState(false)
   const wrapRef = useRef(null)
 
@@ -47,7 +49,7 @@ function AddPrompt({ kind }) {
           </button>
           <p className="add-prompt__text">Add {kind}?</p>
           <div className="add-prompt__choices">
-            <Link to={`/add-music/${kind}`} className="add-prompt__choice add-prompt__choice--yes">Yes</Link>
+            <Link to={`/add-music/${kind}`} state={{ background: location }} className="add-prompt__choice add-prompt__choice--yes">Yes</Link>
             <button type="button" className="add-prompt__choice add-prompt__choice--no"
               onClick={() => setOpen(false)}>No</button>
           </div>

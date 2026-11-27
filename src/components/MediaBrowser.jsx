@@ -26,7 +26,7 @@
 // ---------------------------------------------------------------------------
 
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import Carousel from './Carousel'
 import AddPrompt from './AddPrompt'
 import AdminDeleteButton from './AdminDeleteButton'
@@ -37,6 +37,8 @@ function MediaBrowser({
   kind, items, loading, titleOf, subtitleOf, searchOf, detailsOf, defaultId, filters,
   fallbackPhotoOf = () => null,
 }) {
+  // Passed to the form links, so their popups open over this page (see App.jsx).
+  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const plural = `${kind}s` // 'bands', 'venues', 'shows'
@@ -147,7 +149,7 @@ function MediaBrowser({
           </div>
           <div className="browser__actions">
             <FavoriteButton kind={kind} id={selected.id} name={titleOf(selected)} withLabel />
-            <Link to={`/add-music/${kind}/photos?id=${selected.id}`} className="button button--light">
+            <Link to={`/add-music/${kind}/photos?id=${selected.id}`} state={{ background: location }} className="button button--light">
               Manage photos
             </Link>
             <Link to={`/${plural}/${selected.id}`} className="button button--primary">

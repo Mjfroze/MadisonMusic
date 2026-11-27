@@ -506,6 +506,10 @@ button.calendar__day { position: relative; }
 }
 
 .panel__title a { color: inherit; text-decoration: none; }
+/* The "next step" link in an empty box ("See what's coming up →"). */
+.panel__empty a { color: var(--panel-accent, var(--red)); font-style: normal; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.panel__empty a:hover { text-decoration: underline; }
+.panel--bands .panel__empty a { color: #9a5200; }  /* darker orange so it reads well on peach */
 .panel__title a:hover { opacity: 0.85; }  /* the heading is white on a dark strip, so fade slightly on hover */
 .sidebar a.active { font-weight: 800; }
 /* The page you're on: a white pill with red text. */
@@ -665,11 +669,6 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 .home .panel--cards .media-card { font-size: 1.05rem; }
 .home .panel--cards .media-card__title { font-size: 1.15rem; }
 .music-section .empty-note { margin: 4px 0 0; text-align: center; }
-.section-title {
-  margin: 0 0 16px;
-  font-size: 1.15rem;
-  font-weight: 700;
-}
 
 /* ---------- Detail placeholder ---------- */
 /* The placeholder band/venue detail page: image and text side by side, wrapping on narrow screens. */
@@ -1082,6 +1081,16 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
 .form-card--venue h2 { color: var(--form-accent); }
 .form-card--band h2 { color: #9a5200; }  /* darker orange so the title reads well on peach */
 .form-card__section { margin: 8px 0 12px; font-weight: 700; }
+/* A problem shown in red inside a form (instead of a browser alert). */
+.form-card__error {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--red);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--red-dark);
+  font-weight: 600;
+}
 .form-card__submit {
   display: block;
   margin: 20px auto 0;
@@ -1360,7 +1369,6 @@ button.back-link {
   gap: 12px;
   margin-bottom: 16px;
 }
-.admin__top .section-title { margin: 0; }
 /* Requests as a grid of cards: 2-3 across on a laptop, 1 on a phone. */
 .admin__list {
   list-style: none;
@@ -1892,8 +1900,13 @@ button.back-link {
 @media (hover: hover) {
   .media-card__fav:not(.fav-button--on) { opacity: 0; transition: opacity 0.15s; }
   .media-card-wrap:hover .media-card__fav,
-  .media-card-wrap:focus-within .media-card__fav { opacity: 1; }
+  .media-card-wrap:focus-within .media-card__fav,
+  .fav-card-wrap:hover .media-card__fav,
+  .fav-card-wrap:focus-within .media-card__fav { opacity: 1; }
 }
+/* The profile's picture cards hold their heart the same way. */
+.fav-card-wrap { position: relative; min-width: 0; }
+.fav-card-wrap .fav-card { width: 100%; }
 .section-count { font-weight: 400; color: #666; }
 .empty-note a { color: var(--red); font-weight: 600; font-style: normal; }
 

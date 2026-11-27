@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import MediaCard from './MediaCard'
 import { useData } from '../context/DataContext'
 import { formatShortDate } from '../utils/dates'
@@ -15,6 +15,8 @@ import { venuePhotoFor } from '../utils/shows'
 // Each show is a card (the show's photo, or its venue's photo when it has none), with
 // "Band @ Venue" and the date. Clicking a card opens that show's page (/shows/<id>).
 function UpcomingShows({ shows }) {
+  // Passed to the form links, so their popups open over this page (see App.jsx).
+  const location = useLocation()
   const { venues } = useData()
 
   return (
@@ -23,7 +25,9 @@ function UpcomingShows({ shows }) {
       <h2 id="upcoming-heading" className="panel__title"><Link to="/shows">Upcoming Shows</Link></h2>
       {/* If there are no shows, show a message. Otherwise show the cards. */}
       {shows.length === 0 ? (
-        <p className="panel__empty">No upcoming shows</p>
+        <p className="panel__empty">
+          No upcoming shows yet. <Link to="/add-music/show" state={{ background: location }}>Know of one? Add it →</Link>
+        </p>
       ) : (
         <ul className="card-grid">
           {shows.map((show) => (

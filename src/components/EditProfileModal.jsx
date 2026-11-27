@@ -3,6 +3,7 @@ import ImageUpload from './ImageUpload'
 import ContactField from './ContactField'
 import ColorPicker from './ColorPicker'
 import { useOverlay } from '../hooks/useOverlay'
+import { showToast } from '../utils/toast'
 import { smallPhotoDataUrl } from '../utils/photos'
 import { EMPTY_CONTACT, cleanContacts, contactProblem } from '../utils/contact'
 
@@ -22,6 +23,8 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
     contacts: profile.contacts?.length ? profile.contacts : [EMPTY_CONTACT],
   }))
   const titleId = useId() // a unique id that links the title to the dialog (for screen readers)
+  // A problem to show in red above Save (instead of a browser alert), or '' for none.
+  const [error, setError] = useState('')
   // The popup is always "active" while it exists: Escape closes it and the page behind can't scroll.
   useOverlay(true, onClose)
 
@@ -43,7 +46,7 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
     // Each contact handle needs its contact type picked too.
     const problem = contactProblem(draft.contacts)
     if (problem) {
-      alert(problem)
+      setError(problem)
       return
     }
     // Save, with extra spaces removed (so a field of only spaces counts as empty).
@@ -51,6 +54,7 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
       Object.entries(draft).map(([k, v]) => [k, typeof v === 'string' && k !== 'photo' ? v.trim() : v]),
     )
     onSave({ ...trimmed, contacts: cleanContacts(draft.contacts) })
+    showToast('Profile saved', 'success')
     onClose()
   }
 
@@ -111,6 +115,7 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
         <datalist id="band-options">{bands.map((b) => <option key={b.id} value={b.name} />)}</datalist>
         <datalist id="venue-options">{venues.map((v) => <option key={v.id} value={v.name} />)}</datalist>
 
+        {error && <p className="form-card__error" role="alert">{error}</p>}
         <button type="submit" className="button button--primary form-card__submit">Save</button>
       </form>
     </div>

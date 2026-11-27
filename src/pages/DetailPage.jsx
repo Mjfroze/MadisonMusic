@@ -9,7 +9,7 @@
 //   id   - which item to show. It comes from the URL: "/bands/b2" gives id "b2".
 // ==================================================
 
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import AdminDeleteButton from '../components/AdminDeleteButton'
 import BackLink from '../components/BackLink'
 import Carousel from '../components/Carousel'
@@ -23,6 +23,8 @@ import { bandNamesOf, nextShowAtVenue, nextShowForBand } from '../utils/shows'
 import NextShowLine from '../components/NextShowLine'
 
 function DetailPage({ kind }) {
+  // Passed to the form links, so their popups open over this page (see App.jsx).
+  const location = useLocation()
   const { id } = useParams()
   const navigate = useNavigate()
   const { bands, venues, shows, loading } = useData()
@@ -88,9 +90,9 @@ function DetailPage({ kind }) {
           <p><BackLink fallbackTo={fallbackTo} fallbackLabel={fallbackLabel} /></p>
           {/* Rarely used, so small and gray under the Back link. */}
           <p className="detail__extra">
-            <Link to={`/add-music/${kind}/photos?id=${item.id}`}>Add or change photos</Link>
+            <Link to={`/add-music/${kind}/photos?id=${item.id}`} state={{ background: location }}>Add or change photos</Link>
             {' · '}
-            <Link to={`/add-music/${kind}/remove?id=${item.id}`}>Request removal</Link>
+            <Link to={`/add-music/${kind}/remove?id=${item.id}`} state={{ background: location }}>Request removal</Link>
           </p>
         </div>
       </div>

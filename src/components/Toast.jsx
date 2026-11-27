@@ -4,8 +4,9 @@ import { setToastListener } from '../utils/toast'
 // Draws the short messages that showToast() (in utils/toast.js) asks for, at the bottom
 // of the screen. There is one of these on every page (see Layout.jsx).
 
-// How long (in milliseconds) a message stays on screen.
-const TOAST_MS = 2400
+// How long (in milliseconds) a message stays on screen: at least 2.4 seconds, a little longer
+// for longer messages so there's time to read them.
+const toastMs = (text) => Math.max(2400, text.length * 70)
 
 function ToastHost() {
   const [toast, setToast] = useState(null)
@@ -19,7 +20,7 @@ function ToastHost() {
   // Hide the message after a moment (a new message restarts the timer).
   useEffect(() => {
     if (!toast) return undefined
-    const timer = setTimeout(() => setToast(null), TOAST_MS)
+    const timer = setTimeout(() => setToast(null), toastMs(toast.text))
     return () => clearTimeout(timer)
   }, [toast])
 

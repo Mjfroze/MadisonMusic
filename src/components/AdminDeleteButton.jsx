@@ -3,6 +3,7 @@ import { useData } from '../context/DataContext'
 import { useAdmin } from '../hooks/useAdmin'
 import { deleteItem } from '../lib/admin'
 import { errorMessage } from '../lib/requests'
+import { showToast } from '../utils/toast'
 
 // A red "Delete" button that ONLY admins see (everyone else gets nothing). It asks for
 // confirmation, deletes the item right away (no request needed), and reloads the lists.
@@ -27,7 +28,7 @@ function AdminDeleteButton({ kind, id, name, onDeleted }) {
       onDeleted?.()
     } catch (err) {
       console.error(err)
-      alert(`Couldn’t delete. ${errorMessage(err)}`)
+      showToast(`Couldn’t delete. ${errorMessage(err)}`, 'error')
     } finally {
       setBusy(false)
     }

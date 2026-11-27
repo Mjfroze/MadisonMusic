@@ -9,6 +9,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import FormShell from '../components/FormShell'
+import { showToast } from '../utils/toast'
 import ItemSelect from '../components/ItemSelect'
 import PhotoManager from '../components/PhotoManager'
 import { useEditableItems } from '../hooks/useEditableItems'
@@ -25,6 +26,8 @@ function AddPhotosPage({ kind }) {
   // The user's edits, remembered together with the item they belong to.
   const [edits, setEdits] = useState({ id: null, photos: [] })
   const [submitting, setSubmitting] = useState(false)
+  // A problem to show in red in the form (instead of a browser alert), or '' for none.
+  const [error, setError] = useState('')
 
   const item = items.find((x) => x.id === id)
   const original = photosOf(item) // the photos the item has right now
@@ -46,6 +49,7 @@ function AddPhotosPage({ kind }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
     setSubmitting(true)
     try {
       const urls = await uploadPhotos(photos)
@@ -53,17 +57,17 @@ function AddPhotosPage({ kind }) {
       await submitRequest({
         kind, action: 'photo', targetId: id, data: { images: urls, image: urls[0] ?? null },
       })
-      alert('Thanks! Your photo changes were sent to the Madison Music team for review.')
+      showToast('Thanks! Your photo changes were sent to the team for review.', 'success')
       goBack()
     } catch (err) {
       console.error(err)
-      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
+      setError(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }
 
   return (
-    <FormShell kind={kind} title={`${label} Photos`} onSubmit={handleSubmit}
+    <FormShell error={error} kind={kind} title={`${label} Photos`} onSubmit={handleSubmit}
       submitLabel="Request Photo Changes" submitDisabled={!item || !changed || submitting}>
       <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
         onChange={(e) => setId(e.target.value)} />

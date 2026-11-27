@@ -9,6 +9,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import FormShell from '../components/FormShell'
+import { showToast } from '../utils/toast'
 import ItemSelect from '../components/ItemSelect'
 import { useEditableItems } from '../hooks/useEditableItems'
 import { errorMessage, submitRequest } from '../lib/requests'
@@ -22,23 +23,26 @@ function RemoveRequestPage({ kind }) {
   const [id, setId] = useState(searchParams.get('id') ?? '')
   const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  // A problem to show in red in the form (instead of a browser alert), or '' for none.
+  const [error, setError] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
     setSubmitting(true)
     try {
       await submitRequest({ kind, action: 'delete', targetId: id, data: { reason: reason.trim() } })
-      alert('Thanks! Your removal request was sent to the Madison Music team for review.')
+      showToast('Thanks! Your removal request was sent to the team for review.', 'success')
       goBack()
     } catch (err) {
       console.error(err)
-      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
+      setError(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }
 
   return (
-    <FormShell kind={kind} title={`Remove a ${label}`} onSubmit={handleSubmit} submitLabel="Request Removal"
+    <FormShell error={error} kind={kind} title={`Remove a ${label}`} onSubmit={handleSubmit} submitLabel="Request Removal"
       submitDisabled={!id || !reason.trim() || submitting}>
       <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
         onChange={(e) => setId(e.target.value)} />

@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom'
 import ProfilePhotoPicker from '../components/ProfilePhotoPicker'
 import EditProfileModal from '../components/EditProfileModal'
 import ContactLink from '../components/ContactLink'
+import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
 import { coverOf } from '../utils/photos'
 import { contactsOf } from '../utils/contact'
@@ -164,10 +165,17 @@ function FavoriteCard({ label, addLabel, name, items, basePath, onAdd }) {
     </>
   )
 
-  return match ? (
-    <Link to={`${basePath}/${match.id}`} className="fav-card">{content}</Link>
-  ) : (
-    <div className="fav-card">{content}</div>
+  if (!match) return <div className="fav-card">{content}</div>
+
+  // A known band/venue: the card links to its page, with a heart on the photo's top-right
+  // corner to save it to My Music (it appears on hover until saved, like the other cards).
+  // The heart sits NEXT TO the link, not inside it (a button inside a link isn't allowed).
+  const kind = basePath === '/bands' ? 'band' : 'venue'
+  return (
+    <div className="fav-card-wrap">
+      <Link to={`${basePath}/${match.id}`} className="fav-card">{content}</Link>
+      <FavoriteButton kind={kind} id={match.id} name={match.name} className="media-card__fav" />
+    </div>
   )
 }
 

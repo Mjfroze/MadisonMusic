@@ -9,6 +9,7 @@
 import { useState } from 'react'
 import AddBubble from '../components/AddBubble'
 import FormShell from '../components/FormShell'
+import { showToast } from '../utils/toast'
 import ItemSelect from '../components/ItemSelect'
 import PriceInput from '../components/PriceInput'
 import ContactField from '../components/ContactField'
@@ -33,6 +34,8 @@ function UpdateInfoPage({ kind }) {
   // Bands to add to the chosen show, one entry per dropdown ('' = not picked yet).
   const [addedBands, setAddedBands] = useState([])
   const [submitting, setSubmitting] = useState(false)
+  // A problem to show in red in the form (instead of a browser alert), or '' for none.
+  const [error, setError] = useState('')
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
   // The show picked in the first dropdown, and the bands it already has.
@@ -96,24 +99,25 @@ function UpdateInfoPage({ kind }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
     if (!isShow && contactProblem(form.contacts)) {
-      alert(contactProblem(form.contacts))
+      setError(contactProblem(form.contacts))
       return
     }
     setSubmitting(true)
     try {
       await submitRequest({ kind, action: 'update', targetId: form.id, data: changes })
-      alert('Thanks! Your update was sent to the Madison Music team for review.')
+      showToast('Thanks! Your update was sent to the team for review.', 'success')
       goBack()
     } catch (err) {
       console.error(err)
-      alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
+      setError(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }
 
   return (
-    <FormShell
+    <FormShell error={error}
       kind={kind}
       title={isShow ? 'Update Show Info' : 'Update Info/Contacts'}
       onSubmit={handleSubmit}

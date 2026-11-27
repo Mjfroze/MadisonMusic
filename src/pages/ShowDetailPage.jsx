@@ -5,7 +5,7 @@
 // A full-width photo carousel runs across the top; the details sit underneath.
 // ==================================================
 
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import AdminDeleteButton from '../components/AdminDeleteButton'
 import BackLink from '../components/BackLink'
 import Carousel from '../components/Carousel'
@@ -18,6 +18,8 @@ import { photosOf } from '../utils/photos'
 import { NO_BAND, bandNamesOf, bandsOf, venuePhotoFor } from '../utils/shows'
 
 function ShowDetailPage() {
+  // Passed to the form links, so their popups open over this page (see App.jsx).
+  const location = useLocation()
   const { id } = useParams()
   const navigate = useNavigate()
   const { shows, bands, venues, loading } = useData()
@@ -80,9 +82,9 @@ function ShowDetailPage() {
           <p><BackLink fallbackTo="/shows" fallbackLabel="all shows" /></p>
           {/* Rarely used, so small and gray under the Back link. */}
           <p className="detail__extra">
-            <Link to={`/add-music/show/photos?id=${show.id}`}>Add or change photos</Link>
+            <Link to={`/add-music/show/photos?id=${show.id}`} state={{ background: location }}>Add or change photos</Link>
             {' · '}
-            <Link to={`/add-music/show/remove?id=${show.id}`}>Request removal</Link>
+            <Link to={`/add-music/show/remove?id=${show.id}`} state={{ background: location }}>Request removal</Link>
           </p>
         </div>
       </div>
