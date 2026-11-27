@@ -54,8 +54,8 @@ function AddBandPage() {
   }
 
   return (
-    <FormShell title="Add Band" onSubmit={handleSubmit} submitLabel="Request New Band"
-      submitDisabled={submitting}>
+    <FormShell kind="band" title="Add Band" onSubmit={handleSubmit} submitLabel="Request New Band"
+      submitDisabled={submitting || !form.name.trim()}>
       <label className="field">
         <span className="field__label">Name</span>
         <input value={form.name} onChange={setField('name')}

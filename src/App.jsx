@@ -40,23 +40,23 @@ function App() {
           <Route path="venues/:id" element={<DetailPage kind="venue" />} />
           <Route path="my-music" element={<MyMusicPage />} />
           <Route path="profile" element={<ProfilePage />} />
-          <Route path="add-music" element={<AddMusicPage />} />
-          <Route path="add-music/show" element={<AddShowPage />} />
-          <Route path="add-music/band" element={<AddBandPage />} />
-          <Route path="add-music/venue" element={<AddVenuePage />} />
-          {/* The `key` makes React start a fresh form when you switch kinds. */}
-          <Route path="add-music/show/update" element={<UpdateInfoPage key="show" kind="show" />} />
-          <Route path="add-music/band/update" element={<UpdateInfoPage key="band" kind="band" />} />
-          <Route path="add-music/venue/update"
-            element={<UpdateInfoPage key="venue" kind="venue" />} />
-          <Route path="add-music/show/photos" element={<AddPhotosPage key="show" kind="show" />} />
-          <Route path="add-music/band/photos" element={<AddPhotosPage key="band" kind="band" />} />
-          <Route path="add-music/venue/photos"
-            element={<AddPhotosPage key="venue" kind="venue" />} />
-          <Route path="add-music/show/remove" element={<RemoveRequestPage key="show" kind="show" />} />
-          <Route path="add-music/band/remove" element={<RemoveRequestPage key="band" kind="band" />} />
-          <Route path="add-music/venue/remove"
-            element={<RemoveRequestPage key="venue" kind="venue" />} />
+          {/* The Add Music page. The forms below are "child" routes: they open as a popup on
+              top of it (AddMusicPage draws them where its <Outlet /> is). */}
+          <Route path="add-music" element={<AddMusicPage />}>
+            <Route path="show" element={<AddShowPage />} />
+            <Route path="band" element={<AddBandPage />} />
+            <Route path="venue" element={<AddVenuePage />} />
+            {/* The `key` makes React start a fresh form when you switch kinds. */}
+            <Route path="show/update" element={<UpdateInfoPage key="show" kind="show" />} />
+            <Route path="band/update" element={<UpdateInfoPage key="band" kind="band" />} />
+            <Route path="venue/update" element={<UpdateInfoPage key="venue" kind="venue" />} />
+            <Route path="show/photos" element={<AddPhotosPage key="show" kind="show" />} />
+            <Route path="band/photos" element={<AddPhotosPage key="band" kind="band" />} />
+            <Route path="venue/photos" element={<AddPhotosPage key="venue" kind="venue" />} />
+            <Route path="show/remove" element={<RemoveRequestPage key="show" kind="show" />} />
+            <Route path="band/remove" element={<RemoveRequestPage key="band" kind="band" />} />
+            <Route path="venue/remove" element={<RemoveRequestPage key="venue" kind="venue" />} />
+          </Route>
           <Route path="admin" element={<AdminPage />} />
           {/* "*" matches any URL not listed above. */}
           <Route path="*" element={<NotFoundPage />} />

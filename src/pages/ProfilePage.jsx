@@ -14,14 +14,7 @@ import ContactLink from '../components/ContactLink'
 import { useData } from '../context/DataContext'
 import { coverOf } from '../utils/photos'
 import { contactsOf } from '../utils/contact'
-
-// True when a color is dark enough that white text reads better on it than black text.
-function isDark(hex) {
-  const n = parseInt(hex.replace('#', ''), 16)
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  // Perceived brightness (0-255): green looks brightest to our eyes, blue the dimmest.
-  return 0.299 * r + 0.587 * g + 0.114 * b < 150
-}
+import { isDark } from '../utils/colors'
 
 // Finds the band/venue whose name matches (ignoring capitals and extra spaces), or undefined.
 function findByName(items, name) {

@@ -91,10 +91,11 @@ function describePage(pathname, searchParams, { shows, bands, venues }) {
   // ----- Everything else -----
   switch (pathname) {
     case '/':
-      return 'This is the Madison Music home page. Upcoming Shows lists the next shows around '
-        + 'town, and Spotlighted Bands lists bands you’ve saved with their next show. On the '
-        + 'calendar, red days have shows and orange days have a show you’ve saved (or one by a '
-        + 'saved band or at a saved venue). Click a highlighted day to see its shows.'
+      return 'This is the Madison Music home page. Today shows what’s on today, Upcoming Shows '
+        + 'lists the next shows around town, and Spotlighted Bands lists bands you’ve saved with '
+        + 'their next show. Tap the ♡ on any card to save it to My Music. On the calendar, red '
+        + 'days have shows and orange days have a show you’ve saved (or one by a saved band or at '
+        + 'a saved venue); the number shows how many. Click a highlighted day to see its shows.'
     case '/shows':
       return 'This page lists every show. Use the Upcoming, Past and All tabs to switch lists, the '
         + 'search box to find a show, and the + button to add a new one. Pick a show on the left '

@@ -63,7 +63,7 @@ function AddPhotosPage({ kind }) {
   }
 
   return (
-    <FormShell title={`${label} Photos`} onSubmit={handleSubmit}
+    <FormShell kind={kind} title={`${label} Photos`} onSubmit={handleSubmit}
       submitLabel="Request Photo Changes" submitDisabled={!item || !changed || submitting}>
       <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
         onChange={(e) => setId(e.target.value)} />

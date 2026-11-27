@@ -43,6 +43,8 @@ function Sidebar({ open, onClose }) {
         <button type="button" className="sidebar__close" onClick={onClose} tabIndex={open ? 0 : -1} aria-label="Close menu">
           ×
         </button>
+        {/* The placeholder "MM" logo in a big circle at the top (same colors as the header's). */}
+        <div className="mm-logo sidebar__logo" aria-hidden="true"><MMLogo /></div>
         <ul>
           {/* One link per item in NAV_ITEMS. `key` helps React track list items. */}
           {navItems.map(({ label, to }) => (
@@ -55,8 +57,6 @@ function Sidebar({ open, onClose }) {
             </li>
           ))}
         </ul>
-        {/* The placeholder "MM" logo in a big circle (same colors as the one in the header). */}
-        <div className="mm-logo sidebar__logo" aria-hidden="true"><MMLogo /></div>
       </nav>
     </>
   )

@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatLongDate, toKey } from '../utils/dates'
+import { useData } from '../context/DataContext'
+import { isReddish, shadesFor } from '../utils/colors'
+import { formatDayDate, formatLongDate, toKey } from '../utils/dates'
+import { coverOf } from '../utils/photos'
+import { venuePhotoFor } from '../utils/shows'
+import PriceTag from './PriceTag'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
@@ -10,14 +15,26 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
 // straight to any month (and a Today button to come back).
 // Days with a show get a red box; days with a saved show, band or venue get an orange box.
 // Clicking a day with shows darkens it for a moment, then opens a speech-bubble popup under
-// it listing that day's shows. Each show is its own bubble (orange if saved, red if not) that
-// links to the show's page. Clicking outside, pressing Escape, or clicking the day again closes it.
+// it listing that day's shows. Each show is a mini card with its photo (in the saved color if
+// saved, red if not) that links to the show's page. Days with shows have a small count dot. Clicking outside, pressing Escape, or clicking the day again closes it.
 // Prop: `showsByDate` is an object like { '2026-11-07': [show, show], ... }
 // where each show also has `bandName` and `favorite`.
 
 // How long (in milliseconds) a clicked day stays darkened before its popup opens.
 const PRESS_MS = 150
 function Calendar({ showsByDate }) {
+  const { venues, profile } = useData() // venues: for each show's photo in the day popup
+
+  // Days with a SAVED show/band/venue use the profile's favorite color (days with other
+  // shows stay Madison red). If the favorite color is a shade of red it would blend in with
+  // those, so the second favorite is used instead; if that's red too, the original orange.
+  // The color becomes a dark border + light fill (see shadesFor); text always stays black.
+  const savedHex = [profile.favColor, profile.favColor2].find((c) => c && !isReddish(c))
+  const savedColors = savedHex ? shadesFor(savedHex) : null
+  const colorVars = savedColors
+    ? { '--cal-saved-border': savedColors.border, '--cal-saved-fill': savedColors.fill }
+    : {}
+
   const today = new Date()
   // `viewDate` is the first day of the month currently being viewed. It starts on this month.
   const [viewDate, setViewDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
@@ -113,7 +130,7 @@ function Calendar({ showsByDate }) {
   const todayKey = toKey(today)
 
   return (
-    <section className="calendar" aria-label="Show calendar">
+    <section className="calendar" aria-label="Show calendar" style={colorVars}>
       <div className="calendar__nav">
         <button type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">
           {/* A drawn chevron (instead of the ‹ character) so it sits exactly in the middle of the circle. */}
@@ -196,6 +213,8 @@ function Calendar({ showsByDate }) {
                   aria-expanded={isOpen}
                   aria-label={`${formatLongDate(key)}: ${shows.length} show${shows.length === 1 ? '' : 's'}`}>
                   {date.getDate()}
+                  {/* A small dot in the corner with how many shows are on this day. */}
+                  <span className="calendar__count" aria-hidden="true">{shows.length}</span>
                 </button>
               ) : (
                 <div className={classes}>{date.getDate()}</div>
@@ -205,15 +224,18 @@ function Calendar({ showsByDate }) {
               {isOpen && (
                 <div className={`day-popup day-popup--${align}`} role="dialog"
                   aria-label={`Shows on ${formatLongDate(key)}`}>
-                  <p className="day-popup__date">{formatLongDate(key)}</p>
+                  <p className="day-popup__date">{formatDayDate(key)}</p>
                   <ul className="day-popup__list">
+                    {/* Each show is a mini card: its photo, the band(s), the venue and a price tag. */}
                     {shows.map((s) => (
                       <li key={s.id}>
                         <Link to={`/shows/${s.id}`}
                           className={`show-bubble ${s.favorite ? 'show-bubble--saved' : ''}`}>
-                          <span className="show-bubble__title">{s.bandName}</span>
-                          <span className="show-bubble__meta">
-                            @ {s.venue}{s.price ? ` · ${s.price}` : ''}
+                          <img className="show-bubble__image" src={venuePhotoFor(s, venues) ?? coverOf(s)} alt="" />
+                          <span className="show-bubble__text">
+                            <span className="show-bubble__title">{s.bandName}</span>
+                            <span className="show-bubble__meta">@ {s.venue}</span>
+                            <PriceTag price={s.price} className="show-bubble__price" />
                           </span>
                         </Link>
                       </li>

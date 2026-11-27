@@ -126,7 +126,7 @@
   z-index: 101;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   padding: 56px 24px 32px;
   background: var(--red);
   color: #fff;
@@ -168,12 +168,13 @@
   font-weight: 600;
 }
 .sidebar a:hover { text-decoration: underline; }
-/* The big circle at the bottom of the menu. */
+/* The big circle at the top of the menu. */
 .sidebar__logo {
   align-self: center;
+  flex: none;
   width: 150px;
   height: 150px;
-  margin-top: 24px;
+  margin: 0 0 24px;
   padding: 32px 16px;
   border-width: 4px;
   border-radius: 50%;
@@ -192,6 +193,7 @@
 /* --panel-accent is the box's darker color: used for both the border and the heading strip. */
 .panel--shows { --panel-accent: var(--red-dark); background: var(--pink); border: 3px solid var(--panel-accent); }
 .panel--bands { --panel-accent: #c46a00; background: var(--peach); border: 3px solid var(--panel-accent); } /* dark orange */
+.panel--today { --panel-accent: #1e3a8a; background: #e1e8f7; border: 3px solid var(--panel-accent); } /* dark blue */
 
 /* The heading strip across the top of each box: the border color fills it, the text is white.
    The negative side margins stretch it past the box's padding so it reaches the borders. */
@@ -204,15 +206,6 @@
   font-size: 1.3rem;
   font-weight: 700;
   text-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);  /* subtle shadow */
-}
-.panel__list {
-  list-style: disc; /* bulleted */
-  margin: 0;
-  padding: 0 0 0 1.3em; /* room for the bullets */
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 1rem;
 }
 .panel__empty {
   margin: 16px 0 6px;
@@ -295,13 +288,17 @@
 
 /* The highlight colors. */
 /* Red box = show; orange box = show by a band the user liked */
+/* Show days are Madison red. Saved days use the profile's favorite color, set in Calendar.jsx
+   as the --cal-saved-* variables (orange if none applies). Text always stays black. */
 .calendar__day--show {
   border-color: var(--red);
-  background: rgba(197, 5, 12, 0.12);
+  background: #f8dcdd;
+  color: var(--text);
 }
 .calendar__day--liked {
-  border-color: var(--orange);
-  background: rgba(240, 138, 0, 0.18);
+  border-color: var(--cal-saved-border, var(--orange));
+  background: var(--cal-saved-fill, #fde9cf);
+  color: var(--text);
 }
 /* Today WITH a show keeps its red/orange border and gets the black outline around it. */
 .calendar__day--today.calendar__day--show,
@@ -376,23 +373,55 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
 /* One show inside the popup: red when not saved, orange when the show, a band or the venue is saved. */
 .show-bubble {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
   border: 2px solid var(--red);
-  border-radius: 14px; /* rounded bubble that still fits two lines of text */
-  background: rgba(197, 5, 12, 0.1);
+  border-radius: 12px;
+  background: #fff;
   color: var(--text);
   text-decoration: none;
-  transition: background 0.12s;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  transition: background 0.12s, transform 0.12s;
 }
-.show-bubble:hover { background: rgba(197, 5, 12, 0.2); }
-.show-bubble--saved { border-color: var(--orange); background: rgba(240, 138, 0, 0.16); }
-.show-bubble--saved:hover { background: rgba(240, 138, 0, 0.3); }
+.show-bubble:hover { background: rgba(197, 5, 12, 0.07); transform: translateY(-1px); }
+/* Saved shows' mini cards match their calendar day: the saved color's border and fill. */
+.show-bubble--saved { border-color: var(--cal-saved-border, var(--orange)); background: var(--cal-saved-fill, #fde9cf); }
+.show-bubble--saved:hover { background: var(--cal-saved-fill, #fde9cf); filter: brightness(0.96); }
 .show-bubble:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.show-bubble__title { font-weight: 700; color: var(--red-dark); }
-.show-bubble--saved .show-bubble__title { color: #a35a00; }
+/* The mini card's photo: a small rounded square on the left. */
+.show-bubble__image {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.show-bubble__text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.show-bubble__title { font-weight: 700; color: var(--red-dark); line-height: 1.2; }
+.show-bubble--saved .show-bubble__title { color: var(--text); }
 .show-bubble__meta { font-size: 0.85rem; color: #444; }
+.show-bubble__price { margin-top: 2px; font-size: 0.72rem; padding: 1px 8px; }
+
+/* The little count dot in the corner of a calendar day with shows. */
+button.calendar__day { position: relative; }
+.calendar__count {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.calendar__day--liked .calendar__count { background: var(--cal-saved-border, var(--orange)); }
 
 .calendar__legend {
   display: flex;
@@ -411,29 +440,40 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
   border: 3px solid;
   border-radius: 3px;
 }
-.legend-box--show { border-color: var(--red); }
-.legend-box--liked { border-color: var(--orange); margin-left: 12px; }
+.legend-box--show { border-color: var(--red); background: #f8dcdd; }
+.legend-box--liked { border-color: var(--cal-saved-border, var(--orange)); background: var(--cal-saved-fill, #fde9cf); margin-left: 12px; }
 .legend-box--today { border-color: #000; margin-left: 12px; }
 
 /* ---------- Footer ---------- */
 /* The gray bar at the bottom. */
+/* Dark red like the header, in 3 columns: Help + Contact | MM logo (centered) | Team login. */
 .footer {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 12px;
-  padding: 12px clamp(14px, 3vw, 40px);
-  background: var(--gray);
+  padding: 10px clamp(14px, 3vw, 40px);
+  background: var(--red-dark);
+  color: #fff;
   font-size: 0.85rem;
 }
 .footer a { text-decoration: none; }
-/* margin-left: auto pushes the Team login link to the right end of the footer. */
-.footer__team { margin-left: auto; color: #555; }
-.footer__team:hover { color: var(--red); text-decoration: underline; }
+.footer__left { display: flex; align-items: center; gap: 12px; }
+/* The Help and Contact popups are drawn inside the footer, so they'd inherit its white text.
+   Put their text back to the normal black. */
+.footer .modal-backdrop { color: var(--text); font-size: 1rem; }
+/* A smaller copy of the header's MM logo, linking home. */
+/* Just the white music-note MM: no box, fill or border. */
+.footer__logo { display: block; width: 56px; height: 30px; color: #fff; border-radius: 4px; }
+.footer__logo:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.footer__team { justify-self: end; color: rgba(255, 255, 255, 0.85); }
+.footer__team:hover { color: #fff; text-decoration: underline; }
 .footer__team:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
 .footer__help {
   width: 28px;
   height: 28px;
-  border: 2px solid var(--text);
+  border: 2px solid #fff;
+  color: #fff;
   border-radius: 50%;
   background: none;
   font-weight: 700;
@@ -444,8 +484,7 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
 /* Turns off the slide/fade animations for people whose device is set to reduce motion. */
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
-  .sidebar-backdrop,
-  .add-link__arrow { transition: none; }
+  .sidebar-backdrop { transition: none; }
 }
 
 /* =====================================================
@@ -469,6 +508,15 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
 .panel__title a { color: inherit; text-decoration: none; }
 .panel__title a:hover { opacity: 0.85; }  /* the heading is white on a dark strip, so fade slightly on hover */
 .sidebar a.active { font-weight: 800; }
+/* The page you're on: a white pill with red text. */
+.sidebar a.active {
+  margin: 6px -10px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--red-dark);
+  text-decoration: none;
+}
 
 /* Hides something from view but keeps it available to screen readers (used for the real file input). */
 .visually-hidden {
@@ -540,6 +588,23 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
   text-decoration: none;
 }
 .media-card__title { font-weight: 700; }
+/* The picture area of a card: holds the image and (for shows) the price tag on its corner. */
+.media-card__image { position: relative; display: block; }
+.media-card__price { position: absolute; top: 8px; left: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+
+/* Price tags (PriceTag.jsx): green "FREE", or a dark tag with the price. */
+.price-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #1f1f1f;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+}
+.price-tag--free { background: #2a8a38; }
 a.media-card:hover .media-card__title { text-decoration: underline; }
 a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; border-radius: 6px; }
 
@@ -588,7 +653,7 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
   text-overflow: ellipsis;  /* only if even the smallest size doesn't fit */
 }
 
-/* Home page boxes: cards about 1.3x the usual size, centered in the box (wrapping onto a new
+/* Home page boxes: cards 250px wide, centered in the box (wrapping onto a new
    centered row when there isn't room). */
 .home .panel--cards .card-grid {
   display: flex;
@@ -614,8 +679,11 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
   gap: 28px;
   align-items: flex-start;
 }
-.detail__image { width: min(100%, 320px); }
 .detail__text { flex: 1 1 280px; }
+/* The small gray "Add or change photos · Request removal" links under the Back link. */
+.detail .detail__extra { margin-top: -4px; color: #888; font-size: 0.85rem; }
+.detail .detail__extra a { color: #777; font-weight: 500; }
+.detail .detail__extra a:hover { color: var(--red); }
 .detail__text h2 { margin: 0 0 8px; font-size: 1.6rem; }
 
 /* ---------- Profile ---------- */
@@ -1001,8 +1069,34 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   border-bottom: 1px solid #aaa;
 }
 .form-card__header h2 { margin: 0; font-size: 1.3rem; }
+/* Add Music form popups (FormShell.jsx): a light shade of their section's color instead of
+   gray, with a header line in the full color. */
+.form-card--show { --form-accent: var(--red-dark); background: #fbe4e4; }
+.form-card--band { --form-accent: #c46a00; background: #fdebd5; }
+.form-card--venue { --form-accent: #1e3a8a; background: #e1e8f7; }
+.form-card--show .form-card__header,
+.form-card--band .form-card__header,
+.form-card--venue .form-card__header { border-bottom: 2px solid var(--form-accent); }
+.form-card--show h2,
+.form-card--band h2,
+.form-card--venue h2 { color: var(--form-accent); }
+.form-card--band h2 { color: #9a5200; }  /* darker orange so the title reads well on peach */
 .form-card__section { margin: 8px 0 12px; font-weight: 700; }
-.form-card__submit { display: block; margin: 20px auto 0; min-width: 180px; }
+.form-card__submit {
+  display: block;
+  margin: 20px auto 0;
+  min-width: 180px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+/* A pale, flat green until the form's required fields are filled in (see submitDisabled in
+   FormShell): no shadow and a "not allowed" cursor, so it clearly can't be clicked yet. */
+.form-card__submit:disabled {
+  background: #a9d3af;
+  color: #f4fbf5;
+  opacity: 1;
+  box-shadow: none;
+  cursor: not-allowed;
+}
 
 .close-x {
   background: none;
@@ -1114,70 +1208,116 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
 }
 .modal { margin: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); }
 
-/* ---------- Add Music links ---------- */
-/* The three big links on the Add Music page. */
-.add-links {
+/* ---------- Add Music page (AddMusicPage.jsx) ---------- */
+/* The welcome at the top. */
+.add-music__intro { max-width: 760px; margin: 4px auto 28px; text-align: center; }
+.add-music__intro h2 { margin: 0 0 8px; font-size: 1.9rem; font-weight: 800; }
+.add-music__intro p { margin: 0; color: #555; font-size: 1.1rem; line-height: 1.5; }
+
+/* The three tiles: side by side on wide screens, stacked on narrow ones. */
+.add-tiles {
   list-style: none;
-  max-width: 720px;
-  margin: 24px auto 0;
+  margin: 0 auto;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+  align-items: start;
 }
-/* Each section header is a <button>, so remove the browser's default button look. */
-.add-link {
-  width: 100%;
+/* Each tile's color, matching My Music: Show red, Band orange, Venue blue. */
+.add-tile--red { --tile: var(--red-dark); }
+.add-tile--orange { --tile: #c46a00; --tile-text: #9a5200; }  /* darker orange for small text, so it's easy to read */
+.add-tile--blue { --tile: #1e3a8a; }
+.add-tile {
+  overflow: hidden;
+  border: 3px solid var(--tile);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.add-tile:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2); }
+/* The colored top: icon, name and description in white. */
+.add-tile__top {
+  position: relative;
+  padding: 20px 20px 18px;
+  background: var(--tile);
+  color: #fff;
+  text-align: center;
+}
+.add-tile__icon {
+  position: relative;  /* above the faint notes */
+  width: 52px;
+  height: 52px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.add-tile__name { position: relative; margin: 6px 0 2px; font-size: 1.6rem; font-weight: 800; text-shadow: 0 2px 3px rgba(0, 0, 0, 0.3); }
+.add-tile__desc { position: relative; margin: 0; font-size: 0.98rem; opacity: 0.92; }
+/* The faint music notes in the top-right corner. */
+.add-tile__notes {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 120px;
+  height: 70px;
+  color: #fff;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.add-tile__body { padding: 18px 18px 14px; }
+/* The main action: a big filled button in the tile's color. */
+.add-tile__add {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0;
-  background: none;
-  border: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.add-link__label { font-size: 1.4rem; font-weight: 700; }
-.add-link__line { flex: 1; border-bottom: 2px dotted #888; }
-.add-link__arrow {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--text);
-  border-radius: 50%;
-  font-size: 1.2rem;
-  transition: transform 0.2s ease;
-}
-
-/* When a section is open, turn its arrow to point down. */
-.add-link[aria-expanded='true'] .add-link__arrow { transform: rotate(90deg); }
-
-/* The options inside an open section, indented under the header. */
-.add-submenu {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0 0 0 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.add-submenu__link {
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: var(--tile);
+  color: #fff;
   font-size: 1.1rem;
   font-weight: 700;
   text-decoration: none;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
 }
-.add-submenu__link:hover { color: var(--red); text-decoration: underline; }
-.add-submenu__link:focus-visible {
-  outline: 2px solid var(--orange);
-  outline-offset: 2px;
-  border-radius: 4px;
+.add-tile__add span { font-size: 1.4rem; line-height: 1; }
+.add-tile__add:hover { filter: brightness(1.12); }
+.add-tile__add:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+/* The other actions: smaller links, a thin line between each. */
+.add-tile__more { list-style: none; margin: 12px 0 0; padding: 0; }
+.add-tile__more li + li { border-top: 1px solid #e4e4e4; }
+.add-tile__link {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 6px;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
 }
-.add-link:hover .add-link__arrow { background: var(--red); border-color: var(--red); color: #fff; }
-.add-link:focus-visible { outline: 2px solid var(--orange); outline-offset: 6px; border-radius: 6px; }
+.add-tile__link-label { font-weight: 700; color: var(--tile-text, var(--tile)); }
+.add-tile__link-hint { font-size: 0.88rem; color: #666; }
+.add-tile__link:hover { background: #f5f5f5; }
+.add-tile__link:hover .add-tile__link-label { text-decoration: underline; }
+.add-tile__link:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* The "what happens next" note at the bottom. */
+.add-music__note {
+  margin: 32px auto 8px;
+  color: #555;
+  font-style: italic;
+  font-size: 1rem;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .add-tile { transition: none; }
+  .add-tile:hover { transform: none; }
+}
 
 /* =====================================================
    Show links and Back links
@@ -1188,34 +1328,8 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
 .detail__text a { color: var(--red); font-weight: 600; }
 
 /* =====================================================
-   Show links on the home screen and the Back link
+   The Back link
    ===================================================== */
-
-/* Each Upcoming Shows line is a link. Keep the panel's normal text color (no browser blue),
-   show an underline when hovered or selected with the keyboard, and let the whole line be
-   clickable by making the link fill its row. */
-.panel__link {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-}
-.panel__link:hover,
-.panel__link:focus-visible {
-  text-decoration: underline;
-}
-/* Links inside a line of text (Spotlighted Bands): look like the text, underline on hover. */
-.panel__inline-link { color: inherit; text-decoration: none; }
-.panel__inline-link:hover { text-decoration: underline; }
-.panel__inline-link:focus-visible {
-  outline: 2px solid var(--red-dark);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.panel__link:focus-visible {
-  outline: 2px solid var(--orange);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
 
 /* The "<- Back to ..." link at the bottom of band, venue and show pages. */
 .back-link {
@@ -1560,6 +1674,28 @@ button.back-link {
 .fav-button--on { border-color: var(--red); color: var(--red); }
 .fav-button--on svg { fill: var(--red); stroke: var(--red); }
 .fav-button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+/* Short pop-up messages (Toast.jsx), e.g. after tapping a heart, floating at the bottom center. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;  /* sits above the footer */
+  z-index: 200;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: #1f1f1f;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  animation: toast-in 0.2s ease-out;
+  pointer-events: none;
+}
+.toast span { margin-right: 6px; color: #ff6b6b; }  /* the red heart in "♥ Saved to My Music" */
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 
 /* The heart on a card sits over the top-right corner of the card's image. */
 .media-card-wrap { position: relative; }
@@ -1568,6 +1704,13 @@ button.back-link {
   top: 8px;
   right: 8px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+/* With a mouse: an unsaved card's heart fades in only while hovering over the card (or when it
+   has keyboard focus). Saved hearts, and all hearts on touch screens, always show. */
+@media (hover: hover) {
+  .media-card__fav:not(.fav-button--on) { opacity: 0; transition: opacity 0.15s; }
+  .media-card-wrap:hover .media-card__fav,
+  .media-card-wrap:focus-within .media-card__fav { opacity: 1; }
 }
 .section-count { font-weight: 400; color: #666; }
 .empty-note a { color: var(--red); font-weight: 600; font-style: normal; }
@@ -1628,25 +1771,6 @@ button.back-link {
   font-weight: 700;
 }
 .calendar__nav .calendar__today:hover { background: var(--red); color: #fff; }
-
-/* =====================================================
-   Add Music options (button-style cards)
-   ===================================================== */
-.add-submenu { padding-left: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-.add-submenu__link {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  height: 100%;
-  padding: 14px 16px;
-  border: 2px solid var(--text);
-  border-radius: 10px;
-  background: #fff;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.add-submenu__link:hover { background: var(--red); border-color: var(--red); color: #fff; text-decoration: none; }
-.add-submenu__label { font-size: 1.05rem; font-weight: 700; }
-.add-submenu__hint { font-size: 0.85rem; font-weight: 400; opacity: 0.8; }
 
 /* =====================================================
    Photo manager (PhotoManager.jsx)
@@ -1907,7 +2031,7 @@ button.back-link {
   font: inherit;
   cursor: pointer;
 }
-.footer__contact:hover { color: var(--red); text-decoration: underline; }
+.footer__contact:hover { text-decoration: underline; }
 .footer__contact:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
 
 /* Centers the popup on the screen (the shared backdrop otherwise lines popups up at the top). */
@@ -1996,7 +2120,7 @@ button.back-link {
 .help-modal__page { margin: 0 0 12px; }
 .help-modal__nav { margin: 0; font-size: 0.9rem; color: #333; }
 .footer__help { cursor: pointer; }
-.footer__help:hover { border-color: var(--red); color: var(--red); }
+.footer__help:hover { background: rgba(255, 255, 255, 0.15); }
 
 /* A band's / venue's clickable contact (ContactLink.jsx): logo, "Instagram:", then the handle. */
 .contact-link { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }

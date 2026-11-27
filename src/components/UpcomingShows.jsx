@@ -33,6 +33,8 @@ function UpcomingShows({ shows }) {
               image={venuePhotoFor(show, venues) ?? coverOf(show)}
               title={`${show.bandName} @ ${show.venue}`}
               subtitle={formatShortDate(show.date)}
+              price={show.price}
+              favorite={{ kind: 'show', id: show.id }}
               oneLine
             />
           ))}

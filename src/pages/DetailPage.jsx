@@ -79,11 +79,6 @@ function DetailPage({ kind }) {
           <p>{item.description}</p>
           {/* One clickable line per contact (see ContactLink.jsx); nothing when there are none. */}
           {contactsOf(item).map((c, i) => <ContactLink key={`${c.type}-${i}`} contact={c} />)}
-          <p>
-            <Link to={`/add-music/${kind}/photos?id=${item.id}`}>Add or change photos</Link>
-            {' · '}
-            <Link to={`/add-music/${kind}/remove?id=${item.id}`}>Request removal</Link>
-          </p>
           {/* Only admins see this. After deleting, go back to the list. */}
           <p>
             <AdminDeleteButton kind={kind} id={item.id} name={item.name}
@@ -91,6 +86,12 @@ function DetailPage({ kind }) {
           </p>
           {/* Goes back to whichever page you came from (see BackLink.jsx). */}
           <p><BackLink fallbackTo={fallbackTo} fallbackLabel={fallbackLabel} /></p>
+          {/* Rarely used, so small and gray under the Back link. */}
+          <p className="detail__extra">
+            <Link to={`/add-music/${kind}/photos?id=${item.id}`}>Add or change photos</Link>
+            {' · '}
+            <Link to={`/add-music/${kind}/remove?id=${item.id}`}>Request removal</Link>
+          </p>
         </div>
       </div>
     </>

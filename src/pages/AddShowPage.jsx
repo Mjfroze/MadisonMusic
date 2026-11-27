@@ -69,8 +69,8 @@ function AddShowPage() {
   }
 
   return (
-    <FormShell title="Add Show" onSubmit={handleSubmit} submitLabel="Request New Show"
-      submitDisabled={submitting}>
+    <FormShell kind="show" title="Add Show" onSubmit={handleSubmit} submitLabel="Request New Show"
+      submitDisabled={submitting || !form.venue || !form.date || bandIds.some((id) => !id)}>
       <div className="field">
         <span className="field__label">
           {bandIds.length > 1 ? 'Bands' : 'Band'}

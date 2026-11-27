@@ -59,9 +59,9 @@ function UpdateInfoPage({ kind }) {
   const setAddedAt = (index, id) => setAddedBands((ids) => ids.map((x, i) => (i === index ? id : x)))
   const removeAddedAt = (index) => setAddedBands((ids) => ids.filter((_, i) => i !== index))
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    // Collect only the fields that were filled in.
+  // Collects only the fields that were actually changed. Used to grey out the submit button
+  // until there's something to send, and to build the request itself.
+  const collectChanges = () => {
     const changes = {}
     // Description: send it only if it was changed from the current one (and isn't blank).
     const currentItem = items.find((x) => x.id === form.id)
@@ -79,10 +79,6 @@ function UpdateInfoPage({ kind }) {
       // A show with no band yet (its bands were deleted) gets the first new band as headliner.
       if (selectedShow?.bandId !== allBands[0]) changes.band_id = allBands[0]
     }
-    if (!isShow && contactProblem(form.contacts)) {
-      alert(contactProblem(form.contacts))
-      return
-    }
     // Contacts: send the whole new list, but only if it differs from what the item has now.
     if (!isShow) {
       const newContacts = cleanContacts(form.contacts)
@@ -91,8 +87,17 @@ function UpdateInfoPage({ kind }) {
         changes.contact = newContacts.length ? newContacts : null
       }
     }
-    if (Object.keys(changes).length === 0) {
-      alert('Fill in at least one field to change.')
+    return changes
+  }
+  const changes = collectChanges()
+  // Ready to send once an item is picked, every added-band dropdown has a band, and at least
+  // one thing was changed.
+  const ready = Boolean(form.id) && !addedBands.some((id) => !id) && Object.keys(changes).length > 0
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!isShow && contactProblem(form.contacts)) {
+      alert(contactProblem(form.contacts))
       return
     }
     setSubmitting(true)
@@ -109,10 +114,11 @@ function UpdateInfoPage({ kind }) {
 
   return (
     <FormShell
+      kind={kind}
       title={isShow ? 'Update Show Info' : 'Update Info/Contacts'}
       onSubmit={handleSubmit}
       submitLabel="Request Update"
-      submitDisabled={submitting}
+      submitDisabled={!ready || submitting}
     >
       <ItemSelect label={label} items={items} nameOf={nameOf} value={form.id}
         onChange={chooseItem} />

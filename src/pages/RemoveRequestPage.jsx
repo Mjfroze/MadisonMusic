@@ -38,7 +38,7 @@ function RemoveRequestPage({ kind }) {
   }
 
   return (
-    <FormShell title={`Remove a ${label}`} onSubmit={handleSubmit} submitLabel="Request Removal"
+    <FormShell kind={kind} title={`Remove a ${label}`} onSubmit={handleSubmit} submitLabel="Request Removal"
       submitDisabled={!id || !reason.trim() || submitting}>
       <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
         onChange={(e) => setId(e.target.value)} />

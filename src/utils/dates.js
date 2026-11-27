@@ -41,21 +41,22 @@ export function addDays(date, days) {
   return copy
 }
 
-// formatShortDate: "2026-11-05" -> "11/5/26", a short form to show to people.
+// formatShortDate: "2026-11-05" -> "11/5/2026". The one date style used across the site:
+// month/day/four-digit year, with no leading zeros ("11/5", not "11/05").
 export function formatShortDate(key) {
   const d = fromKey(key)
-  // slice(2) drops the first two characters of the year text: "2026" becomes "26".
-  return `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(2)}`
+  return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`
 }
 
-// formatFullDate: "2026-09-26" -> "09/26/2026" (two-digit month and day, four-digit year).
-// The key is already year-month-day, so this just reorders its pieces.
-export function formatFullDate(key) {
-  const [y, m, d] = key.split('-')
-  return `${m}/${d}/${y}`
+// formatDayDate: "2026-11-05" -> "Thursday, 11/5/2026", the same date style with the weekday
+// in front, for a show's own page and the Shows page.
+export function formatDayDate(key) {
+  const weekday = fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
+  return `${weekday}, ${formatShortDate(key)}`
 }
 
-// formatLongDate: "2026-11-05" -> "Thursday, November 5, 2026" for page headings.
+// formatLongDate: "2026-11-05" -> "Thursday, November 5, 2026". Only used for screen readers
+// (it reads more naturally aloud); what people see uses formatShortDate / formatDayDate.
 // toLocaleDateString builds the text for us; the options say which parts to include.
 export function formatLongDate(key) {
   return fromKey(key).toLocaleDateString('en-US', {

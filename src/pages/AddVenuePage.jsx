@@ -57,8 +57,8 @@ function AddVenuePage() {
   }
 
   return (
-    <FormShell title="Add Venue" onSubmit={handleSubmit} submitLabel="Request New Venue"
-      submitDisabled={submitting}>
+    <FormShell kind="venue" title="Add Venue" onSubmit={handleSubmit} submitLabel="Request New Venue"
+      submitDisabled={submitting || !form.name.trim()}>
       <label className="field">
         <span className="field__label">Name</span>
         <input value={form.name} onChange={setField('name')}

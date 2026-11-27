@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import Header from './Header'
 import Sidebar from './Sidebar'
 import Footer from './Footer'
+import ToastHost from './Toast'
 
 // Maps the start of a URL to the title shown in the header.
 const TITLES = [
@@ -40,6 +41,8 @@ function Layout() {
       <Header title={titleFor(pathname)} onMenuClick={() => setMenuOpen(true)} />
       <main className="main"><Outlet /></main>
       <Footer />
+      {/* Short pop-up messages like "♥ Saved to My Music" (see utils/toast.js). */}
+      <ToastHost />
     </div>
   )
 }

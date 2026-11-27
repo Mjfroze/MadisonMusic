@@ -1,15 +1,17 @@
 // ---------------------------------------------------------------------------
 // HomePage: the home screen.
-// It shows three things: the Upcoming Shows list, the Spotlighted Bands list, and the calendar.
+// It shows four things: today's shows, the Upcoming Shows list, the Spotlighted Bands list,
+// and the calendar.
 //
 // This file does the "thinking": it takes ALL the shows and bands, and works out
-//   (1) the next 5 upcoming shows,
+//   (1) today's shows, and the next 5 upcoming shows after today,
 //   (2) up to 5 liked bands (those with upcoming shows first), and
 //   (3) a lookup of shows by date for the calendar.
 // The three components it draws only display what they are given.
 // ---------------------------------------------------------------------------
 
 import { useMemo } from 'react'
+import TodayShows from '../components/TodayShows'
 import UpcomingShows from '../components/UpcomingShows'
 import SpotlightedBands from '../components/SpotlightedBands'
 import Calendar from '../components/Calendar'
@@ -30,7 +32,7 @@ function HomePage() {
   // useMemo = "remember the result of this calculation". The code inside only reruns when
   // `shows`, `bands`, or `todayKey` change (see the list at the very bottom).
   // It returns ONE object holding three results, and the line below unpacks them into three variables.
-  const { upcomingShows, spotlightedBands, showsByDate } = useMemo(() => {
+  const { todayShows, upcomingShows, spotlightedBands, showsByDate } = useMemo(() => {
     // STEP 1: make an "enriched" copy of each show and sort them.
     //   .map(...)   builds a new list, one new object per show.
     //   ...s        copies all of the show's existing fields.
@@ -59,6 +61,9 @@ function HomePage() {
     // STEP 2: keep only shows happening today or later. .filter(...) keeps the items for which
     // the test is true. Text dates can be compared with >= because of their YYYY-MM-DD shape.
     const upcoming = allShows.filter((s) => s.date >= todayKey)
+    // Today's shows get their own "Today" box, so Upcoming Shows starts from tomorrow.
+    const today = upcoming.filter((s) => s.date === todayKey)
+    const afterToday = upcoming.filter((s) => s.date > todayKey)
 
     // STEP 3: build the Spotlighted Bands list.
     //   .filter(b => b.liked)       only liked bands
@@ -92,7 +97,8 @@ function HomePage() {
     // Hand back the three results. .slice(0, 5) keeps only the first five items:
     // change the 5 to show more or fewer on the home screen.
     return {
-      upcomingShows: upcoming.slice(0, 5),
+      todayShows: today,
+      upcomingShows: afterToday.slice(0, 5),
       spotlightedBands: spotlight.slice(0, 5),
       showsByDate: byDate,
     }
@@ -101,6 +107,7 @@ function HomePage() {
   // Draw the page. Each component receives the data it needs as "props" (like function arguments).
   return (
     <div className="page home">
+      <TodayShows shows={todayShows} />
       <UpcomingShows shows={upcomingShows} />
       <SpotlightedBands bands={spotlightedBands} />
       <Calendar showsByDate={showsByDate} />

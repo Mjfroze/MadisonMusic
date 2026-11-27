@@ -10,7 +10,8 @@ import EntityLink from '../components/EntityLink'
 import MediaBrowser from '../components/MediaBrowser'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
-import { formatLongDate, formatShortDate } from '../utils/dates'
+import { formatDayDate, formatShortDate } from '../utils/dates'
+import PriceTag from '../components/PriceTag'
 import { NO_BAND, bandNamesOf, bandsOf, venuePhotoFor } from '../utils/shows'
 
 function ShowsPage() {
@@ -38,8 +39,8 @@ function ShowsPage() {
   const detailsOf = (show) => {
     const showBands = bandsOf(show, bands)
     return [
-      `${formatLongDate(show.date)}${show.date < todayKey ? ' (past)' : ''}`,
-      show.price,
+      `${formatDayDate(show.date)}${show.date < todayKey ? ' (past)' : ''}`,
+      show.price && <PriceTag price={show.price} />,
       <>
         {showBands.length === 0 ? NO_BAND : (
           <>

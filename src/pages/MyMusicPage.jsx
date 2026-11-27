@@ -10,7 +10,7 @@
 import { Link } from 'react-router-dom'
 import MediaCard from '../components/MediaCard'
 import { useData } from '../context/DataContext'
-import { formatFullDate } from '../utils/dates'
+import { formatShortDate } from '../utils/dates'
 import { coverOf } from '../utils/photos'
 import { bandNamesOf, venuePhotoFor } from '../utils/shows'
 
@@ -70,8 +70,8 @@ function MyMusicPage() {
             to={`/shows/${s.id}`}
             image={venuePhotoFor(s, venues) ?? coverOf(s)}
             title={`${bandNamesOf(s, bands)} @ ${s.venue}`}
-            // Date and price share one line ("09/26/2026 | $5") so every card is the same height.
-            subtitle={s.price ? `${formatFullDate(s.date)} | ${s.price}` : formatFullDate(s.date)}
+            subtitle={formatShortDate(s.date)}
+            price={s.price}
             favorite={{ kind: 'show', id: s.id }}
           />
         ))}

@@ -24,6 +24,7 @@ function SpotlightedBands({ bands }) {
               to={`/bands/${band.id}`}
               image={coverOf(band)}
               title={band.name}
+              favorite={{ kind: 'band', id: band.id }}
               subtitle={
                 <>
                   <strong>Next:</strong>{' '}
