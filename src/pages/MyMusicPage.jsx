@@ -12,6 +12,7 @@ import MediaCard from '../components/MediaCard'
 import { useData } from '../context/DataContext'
 import { formatShortDate } from '../utils/dates'
 import { coverOf } from '../utils/photos'
+import { bandNamesOf } from '../utils/shows'
 
 // A small helper component used three times below, so we don't repeat the same markup.
 // It draws a heading, then EITHER an "empty" message OR a grid of cards.
@@ -46,7 +47,6 @@ function MyMusicPage() {
   const savedShows = shows.filter((s) => s.saved).sort((a, b) => a.date.localeCompare(b.date))
 
   // Looks up a band's name from its id (shows only store the id).
-  const bandName = (id) => bands.find((b) => b.id === id)?.name ?? 'Unknown band'
 
   return (
     <div className="page">
@@ -57,7 +57,7 @@ function MyMusicPage() {
             key={s.id}
             to={`/shows/${s.id}`}
             image={coverOf(s)}
-            title={`${bandName(s.bandId)} @ ${s.venue}`}
+            title={`${bandNamesOf(s, bands)} @ ${s.venue}`}
             subtitle={formatShortDate(s.date)}
             meta={s.price}
             favorite={{ kind: 'show', id: s.id }}

@@ -10,15 +10,14 @@ import { errorMessage } from '../lib/requests'
 // `onDeleted` (optional: what to do afterwards, e.g. leave the page).
 function AdminDeleteButton({ kind, id, name, onDeleted }) {
   const { isAdmin } = useAdmin()
-  const { shows, refresh } = useData()
+  const { refresh } = useData()
   const [busy, setBusy] = useState(false)
 
   if (!isAdmin) return null
 
   const handleClick = async () => {
-    // Deleting a band also deletes its shows (see lib/admin.js), so say how many.
-    const bandShows = kind === 'band' ? shows.filter((s) => s.bandId === id).length : 0
-    const extra = bandShows > 0 ? ` This also deletes its ${bandShows} show${bandShows === 1 ? '' : 's'}.` : ''
+    // Deleting a band keeps its shows; the band is just taken off them (see lib/admin.js).
+    const extra = kind === 'band' ? ' Its shows stay on the site without this band.' : ''
     if (!window.confirm(`Delete “${name}”?${extra} This can’t be undone.`)) return
 
     setBusy(true)

@@ -15,6 +15,7 @@ import SpotlightedBands from '../components/SpotlightedBands'
 import Calendar from '../components/Calendar'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
+import { bandNamesOf, bandsOf, showHasBand } from '../utils/shows'
 
 function HomePage() {
   // Read the shared data. `const { shows, bands } = ...` picks just those two items out of the
@@ -30,25 +31,20 @@ function HomePage() {
   // `shows`, `bands`, or `todayKey` change (see the list at the very bottom).
   // It returns ONE object holding three results, and the line below unpacks them into three variables.
   const { upcomingShows, spotlightedBands, showsByDate } = useMemo(() => {
-    // Build a LOOKUP TABLE so we can find a band by its id instantly.
-    //   bands.map(b => [b.id, b])  makes pairs like ['b2', {the band}]
-    //   Object.fromEntries(...)    turns the pairs into an object, so bandById['b2'] is that band.
-    const bandById = Object.fromEntries(bands.map((b) => [b.id, b]))
-
     // STEP 1: make an "enriched" copy of each show and sort them.
     //   .map(...)   builds a new list, one new object per show.
     //   ...s        copies all of the show's existing fields.
-    //   bandName    the band's name, found through the lookup table. The `?.` means "if the band
-    //               was found, take its name; if not, give up quietly instead of crashing".
-    //               `?? 'Unknown band'` supplies a fallback when that result is empty.
-    //   liked       whether that band is liked (Boolean(...) forces a true/false answer).
+    //   bandName    the names of every band on the show, e.g. "A & B" (see src/utils/shows.js),
+    //               or 'Band unavailable' if none of them can be found.
+    //   liked       whether any band on the show is liked. .some(...) is true if at least one is.
     //   .sort(...)  puts the shows in date order. localeCompare compares two pieces of text; for
     //               "YYYY-MM-DD" text that is the same as comparing the dates.
     const allShows = shows
       .map((s) => ({
         ...s,
-        bandName: bandById[s.bandId]?.name ?? 'Unknown band',
-        liked: Boolean(bandById[s.bandId]?.liked),
+        bandName: bandNamesOf(s, bands),
+        // A show with several bands counts as liked if ANY of its bands is liked.
+        liked: bandsOf(s, bands).some((b) => b.liked),
       }))
       .sort((a, b) => a.date.localeCompare(b.date))
 
@@ -67,7 +63,7 @@ function HomePage() {
     //                               number to put `a` first, positive to put `b` first, 0 for "no change".
     const spotlight = bands
       .filter((b) => b.liked)
-      .map((b) => ({ ...b, nextShow: upcoming.find((s) => s.bandId === b.id) ?? null }))
+      .map((b) => ({ ...b, nextShow: upcoming.find((s) => showHasBand(s, b.id)) ?? null }))
       .sort((a, b) => {
         if (a.nextShow && b.nextShow) return a.nextShow.date.localeCompare(b.nextShow.date) // both have shows: earlier first
         if (a.nextShow) return -1 // only a has a show: a goes first

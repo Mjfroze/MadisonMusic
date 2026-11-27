@@ -9,6 +9,7 @@ import MediaBrowser from '../components/MediaBrowser'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
 import { formatShortDate } from '../utils/dates'
+import { showHasBand } from '../utils/shows'
 
 function BandsPage() {
   const { bands, shows, loading } = useData()
@@ -18,7 +19,7 @@ function BandsPage() {
 
   // The lines under the band's name: its genre and its next show (with a link to it).
   const detailsOf = (band) => {
-    const next = byDate.find((s) => s.bandId === band.id && s.date >= todayKey)
+    const next = byDate.find((s) => showHasBand(s, band.id) && s.date >= todayKey)
     return [
       band.genre,
       next ? (

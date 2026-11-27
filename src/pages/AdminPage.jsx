@@ -11,6 +11,7 @@ import { useData } from '../context/DataContext'
 import { deleteItem } from '../lib/admin'
 import { errorMessage } from '../lib/requests'
 import { photosOf } from '../utils/photos'
+import { NO_BAND, bandNamesOf } from '../utils/shows'
 
 const ACTION_LABELS = { new: 'New', update: 'Update', photo: 'Photo', delete: 'Remove' }
 
@@ -55,14 +56,14 @@ function AdminPage() {
   }
 
   // A readable name for what a request is about.
-  const bandName = (id) => bands.find((b) => b.id === id)?.name ?? 'Unknown band'
+  const bandName = (id) => bands.find((b) => b.id === id)?.name ?? NO_BAND
   const nameFor = (req) => {
     if (req.action === 'new') {
-      return req.kind === 'show' ? `${bandName(req.data.band_id)} @ ${req.data.venue}` : req.data.name
+      return req.kind === 'show' ? `${bandNamesOf(req.data, bands)} @ ${req.data.venue}` : req.data.name
     }
     const item = targetOf(req)
     if (!item) return 'Unknown item'
-    return req.kind === 'show' ? `${bandName(item.bandId)} @ ${item.venue}` : item.name
+    return req.kind === 'show' ? `${bandNamesOf(item, bands)} @ ${item.venue}` : item.name
   }
 
   // The existing show/band/venue a request is about (undefined for 'new' requests).
@@ -86,6 +87,7 @@ function AdminPage() {
       return <img src={value} alt="Submitted" className="admin__image" />
     }
     if (field === 'band_id') return bandName(value)
+    if (field === 'band_ids' && Array.isArray(value)) return value.map(bandName).join(', ')
     return formatValue(value)
   }
 
@@ -198,7 +200,7 @@ function AdminPage() {
                   .filter(([field]) => !(field === 'image' && 'images' in req.data))
                   .map(([field, value]) => (
                   <div key={field}>
-                    <dt>{{ band_id: 'band', images: req.action === 'photo' ? 'requested' : 'photos' }[field] ?? field}</dt>
+                    <dt>{{ band_id: 'band', band_ids: req.action === 'update' ? 'bands after update' : 'all bands', images: req.action === 'photo' ? 'requested' : 'photos' }[field] ?? field}</dt>
                     <dd>{renderValue(field, value)}</dd>
                   </div>
                 ))}

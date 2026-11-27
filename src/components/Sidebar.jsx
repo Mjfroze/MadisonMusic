@@ -5,6 +5,7 @@ import { useAdmin } from '../hooks/useAdmin'
 // The links shown in the menu: `label` is the text, `to` is the page it goes to.
 // TO ADD A MENU ITEM: add a line here.
 const NAV_ITEMS = [
+  { label: 'Home', to: '/' }, // the same page the "W" logo in the header goes to
   { label: 'Shows', to: '/shows' },
   { label: 'Bands', to: '/bands' },
   { label: 'Venues', to: '/venues' },
@@ -45,7 +46,9 @@ function Sidebar({ open, onClose }) {
           {/* One link per item in NAV_ITEMS. `key` helps React track list items. */}
           {navItems.map(({ label, to }) => (
             <li key={to}>
-              <NavLink to={to} onClick={onClose} tabIndex={open ? 0 : -1}>
+              {/* `end` makes Home count as the current page only on the home page itself,
+                  not on every page (every address starts with "/"). */}
+              <NavLink to={to} end={to === '/'} onClick={onClose} tabIndex={open ? 0 : -1}>
                 {label}
               </NavLink>
             </li>

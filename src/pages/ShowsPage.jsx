@@ -11,14 +11,14 @@ import MediaBrowser from '../components/MediaBrowser'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
 import { formatLongDate, formatShortDate } from '../utils/dates'
+import { NO_BAND, bandNamesOf, bandsOf } from '../utils/shows'
 
 function ShowsPage() {
   const { shows, bands, venues, loading } = useData()
   const todayKey = useTodayKey()
 
-  // A show only stores its band's id (like 'b2'), so look the band up to get its name.
-  const bandOf = (show) => bands.find((b) => b.id === show.bandId)
-  const titleOf = (show) => `${bandOf(show)?.name ?? 'Unknown band'} @ ${show.venue}`
+  // A show only stores its bands' ids (like 'b2'), so look the bands up to get their names.
+  const titleOf = (show) => `${bandNamesOf(show, bands)} @ ${show.venue}`
 
   // Sort by date. [...shows] makes a COPY first, because .sort() changes the list it is
   // called on and we must never change the shared data directly.
@@ -33,16 +33,27 @@ function ShowsPage() {
     { key: 'all', label: 'All', apply: (list) => list },
   ]
 
-  // The lines under the show's name: date, price, and links to the band and venue.
+  // The lines under the show's name: date, price, links to every band, and the venue on its
+  // own line beneath the bands (a show with several bands needs the room).
   const detailsOf = (show) => {
-    const band = bandOf(show)
+    const showBands = bandsOf(show, bands)
     return [
       `${formatLongDate(show.date)}${show.date < todayKey ? ' (past)' : ''}`,
       show.price,
       <>
-        Band: {band ? <Link to={`/bands/${band.id}`}>{band.name}</Link> : 'Unknown band'}
-        {' · '}Venue: <EntityLink name={show.venue} items={venues} basePath="/venues" />
+        {showBands.length === 0 ? NO_BAND : (
+          <>
+            {showBands.length > 1 ? 'Bands' : 'Band'}:{' '}
+            {showBands.map((b, i) => (
+              <span key={b.id}>
+                {i > 0 && ', '}
+                <Link to={`/bands/${b.id}`}>{b.name}</Link>
+              </span>
+            ))}
+          </>
+        )}
       </>,
+      <>Venue: <EntityLink name={show.venue} items={venues} basePath="/venues" /></>,
     ]
   }
 

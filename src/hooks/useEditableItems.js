@@ -8,15 +8,15 @@
 
 import { useData } from '../context/DataContext'
 import { formatShortDate } from '../utils/dates'
+import { bandNamesOf } from '../utils/shows'
 
 export function useEditableItems(kind) {
   const { shows, bands, venues } = useData()
 
   if (kind === 'show') {
-    const bandName = (id) => bands.find((b) => b.id === id)?.name ?? 'Unknown band'
     return {
       label: 'Show',
-      items: shows, nameOf: (s) => `${bandName(s.bandId)} @ ${s.venue} (${formatShortDate(s.date)})`,
+      items: shows, nameOf: (s) => `${bandNamesOf(s, bands)} @ ${s.venue} (${formatShortDate(s.date)})`,
     }
   }
   if (kind === 'band') return { label: 'Band', items: bands, nameOf: (b) => b.name }

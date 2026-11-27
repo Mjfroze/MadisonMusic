@@ -9,6 +9,7 @@ import MediaBrowser from '../components/MediaBrowser'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
 import { formatShortDate } from '../utils/dates'
+import { bandNamesOf } from '../utils/shows'
 
 function VenuesPage() {
   const { venues, shows, bands, loading } = useData()
@@ -18,7 +19,6 @@ function VenuesPage() {
 
   // A venue's `tags` is a list such as ['Cozy', 'Drinks']; join(', ') makes "Cozy, Drinks".
   const tagsOf = (venue) => (venue.tags ?? []).join(', ')
-  const bandName = (id) => bands.find((b) => b.id === id)?.name ?? 'Unknown band'
 
   // The lines under the venue's name: its tags and the next show there.
   const detailsOf = (venue) => {
@@ -30,7 +30,7 @@ function VenuesPage() {
       tagsOf(venue),
       next ? (
         <Link to={`/shows/${next.id}`}>
-          Next show: {formatShortDate(next.date)} – {bandName(next.bandId)}
+          Next show: {formatShortDate(next.date)} – {bandNamesOf(next, bands)}
         </Link>
       ) : 'Next show: unannounced',
     ]

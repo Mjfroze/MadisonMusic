@@ -14,6 +14,7 @@ import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
 import { formatLongDate } from '../utils/dates'
 import { photosOf } from '../utils/photos'
+import { NO_BAND, bandNamesOf, bandsOf } from '../utils/shows'
 
 function ShowDetailPage() {
   const { id } = useParams()
@@ -35,10 +36,9 @@ function ShowDetailPage() {
     )
   }
 
-  // A show only stores its band's id, so find the band to get its name.
-  const band = bands.find((b) => b.id === show.bandId)
-  const bandName = band?.name ?? 'Unknown band'
-  const title = `${bandName} @ ${show.venue}`
+  // A show only stores its bands' ids, so look the bands up to get their names.
+  const showBands = bandsOf(show, bands)
+  const title = `${bandNamesOf(show, bands)} @ ${show.venue}`
 
   return (
     <>
@@ -54,8 +54,20 @@ function ShowDetailPage() {
           <p>{show.price}</p>
           {/* `a || b` uses b when a is empty. Shows added without a description get this text. */}
           <p>{show.description || 'No description yet.'}</p>
-          {/* Link to the band's page if the band exists; plain text otherwise. */}
-          <p>Band: {band ? <Link to={`/bands/${band.id}`}>{band.name}</Link> : bandName}</p>
+          {/* Every band on the show, each linking to its page. "Bands" when there are several. */}
+          <p>
+            {showBands.length === 0 ? NO_BAND : (
+              <>
+                {showBands.length > 1 ? 'Bands' : 'Band'}:{' '}
+                {showBands.map((b, i) => (
+                  <span key={b.id}>
+                    {i > 0 && ', '}
+                    <Link to={`/bands/${b.id}`}>{b.name}</Link>
+                  </span>
+                ))}
+              </>
+            )}
+          </p>
           {/* A show stores the venue's NAME; EntityLink finds the matching venue and links to it. */}
           <p>Venue: <EntityLink name={show.venue} items={venues} basePath="/venues" /></p>
           <p>

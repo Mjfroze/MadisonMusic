@@ -18,15 +18,25 @@ function AddShowPage() {
   const { bands, venues } = useData()
 
   const [form, setForm] = useState({
-    bandId: '', venue: '', date: '', price: '', description: '',
+    venue: '', date: '', price: '', description: '',
   })
+  // One entry per band dropdown. The first band is the headliner. '' means "not picked yet".
+  const [bandIds, setBandIds] = useState([''])
   // The photos picked so far: { url (preview), file } for each. The first one is the cover.
   const [photos, setPhotos] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
+  const setBandAt = (index, id) => setBandIds((ids) => ids.map((x, i) => (i === index ? id : x)))
+  const addBand = () => setBandIds((ids) => [...ids, ''])
+  const removeBandAt = (index) => setBandIds((ids) => ids.filter((_, i) => i !== index))
+  // Only offer "add another" while there are bands left that haven't been picked.
+  const canAddBand = bandIds.length < bands.length
+
   const handleSubmit = async (e) => {
     e.preventDefault()
+    // The picked bands, in order, without blanks or repeats.
+    const chosenBands = [...new Set(bandIds.filter(Boolean))]
     setSubmitting(true)
     try {
       // Upload the photos first so the request can store their addresses.
@@ -36,7 +46,9 @@ function AddShowPage() {
         action: 'new',
         // DATABASE column names, so approving can copy this straight into the table.
         data: {
-          band_id: form.bandId,
+          band_id: chosenBands[0],
+          // Only shows with several bands use band_ids (see src/utils/shows.js).
+          ...(chosenBands.length > 1 && { band_ids: chosenBands }),
           venue: form.venue,
           date: form.date,
           price: formatPrice(form.price) || 'Price unknown',
@@ -57,13 +69,36 @@ function AddShowPage() {
   return (
     <FormShell title="Add Show" onSubmit={handleSubmit} submitLabel="Request New Show"
       submitDisabled={submitting}>
-      <label className="field">
-        <span className="field__label">Band</span>
-        <select value={form.bandId} onChange={setField('bandId')} required>
-          <option value="" disabled>Select a band…</option>
-          {bands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
-      </label>
+      <div className="field">
+        <span className="field__label">
+          {bandIds.length > 1 ? 'Bands' : 'Band'}
+        </span>
+        {bandIds.map((bandId, i) => (
+          <div key={i} className="band-row">
+            {/* A band already picked in another dropdown isn't offered again. */}
+            <select value={bandId} onChange={(e) => setBandAt(i, e.target.value)} required
+              aria-label={i === 0 ? 'Band' : `Band ${i + 1}`}>
+              <option value="" disabled>Select a band…</option>
+              {bands
+                .filter((b) => b.id === bandId || !bandIds.includes(b.id))
+                .map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+            {i > 0 && (
+              <button type="button" className="band-row__remove" onClick={() => removeBandAt(i)}
+                aria-label={`Remove band ${i + 1}`}>×</button>
+            )}
+          </div>
+        ))}
+        {canAddBand && (
+          <button type="button" className="add-bubble" onClick={addBand}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="add-bubble__icon">
+              <circle cx="12" cy="12" r="11" fill="currentColor" />
+              <path d="M12 7v10M7 12h10" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+            Add another band
+          </button>
+        )}
+      </div>
       <label className="field">
         <span className="field__label">Venue</span>
         <select value={form.venue} onChange={setField('venue')} required>

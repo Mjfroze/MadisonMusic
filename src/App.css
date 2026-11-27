@@ -804,8 +804,19 @@ button.back-link {
   border: 2px solid #fff;
   border-radius: 50%;
   background: transparent;
+  /* Dark outline inside and outside the white ring, plus a soft drop shadow,
+     so the dots stay visible over white or light photos. */
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 1px 4px rgba(0, 0, 0, 0.6);
 }
-.carousel__dot[aria-current='true'] { background: #fff; }
+.carousel__dot[aria-current='true'] {
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 1px 4px rgba(0, 0, 0, 0.6);
+}
 .carousel__count,
 .carousel__badge {
   position: absolute;
@@ -1198,3 +1209,43 @@ button.back-link {
 /* Red button for admin-only deleting. */
 .button--danger { background: var(--red); color: #fff; }
 .button--danger:hover { background: var(--red-dark); }
+
+/* =====================================================
+   Add Show: several band dropdowns and the "+ Add another band" bubble
+   ===================================================== */
+.band-row { display: flex; align-items: center; gap: 8px; }
+.band-row + .band-row { margin-top: 6px; }
+.band-row__remove {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: #eee;
+  color: var(--red);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.band-row__remove:hover { background: #fde3e3; }
+.add-bubble {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 14px 6px 8px;
+  border: 1px solid #ddd;
+  border-radius: 999px;
+  background: #f4f4f4;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.add-bubble:hover { border-color: var(--red); color: var(--red); }
+.add-bubble__icon { width: 20px; height: 20px; color: var(--red); }
+.band-row__remove:focus-visible,
+.add-bubble:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.field__note { margin: 0 0 4px; font-size: 0.9rem; color: #444; }
