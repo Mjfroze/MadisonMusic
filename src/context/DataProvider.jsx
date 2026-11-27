@@ -27,6 +27,9 @@ const PROFILE_KEY = 'madisonmusic-profile'
 //   photo             their picture (saved as a small data URL), or null for the default icon
 const EMPTY_PROFILE = {
   username: '', bio: '', photo: null, band: '', venue: '', favBand: '', favVenue: '',
+  contacts: [], // socials/contacts, like [{ type: 'Instagram', handle: '@name' }]
+  favColor: '#d4d4d4', // username banner color (light gray until picked)
+  favColor2: '#ededed', // bio box color (an even lighter gray until picked)
 }
 
 // Fetches all three lists at once. It only RETURNS the data; DataProvider stores it.

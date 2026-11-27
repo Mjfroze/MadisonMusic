@@ -1,7 +1,10 @@
 import { useId, useState } from 'react'
 import ImageUpload from './ImageUpload'
+import ContactField from './ContactField'
+import ColorPicker from './ColorPicker'
 import { useOverlay } from '../hooks/useOverlay'
 import { smallPhotoDataUrl } from '../utils/photos'
+import { EMPTY_CONTACT, cleanContacts, contactProblem } from '../utils/contact'
 
 // The "Edit Profile" popup that appears on top of the profile page.
 // It edits a DRAFT copy of the profile, so nothing changes until the user presses Save.
@@ -12,8 +15,12 @@ import { smallPhotoDataUrl } from '../utils/photos'
 //   onSave         - function called with the new profile when Save is pressed
 //   onClose        - function that closes the popup
 function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
-  // The draft starts as a copy of the real profile.
-  const [draft, setDraft] = useState(profile)
+  // The draft starts as a copy of the real profile. Contacts start with one blank row
+  // ("Select social media") when there are none yet, like the band and venue forms.
+  const [draft, setDraft] = useState(() => ({
+    ...profile,
+    contacts: profile.contacts?.length ? profile.contacts : [EMPTY_CONTACT],
+  }))
   const titleId = useId() // a unique id that links the title to the dialog (for screen readers)
   // The popup is always "active" while it exists: Escape closes it and the page behind can't scroll.
   useOverlay(true, onClose)
@@ -33,11 +40,17 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
 
   const handleSubmit = (e) => {
     e.preventDefault() // stop the browser from reloading the page
+    // Each contact handle needs its contact type picked too.
+    const problem = contactProblem(draft.contacts)
+    if (problem) {
+      alert(problem)
+      return
+    }
     // Save, with extra spaces removed (so a field of only spaces counts as empty).
     const trimmed = Object.fromEntries(
       Object.entries(draft).map(([k, v]) => [k, typeof v === 'string' && k !== 'photo' ? v.trim() : v]),
     )
-    onSave(trimmed)
+    onSave({ ...trimmed, contacts: cleanContacts(draft.contacts) })
     onClose()
   }
 
@@ -63,6 +76,9 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
           <textarea value={draft.bio} onChange={setField('bio')} placeholder="Tell people about yourself…" />
         </label>
         {/* `list="band-options"` connects the box to the <datalist> below, which gives autocomplete suggestions. */}
+        {/* Socials/contacts: a dropdown with logos plus a handle box, as many rows as you like. */}
+        <ContactField value={draft.contacts} onChange={(contacts) => setDraft((d) => ({ ...d, contacts }))} />
+
         <label className="field">
           <span className="field__label">Band</span>
           <input list="band-options" value={draft.band} onChange={setField('band')} placeholder="Your band (optional)" />
@@ -71,6 +87,15 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
           <span className="field__label">Venue</span>
           <input list="venue-options" value={draft.venue} onChange={setField('venue')} placeholder="A venue you run (optional)" />
         </label>
+
+        <p className="form-card__section">Your colors</p>
+        {/* Favorite color = the username banner; second favorite = the bio box under it. */}
+        <div className="color-picker__pair">
+          <ColorPicker label="Favorite color" value={draft.favColor}
+            onChange={(favColor) => setDraft((d) => ({ ...d, favColor }))} />
+          <ColorPicker label="Second favorite color" value={draft.favColor2}
+            onChange={(favColor2) => setDraft((d) => ({ ...d, favColor2 }))} />
+        </div>
 
         <p className="form-card__section">Your Big Two</p>
         <label className="field">

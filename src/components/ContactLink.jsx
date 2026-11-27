@@ -10,8 +10,10 @@ import { contactUrl } from '../utils/contact'
 //             (the same as the emails in the Contact popup).
 //   Website - opens the website straight away in a new tab.
 // The question bubble closes on No, a click outside it, or Escape.
-// Prop: `contact` - { type, handle }.
-function ContactLink({ contact }) {
+// Props: `contact` - { type, handle }
+//        `showType` - false hides the "Instagram:" text, leaving just the logo and the handle
+//        `logoSize` - the logo's size in pixels
+function ContactLink({ contact, showType = true, logoSize = 18 }) {
   const [asking, setAsking] = useState(false)
   const wrapRef = useRef(null)
   const url = contactUrl(contact)
@@ -32,7 +34,7 @@ function ContactLink({ contact }) {
     }
   }, [asking])
 
-  const label = contact.type ? `${contact.type}: ` : ''
+  const label = showType && contact.type ? `${contact.type}: ` : ''
   // Nothing to open (for example an old contact saved without a type): plain text.
   if (!url) return <p className="contact-link">{label}{contact.handle}</p>
 
@@ -43,8 +45,8 @@ function ContactLink({ contact }) {
 
   return (
     <p className="contact-link">
-      <SocialLogo type={contact.type} size={18} />
-      <span>{label}</span>
+      <SocialLogo type={contact.type} size={logoSize} />
+      {label && <span>{label}</span>}
       <span className="contact-link__wrap" ref={wrapRef}>
         {contact.type === 'Website' ? (
           <a href={url} {...newTab} className="contact-link__handle">{contact.handle}</a>
