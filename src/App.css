@@ -252,7 +252,7 @@
   border-radius: 6px;
 }
 .calendar__day--outside { color: var(--muted); }
-.calendar__day--today { font-weight: 800; background: #f3f3f3; }
+.calendar__day--today { font-weight: 800; background: #f3f3f3; border-color: #000; }
 
 /* The highlight colors. */
 /* Red box = show; orange box = show by a band the user liked */
@@ -264,6 +264,96 @@
   border-color: var(--orange);
   background: rgba(240, 138, 0, 0.18);
 }
+/* Today WITH a show keeps its red/orange border and gets the black outline around it. */
+.calendar__day--today.calendar__day--show,
+.calendar__day--today.calendar__day--liked { box-shadow: 0 0 0 3px #000; }
+
+/* A day with shows is a button: undo the browser's button look so it matches the other days. */
+.calendar__cell { position: relative; display: grid; }
+.calendar__cell:has(.day-popup) { z-index: 20; } /* the open popup sits above neighboring days */
+button.calendar__day {
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: clamp(1.05rem, 1.6vw, 1.5rem);
+  color: inherit;
+  cursor: pointer;
+  transition: filter 0.12s;
+}
+/* Hovering a day darkens it, so it's clear the calendar responds to the mouse. Days with shows
+   (the clickable ones) darken more and show a pointer. `(hover: hover)` skips touch screens,
+   where a tapped day would otherwise stay darkened. */
+@media (hover: hover) {
+  .calendar__day { transition: background-color 0.12s, filter 0.12s; }
+  div.calendar__day:hover { background-color: rgba(0, 0, 0, 0.07); }
+  button.calendar__day:hover { filter: brightness(0.86); }
+}
+button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* The short darkening right after a click, and the day whose popup is open. */
+.calendar__day--pressed { filter: brightness(0.78) !important; }
+.calendar__day--open { filter: brightness(0.9); }
+
+/* The speech-bubble popup under a clicked day. ::before is the little point aiming up at the day. */
+.day-popup {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  min-width: 220px;
+  max-width: min(300px, 85vw);
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  text-align: left;
+  animation: day-popup-in 0.16s ease-out;
+}
+.day-popup::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  background: #fff;
+  box-shadow: -1px -1px 0 rgba(0, 0, 0, 0.06);
+  transform: rotate(45deg);
+}
+/* First/last columns: line the bubble up with the day's edge so it stays on screen,
+   and move the point to sit under the day. */
+.day-popup--start { left: 0; transform: none; }
+.day-popup--start::before { left: 24px; }
+.day-popup--end { left: auto; right: 0; transform: none; }
+.day-popup--end::before { left: auto; right: 24px; margin-left: 0; margin-right: -8px; }
+@keyframes day-popup-in {
+  from { opacity: 0; margin-top: -6px; }
+  to { opacity: 1; margin-top: 0; }
+}
+.day-popup__date { position: relative; margin: 0 0 8px; font-size: 0.85rem; font-weight: 700; color: #555; }
+.day-popup__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+/* One show inside the popup: red when not saved, orange when the show, a band or the venue is saved. */
+.show-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 2px solid var(--red);
+  border-radius: 14px; /* rounded bubble that still fits two lines of text */
+  background: rgba(197, 5, 12, 0.1);
+  color: var(--text);
+  text-decoration: none;
+  transition: background 0.12s;
+}
+.show-bubble:hover { background: rgba(197, 5, 12, 0.2); }
+.show-bubble--saved { border-color: var(--orange); background: rgba(240, 138, 0, 0.16); }
+.show-bubble--saved:hover { background: rgba(240, 138, 0, 0.3); }
+.show-bubble:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.show-bubble__title { font-weight: 700; color: var(--red-dark); }
+.show-bubble--saved .show-bubble__title { color: #a35a00; }
+.show-bubble__meta { font-size: 0.85rem; color: #444; }
 
 .calendar__legend {
   display: flex;
@@ -284,6 +374,7 @@
 }
 .legend-box--show { border-color: var(--red); }
 .legend-box--liked { border-color: var(--orange); margin-left: 12px; }
+.legend-box--today { border-color: #000; margin-left: 12px; }
 
 /* ---------- Footer ---------- */
 /* The gray bar at the bottom. */
@@ -865,7 +956,9 @@ button.back-link {
   border-radius: 10px;
   overflow: hidden;
 }
-.browser__search { padding: 10px; }
+/* The search box and the "+" button share one row; the search box takes the leftover width. */
+.browser__search-row { display: flex; align-items: center; gap: 8px; padding: 10px; }
+.browser__search { flex: 1; min-width: 0; }
 .browser__search input {
   width: 100%;
   padding: 9px 12px;
@@ -1249,3 +1342,92 @@ button.back-link {
 .band-row__remove:focus-visible,
 .add-bubble:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .field__note { margin: 0 0 4px; font-size: 0.9rem; color: #444; }
+
+/* =====================================================
+   The round "+" next to the list search box, and its "Add show?" popup (AddPrompt.jsx)
+   ===================================================== */
+.add-prompt { position: relative; flex: none; }
+.add-prompt__button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid #555;
+  border-radius: 50%;
+  background: #d9d9d9;
+  color: #333;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.add-prompt__plus { width: 16px; height: 16px; display: block; }
+.add-prompt__button:hover,
+.add-prompt__button[aria-expanded='true'] { background: #b9b9b9; }
+.add-prompt__button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* The gray speech bubble under the button. ::before is its point, aiming up at the "+". */
+.add-prompt__popup {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -6px;
+  z-index: 30;
+  width: max-content;
+  min-width: 170px;
+  padding: 14px 40px 14px 16px;
+  border: 2px solid #555;
+  border-radius: 12px;
+  background: #e6e6e6;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  animation: day-popup-in 0.16s ease-out;
+}
+.add-prompt__popup::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  right: 15px;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid #555;
+  border-left: 2px solid #555;
+  background: #e6e6e6;
+  transform: rotate(45deg);
+}
+.add-prompt__close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: #333;
+  cursor: pointer;
+}
+.add-prompt__close:hover { background: rgba(0, 0, 0, 0.1); }
+.add-prompt__x { width: 14px; height: 14px; display: block; }
+.add-prompt__close:focus-visible,
+.add-prompt__choice:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.add-prompt__text { margin: 0 0 10px; font-weight: 700; color: #222; }
+/* The Yes (green) and No (red) bubbles. */
+.add-prompt__choices { display: flex; gap: 8px; }
+.add-prompt__choice {
+  min-width: 56px;
+  padding: 5px 14px;
+  border: 2px solid;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  color: #fff;
+  cursor: pointer;
+  transition: filter 0.12s;
+}
+.add-prompt__choice:hover { filter: brightness(0.88); }
+.add-prompt__choice--yes { background: #2a8a38; border-color: #1d6327; }
+.add-prompt__choice--no { background: var(--red); border-color: var(--red-dark); }

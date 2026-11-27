@@ -26,6 +26,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Carousel from './Carousel'
+import AddPrompt from './AddPrompt'
 import AdminDeleteButton from './AdminDeleteButton'
 import FavoriteButton from './FavoriteButton'
 import { coverOf, photosOf } from '../utils/photos'
@@ -81,11 +82,15 @@ function MediaBrowser({
             ))}
           </div>
         )}
-        <label className="browser__search">
-          <span className="visually-hidden">Search {plural}</span>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ${plural}…`} />
-        </label>
+        {/* The search box with the small round "+" (add a show/band/venue) to its right. */}
+        <div className="browser__search-row">
+          <label className="browser__search">
+            <span className="visually-hidden">Search {plural}</span>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Search ${plural}…`} />
+          </label>
+          <AddPrompt kind={kind} />
+        </div>
         {listed.length === 0 ? (
           <p className="empty-note">
             {inView.length === 0 ? `No ${view.label.toLowerCase()} ${plural}` : `No ${plural} match “${query}”`}

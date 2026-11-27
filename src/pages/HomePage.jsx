@@ -20,7 +20,7 @@ import { bandNamesOf, bandsOf, showHasBand } from '../utils/shows'
 function HomePage() {
   // Read the shared data. `const { shows, bands } = ...` picks just those two items out of the
   // larger object that useData() returns.
-  const { shows, bands } = useData()
+  const { shows, bands, venues } = useData()
 
   // Today's date as "YYYY-MM-DD". This hook keeps it current: it changes at midnight (and when you
   // return to the tab), which re-runs the calculation below so shows that have passed drop off
@@ -36,15 +36,23 @@ function HomePage() {
     //   ...s        copies all of the show's existing fields.
     //   bandName    the names of every band on the show, e.g. "A & B" (see src/utils/shows.js),
     //               or 'Band unavailable' if none of them can be found.
-    //   liked       whether any band on the show is liked. .some(...) is true if at least one is.
+    //   favorite    whether the show, any of its bands (.some(...) = at least one), or its venue
+    //               is saved.
     //   .sort(...)  puts the shows in date order. localeCompare compares two pieces of text; for
     //               "YYYY-MM-DD" text that is the same as comparing the dates.
+    const savedVenueNames = new Set(
+      venues.filter((v) => v.saved).map((v) => v.name.trim().toLowerCase()),
+    )
     const allShows = shows
       .map((s) => ({
         ...s,
         bandName: bandNamesOf(s, bands),
-        // A show with several bands counts as liked if ANY of its bands is liked.
-        liked: bandsOf(s, bands).some((b) => b.liked),
+        // "Favorite" = the show itself, any of its bands, or its venue is saved. The calendar
+        // colors these orange. Shows store the venue's NAME, so venues are matched by name.
+        favorite:
+          s.saved
+          || bandsOf(s, bands).some((b) => b.liked)
+          || savedVenueNames.has(s.venue.trim().toLowerCase()),
       }))
       .sort((a, b) => a.date.localeCompare(b.date))
 
@@ -88,7 +96,7 @@ function HomePage() {
       spotlightedBands: spotlight.slice(0, 3),
       showsByDate: byDate,
     }
-  }, [shows, bands, todayKey])
+  }, [shows, bands, venues, todayKey])
 
   // Draw the page. Each component receives the data it needs as "props" (like function arguments).
   return (
