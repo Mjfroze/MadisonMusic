@@ -544,8 +544,8 @@ a.media-card:hover .media-card__title { text-decoration: underline; }
 a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; border-radius: 6px; }
 
 .music-section + .music-section { margin-top: 28px; }
-/* Inside the My Music boxes: the count in the heading strip, and cards styled like the
-   profile's picture cards (rounded photo with a soft shadow that lifts on hover). */
+/* Boxes holding cards (My Music and the home page's boxes, class panel--cards): cards styled
+   like the profile's picture cards (rounded photo with a soft shadow that lifts on hover). */
 .music-section .panel__title .section-count { color: inherit; opacity: 0.8; }
 /* The "Browse for more" card at the end of each box: a big dashed + circle in a square the
    size of a card's picture (so it lines up with the other cards), with its label under it. */
@@ -570,15 +570,35 @@ a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4
 }
 a.browse-card:hover .browse-card__circle { transform: translateY(-3px); background: rgba(0, 0, 0, 0.04); }
 .browse-card .media-card__title { color: var(--panel-accent, inherit); }
-.music-section .card-grid { margin-top: 6px; }
-.music-section .image-box {
+.panel--cards .card-grid { margin-top: 6px; }
+.panel--cards .image-box {
   border-radius: 10px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
   transition: transform 0.15s;
 }
-.music-section a.media-card:hover .image-box { transform: translateY(-3px); }
-.music-section .media-card { font-size: 0.95rem; }
-.music-section .media-card__title { font-size: 1.05rem; }
+.panel--cards a.media-card:hover .image-box { transform: translateY(-3px); }
+.panel--cards .media-card { font-size: 0.95rem; }
+.panel--cards .media-card__title { font-size: 1.05rem; }
+/* A line that always stays on one line (FitText.jsx shrinks its font to fit). */
+.fit-text {
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;  /* only if even the smallest size doesn't fit */
+}
+
+/* Home page boxes: cards about 1.3x the usual size, centered in the box (wrapping onto a new
+   centered row when there isn't room). */
+.home .panel--cards .card-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px clamp(20px, 3vw, 40px);
+}
+.home .panel--cards .media-card-wrap { width: min(100%, 250px); }
+.home .panel--cards .media-card { font-size: 1.05rem; }
+.home .panel--cards .media-card__title { font-size: 1.15rem; }
 .music-section .empty-note { margin: 4px 0 0; text-align: center; }
 .section-title {
   margin: 0 0 16px;
@@ -1573,6 +1593,27 @@ button.back-link {
   font-weight: 700;
   cursor: pointer;
 }
+/* The month box: a label ("November" bold, "· 3 shows" normal) with the real <select>
+   stretched invisibly over it, so it still opens the normal dropdown. */
+.calendar__month-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+.calendar__month-pick strong { font-weight: 700; }
+.calendar__month-arrow { width: 12px; height: 12px; flex: none; }
+.calendar__month-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font: inherit;
+  cursor: pointer;
+}
+/* Keyboard focus lands on the invisible select, so show the focus ring on the visible box. */
+.calendar__month-pick:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
 .calendar__select:hover { border-color: var(--red); }
 .calendar__select:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 /* The Today button is NOT inside .calendar__nav's round-button rule because it has a class. */

@@ -17,12 +17,16 @@ import ContactLink from '../components/ContactLink'
 import { contactsOf } from '../utils/contact'
 import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
+import { useTodayKey } from '../hooks/useTodayKey'
 import { photosOf } from '../utils/photos'
+import { bandNamesOf, nextShowAtVenue, nextShowForBand } from '../utils/shows'
+import NextShowLine from '../components/NextShowLine'
 
 function DetailPage({ kind }) {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { bands, venues, loading } = useData()
+  const { bands, venues, shows, loading } = useData()
+  const todayKey = useTodayKey() // today as "YYYY-MM-DD"; updates at midnight
 
   // true when we're showing a band, false for a venue.
   const isBand = kind === 'band'
@@ -34,6 +38,11 @@ function DetailPage({ kind }) {
   // Where the Back link goes if we don't know which page you came from.
   const fallbackTo = isBand ? '/bands' : '/venues'
   const fallbackLabel = `all ${kind}s`
+
+  // The next show (today or later) this band plays / this venue hosts, or null if none.
+  const nextShow = !item ? null
+    : isBand ? nextShowForBand(shows, item.id, todayKey)
+      : nextShowAtVenue(shows, item.name, todayKey)
 
   if (loading) return <div className="page"><p className="empty-note">Loading…</p></div>
 
@@ -61,6 +70,12 @@ function DetailPage({ kind }) {
           </div>
           {/* Bands have a genre; venues have tags. Show whichever applies. */}
           <p>{isBand ? item.genre : (item.tags ?? []).join(', ')}</p>
+          {/* The next show, linking to that show's page. Bands: "date | venue | price";
+              venues: "date | bands | price" (see NextShowLine.jsx). */}
+          <p className="detail__next">
+            <NextShowLine show={nextShow}
+              middle={nextShow && (isBand ? nextShow.venue : bandNamesOf(nextShow, bands))} />
+          </p>
           <p>{item.description}</p>
           {/* One clickable line per contact (see ContactLink.jsx); nothing when there are none. */}
           {contactsOf(item).map((c, i) => <ContactLink key={`${c.type}-${i}`} contact={c} />)}

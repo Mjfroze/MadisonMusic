@@ -1,32 +1,39 @@
 import { Link } from 'react-router-dom'
+import MediaCard from './MediaCard'
 import { formatShortDate } from '../utils/dates'
+import { coverOf } from '../utils/photos'
 
 // The peach "Spotlighted Bands" box on the home screen.
-// Prop: `bands` is a list of liked bands (HomePage limits it to 3). Each band may have a
+// Prop: `bands` is a list of liked bands (HomePage limits it to 5). Each band may have a
 // `nextShow` (its soonest upcoming show) or null if it has none.
+//
+// Each band is a card: its photo, its name, and its next show under it
+// ("Next: 9/26/26 | Venue | $5", or "Next: unannounced"). Clicking a card opens the band's page.
 function SpotlightedBands({ bands }) {
   return (
-    <section className="panel panel--bands" aria-labelledby="spotlight-heading">
+    <section className="panel panel--bands panel--cards" aria-labelledby="spotlight-heading">
       {/* The title is a link to the My Music page. */}
       <h2 id="spotlight-heading" className="panel__title"><Link to="/my-music">Spotlighted Bands</Link></h2>
       {bands.length === 0 ? (
         <p className="panel__empty">No spotlighted bands</p>
       ) : (
-        <ul className="panel__list">
+        <ul className="card-grid">
           {bands.map((band) => (
-            <li key={band.id}>
-              {/* Two separate links: the band name opens the band's page, and the show details
-                  (date through price) open that show's page. "Unannounced" isn't a link. */}
-              <Link to={`/bands/${band.id}`} className="panel__inline-link">
-                <strong>{band.name}</strong>
-              </Link>
-              {' - Next: '}
-              {band.nextShow ? (
-                <Link to={`/shows/${band.nextShow.id}`} className="panel__inline-link">
-                  {`${formatShortDate(band.nextShow.date)} | ${band.nextShow.venue} | ${band.nextShow.price}`}
-                </Link>
-              ) : 'unannounced'}
-            </li>
+            <MediaCard
+              key={band.id}
+              to={`/bands/${band.id}`}
+              image={coverOf(band)}
+              title={band.name}
+              subtitle={
+                <>
+                  <strong>Next:</strong>{' '}
+                  {band.nextShow
+                    ? `${formatShortDate(band.nextShow.date)} | ${band.nextShow.venue} | ${band.nextShow.price}`
+                    : 'unannounced'}
+                </>
+              }
+              oneLine
+            />
           ))}
         </ul>
       )}

@@ -4,27 +4,22 @@
 // Reached from the sidebar's "Bands" link.
 // ---------------------------------------------------------------------------
 
-import { Link } from 'react-router-dom'
 import MediaBrowser from '../components/MediaBrowser'
+import NextShowLine from '../components/NextShowLine'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
-import { formatShortDate } from '../utils/dates'
-import { showHasBand } from '../utils/shows'
+import { nextShowForBand } from '../utils/shows'
 
 function BandsPage() {
   const { bands, shows, loading } = useData()
   const todayKey = useTodayKey()
-  // A sorted COPY of the shows (soonest first), so .find() below returns the next show.
-  const byDate = [...shows].sort((a, b) => a.date.localeCompare(b.date))
-
   // The lines under the band's name: its genre and its next show (with a link to it).
   const detailsOf = (band) => {
-    const next = byDate.find((s) => showHasBand(s, band.id) && s.date >= todayKey)
+    const next = nextShowForBand(shows, band.id, todayKey)
     return [
       band.genre,
-      next ? (
-        <Link to={`/shows/${next.id}`}>Next show: {formatShortDate(next.date)} @ {next.venue}</Link>
-      ) : 'Next show: unannounced',
+      // "Next show:" in bold, then date | venue | price linking to the show (see NextShowLine.jsx).
+      <NextShowLine show={next} middle={next?.venue} />,
     ]
   }
 

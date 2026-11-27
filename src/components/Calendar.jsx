@@ -123,15 +123,28 @@ function Calendar({ showsByDate }) {
           {/* The heading is read out by screen readers when the month changes (aria-live);
               sighted users see the dropdowns instead. */}
           <h2 className="visually-hidden" aria-live="polite">{monthLabel}</h2>
-          <select className="calendar__select" aria-label="Month" value={month}
-            onChange={(e) => jumpTo(year, Number(e.target.value))}>
-            {MONTHS.map((name, i) => (
-              // Months with shows say how many, so you can spot busy months from the list.
-              <option key={name} value={i}>
-                {countFor(i) > 0 ? `${name} · ${countFor(i)} show${countFor(i) === 1 ? '' : 's'}` : name}
-              </option>
-            ))}
-          </select>
+          {/* The month dropdown. A plain <select> can't bold only part of its text, so the
+              visible box is a label ("November" in bold, "· 3 shows" not), and the real
+              <select> sits invisibly on top of it: clicking or using the keyboard still opens
+              the normal dropdown. */}
+          <span className="calendar__select calendar__month-pick">
+            <span aria-hidden="true">
+              <strong>{MONTHS[month]}</strong>
+              {countFor(month) > 0 && ` · ${countFor(month)} show${countFor(month) === 1 ? '' : 's'}`}
+            </span>
+            <svg viewBox="0 0 12 12" aria-hidden="true" className="calendar__month-arrow">
+              <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+            <select aria-label="Month" value={month}
+              onChange={(e) => jumpTo(year, Number(e.target.value))}>
+              {MONTHS.map((name, i) => (
+                // Months with shows say how many, so you can spot busy months from the list.
+                <option key={name} value={i}>
+                  {countFor(i) > 0 ? `${name} · ${countFor(i)} show${countFor(i) === 1 ? '' : 's'}` : name}
+                </option>
+              ))}
+            </select>
+          </span>
           <select className="calendar__select" aria-label="Year" value={year}
             onChange={(e) => jumpTo(Number(e.target.value), month)}>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}

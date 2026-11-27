@@ -3,8 +3,8 @@
 // It shows three things: the Upcoming Shows list, the Spotlighted Bands list, and the calendar.
 //
 // This file does the "thinking": it takes ALL the shows and bands, and works out
-//   (1) the next 3 upcoming shows,
-//   (2) up to 3 liked bands (those with upcoming shows first), and
+//   (1) the next 5 upcoming shows,
+//   (2) up to 5 liked bands (those with upcoming shows first), and
 //   (3) a lookup of shows by date for the calendar.
 // The three components it draws only display what they are given.
 // ---------------------------------------------------------------------------
@@ -89,11 +89,11 @@ function HomePage() {
       ;(byDate[s.date] ||= []).push(s)
     })
 
-    // Hand back the three results. .slice(0, 3) keeps only the first three items:
-    // change the 3 to show more or fewer on the home screen.
+    // Hand back the three results. .slice(0, 5) keeps only the first five items:
+    // change the 5 to show more or fewer on the home screen.
     return {
-      upcomingShows: upcoming.slice(0, 3),
-      spotlightedBands: spotlight.slice(0, 3),
+      upcomingShows: upcoming.slice(0, 5),
+      spotlightedBands: spotlight.slice(0, 5),
       showsByDate: byDate,
     }
   }, [shows, bands, venues, todayKey])

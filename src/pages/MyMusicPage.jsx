@@ -25,7 +25,7 @@ import { bandNamesOf, venuePhotoFor } from '../utils/shows'
 //   children  - the cards to place inside the grid
 function Section({ title, tone, emptyText, browseTo, children, count }) {
   return (
-    <section className={`panel panel--outline panel--${tone} music-section`}>
+    <section className={`panel panel--outline panel--${tone} panel--cards music-section`}>
       <h2 className="panel__title">{title} {count > 0 && <span className="section-count">({count})</span>}</h2>
       {count === 0 && (
         <p className="empty-note">{emptyText} Tap the ♡ on any one to save it here.</p>

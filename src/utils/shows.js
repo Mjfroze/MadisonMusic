@@ -53,3 +53,20 @@ export function venuePhotoFor(show, venues) {
   const venue = venues.find((v) => v.name.trim().toLowerCase() === name)
   return photosOf(venue)[0] ?? null
 }
+
+// The soonest show (today or later) that a band plays, or null. `todayKey` is "YYYY-MM-DD";
+// text dates in that form compare and sort correctly as plain text.
+export function nextShowForBand(shows, bandId, todayKey) {
+  return soonest(shows.filter((s) => showHasBand(s, bandId) && s.date >= todayKey))
+}
+
+// The soonest show (today or later) at a venue, or null. Shows store the venue's NAME,
+// so names are compared ignoring capitals and extra spaces.
+export function nextShowAtVenue(shows, venueName, todayKey) {
+  const name = venueName.trim().toLowerCase()
+  return soonest(shows.filter((s) => (s.venue ?? '').trim().toLowerCase() === name && s.date >= todayKey))
+}
+
+function soonest(list) {
+  return [...list].sort((a, b) => a.date.localeCompare(b.date))[0] ?? null
+}

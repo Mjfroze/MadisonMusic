@@ -4,35 +4,25 @@
 // Reached from the sidebar's "Venues" link.
 // ---------------------------------------------------------------------------
 
-import { Link } from 'react-router-dom'
 import MediaBrowser from '../components/MediaBrowser'
+import NextShowLine from '../components/NextShowLine'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
-import { formatShortDate } from '../utils/dates'
-import { bandNamesOf } from '../utils/shows'
+import { bandNamesOf, nextShowAtVenue } from '../utils/shows'
 
 function VenuesPage() {
   const { venues, shows, bands, loading } = useData()
   const todayKey = useTodayKey()
-  // A sorted COPY of the shows (soonest first), so .find() below returns the next show.
-  const byDate = [...shows].sort((a, b) => a.date.localeCompare(b.date))
-
   // A venue's `tags` is a list such as ['Cozy', 'Drinks']; join(', ') makes "Cozy, Drinks".
   const tagsOf = (venue) => (venue.tags ?? []).join(', ')
 
   // The lines under the venue's name: its tags and the next show there.
   const detailsOf = (venue) => {
-    // Shows store the venue's NAME, so compare names (ignoring capitals and extra spaces).
-    const next = byDate.find(
-      (s) => s.venue.trim().toLowerCase() === venue.name.trim().toLowerCase() && s.date >= todayKey,
-    )
+    const next = nextShowAtVenue(shows, venue.name, todayKey)
     return [
       tagsOf(venue),
-      next ? (
-        <Link to={`/shows/${next.id}`}>
-          Next show: {formatShortDate(next.date)} – {bandNamesOf(next, bands)}
-        </Link>
-      ) : 'Next show: unannounced',
+      // "Next show:" in bold, then date | bands | price linking to the show (see NextShowLine.jsx).
+      <NextShowLine show={next} middle={next && bandNamesOf(next, bands)} />,
     ]
   }
 
