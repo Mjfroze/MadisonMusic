@@ -11,7 +11,7 @@ import MediaBrowser from '../components/MediaBrowser'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
 import { formatLongDate, formatShortDate } from '../utils/dates'
-import { NO_BAND, bandNamesOf, bandsOf } from '../utils/shows'
+import { NO_BAND, bandNamesOf, bandsOf, venuePhotoFor } from '../utils/shows'
 
 function ShowsPage() {
   const { shows, bands, venues, loading } = useData()
@@ -67,6 +67,8 @@ function ShowsPage() {
       searchOf={(s) => `${titleOf(s)} ${formatShortDate(s.date)}`}
       detailsOf={detailsOf}
       filters={filters}
+      // A show with no photos uses its venue's cover photo, if the venue has one.
+      fallbackPhotoOf={(s) => venuePhotoFor(s, venues)}
     />
   )
 }

@@ -4,19 +4,23 @@ import { PLACEHOLDER_PHOTOS } from '../utils/photos'
 // A photo slideshow. It moves to the next photo every few seconds, and also has
 // previous/next arrows, dots to jump to a photo, and works with the Left/Right arrow keys.
 // It pauses while the mouse is over it or a button inside it is focused.
-// When `photos` is empty it shows the placeholder photos with a small "placeholder" badge.
+// When `photos` is empty it shows `fallbackPhoto` if one is given (for a show: its venue's cover
+// photo), otherwise the placeholder photos. Either way a small badge says there are no photos yet.
 //
 // Props:
 //   photos    - list of image addresses (cover first)
 //   alt       - what the photos are of, e.g. the band name (for screen readers)
 //   className - extra CSS classes that set the size (carousel--hero, carousel--stage)
 //   interval  - milliseconds between automatic slides
+//   fallbackPhoto - optional photo to show when `photos` is empty (a show's venue photo)
 //
 // To start again from the first photo when the item changes, give it a `key`:
 //   <Carousel key={band.id} photos={...} />
-function Carousel({ photos, alt, className = '', interval = 5000 }) {
-  const usingPlaceholders = photos.length === 0
-  const slides = usingPlaceholders ? PLACEHOLDER_PHOTOS : photos
+function Carousel({ photos, alt, className = '', interval = 5000, fallbackPhoto = null }) {
+  const noPhotos = photos.length === 0
+  const usingVenuePhoto = noPhotos && Boolean(fallbackPhoto)
+  const usingPlaceholders = noPhotos && !usingVenuePhoto
+  const slides = usingVenuePhoto ? [fallbackPhoto] : usingPlaceholders ? PLACEHOLDER_PHOTOS : photos
   const count = slides.length
 
   const [index, setIndex] = useState(0)
@@ -70,13 +74,17 @@ function Carousel({ photos, alt, className = '', interval = 5000 }) {
             <img
               className="carousel__img"
               src={src}
-              alt={usingPlaceholders ? 'Placeholder photo' : `${alt}, photo ${i + 1}`}
+              alt={usingPlaceholders ? 'Placeholder photo'
+                : usingVenuePhoto ? `Photo of the venue for ${alt}` : `${alt}, photo ${i + 1}`}
             />
           </div>
         ))}
       </div>
 
       {usingPlaceholders && <span className="carousel__badge">No photos yet · placeholder</span>}
+      {usingVenuePhoto && (
+        <span className="carousel__badge">No photos yet · photo from venue being shown</span>
+      )}
 
       {count > 1 && (
         <>

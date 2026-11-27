@@ -7,16 +7,18 @@
 // ==================================================
 
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
 import PhotoManager from '../components/PhotoManager'
 import { useEditableItems } from '../hooks/useEditableItems'
 import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
 import { photosOf } from '../utils/photos'
+import { useGoBack } from '../hooks/useGoBack'
 
 function AddPhotosPage({ kind }) {
-  const navigate = useNavigate()
+  // After submitting, go back to the screen this form was opened from (see useGoBack.js).
+  const goBack = useGoBack()
   const [searchParams] = useSearchParams()
   const { label, items, nameOf } = useEditableItems(kind)
   const [id, setId] = useState(searchParams.get('id') ?? '')
@@ -52,7 +54,7 @@ function AddPhotosPage({ kind }) {
         kind, action: 'photo', targetId: id, data: { images: urls, image: urls[0] ?? null },
       })
       alert('Thanks! Your photo changes were sent to the Madison Music team for review.')
-      navigate(`/${kind}s/${id}`)
+      goBack()
     } catch (err) {
       console.error(err)
       alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)

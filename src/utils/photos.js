@@ -32,3 +32,21 @@ export function placeholderFor(id = '') {
 export function coverOf(item) {
   return photosOf(item)[0] ?? placeholderFor(item?.id)
 }
+
+// smallPhotoDataUrl: turns a picked image file into a small square-ish JPEG written out as text
+// (a "data URL"), at most `size` pixels on its longest side. Unlike a temporary preview address,
+// this text can be saved in localStorage, so the photo survives a page refresh.
+// Returns null if the browser can't read the image.
+export async function smallPhotoDataUrl(file, size = 320) {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.85)
+  } catch {
+    return null
+  }
+}

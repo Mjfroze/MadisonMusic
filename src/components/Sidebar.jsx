@@ -11,7 +11,7 @@ const NAV_ITEMS = [
   { label: 'Venues', to: '/venues' },
   { label: 'My Music', to: '/my-music' },
   { label: 'Add Music', to: '/add-music' },
-  { label: 'My Profile', to: '/profile' },
+  { label: 'Profile', to: '/profile' },
 ]
 
 // The red slide-out menu that overlays whatever page is showing.

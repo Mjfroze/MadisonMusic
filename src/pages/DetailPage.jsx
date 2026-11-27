@@ -13,6 +13,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import AdminDeleteButton from '../components/AdminDeleteButton'
 import BackLink from '../components/BackLink'
 import Carousel from '../components/Carousel'
+import ContactLink from '../components/ContactLink'
+import { contactsOf } from '../utils/contact'
 import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
 import { photosOf } from '../utils/photos'
@@ -60,9 +62,8 @@ function DetailPage({ kind }) {
           {/* Bands have a genre; venues have tags. Show whichever applies. */}
           <p>{isBand ? item.genre : (item.tags ?? []).join(', ')}</p>
           <p>{item.description}</p>
-          {/* `a && b` shows b only if a is truthy. So this line appears only when a contact handle
-              was entered (the `?.` avoids an error if there is no contact object at all). */}
-          {item.contact?.handle && <p>{item.contact.type}: {item.contact.handle}</p>}
+          {/* One clickable line per contact (see ContactLink.jsx); nothing when there are none. */}
+          {contactsOf(item).map((c, i) => <ContactLink key={`${c.type}-${i}`} contact={c} />)}
           <p>
             <Link to={`/add-music/${kind}/photos?id=${item.id}`}>Add or change photos</Link>
             {' · '}

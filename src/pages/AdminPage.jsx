@@ -17,6 +17,10 @@ const ACTION_LABELS = { new: 'New', update: 'Update', photo: 'Photo', delete: 'R
 
 // Turns one submitted value into readable text.
 function formatValue(value) {
+  // A list of contacts: "Instagram: @yolk, Website: yolk.com"
+  if (Array.isArray(value) && value.some((v) => v && typeof v === 'object')) {
+    return value.map(formatValue).join(', ') || '(none)'
+  }
   if (Array.isArray(value)) return value.join(', ') || '(none)'
   if (value && typeof value === 'object') return `${value.type}: ${value.handle || '(none)'}`
   return value || '(empty)'

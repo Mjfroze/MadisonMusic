@@ -7,25 +7,28 @@
 // ==================================================
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import AddBubble from '../components/AddBubble'
 import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
 import PriceInput from '../components/PriceInput'
 import ContactField from '../components/ContactField'
+import { EMPTY_CONTACT, cleanContacts, contactProblem, contactsOf } from '../utils/contact'
 import { useData } from '../context/DataContext'
 import { useEditableItems } from '../hooks/useEditableItems'
 import { errorMessage, submitRequest } from '../lib/requests'
 import { formatPrice } from '../utils/price'
 import { bandNamesOf, bandsOf } from '../utils/shows'
+import { useGoBack } from '../hooks/useGoBack'
 
 function UpdateInfoPage({ kind }) {
-  const navigate = useNavigate()
+  // After submitting, go back to the screen this form was opened from (see useGoBack.js).
+  const goBack = useGoBack()
   const { label, items, nameOf } = useEditableItems(kind)
   const isShow = kind === 'show'
   const { bands } = useData()
 
   const [form, setForm] = useState({
-    id: '', description: '', price: '', contact: { type: 'Instagram', handle: '' },
+    id: '', description: '', price: '', contacts: [EMPTY_CONTACT],
   })
   // Bands to add to the chosen show, one entry per dropdown ('' = not picked yet).
   const [addedBands, setAddedBands] = useState([])
@@ -40,9 +43,17 @@ function UpdateInfoPage({ kind }) {
   const isAvailable = (id) => !currentBandIds.includes(id) && !addedBands.includes(id)
   const canAddBand = bands.some((b) => isAvailable(b.id))
 
-  // Picking a different show starts the added bands over, since they were chosen for the old one.
+  // Picking a different item starts the added bands over (they were chosen for the old show),
+  // and fills Description and Contacts with what that item has now, so they can be edited.
   const chooseItem = (e) => {
-    setField('id')(e)
+    const item = items.find((x) => x.id === e.target.value)
+    const current = contactsOf(item)
+    setForm((f) => ({
+      ...f,
+      id: e.target.value,
+      description: item?.description ?? '',
+      contacts: current.length ? current : [EMPTY_CONTACT],
+    }))
     setAddedBands([])
   }
   const setAddedAt = (index, id) => setAddedBands((ids) => ids.map((x, i) => (i === index ? id : x)))
@@ -52,7 +63,12 @@ function UpdateInfoPage({ kind }) {
     e.preventDefault()
     // Collect only the fields that were filled in.
     const changes = {}
-    if (form.description.trim()) changes.description = form.description.trim()
+    // Description: send it only if it was changed from the current one (and isn't blank).
+    const currentItem = items.find((x) => x.id === form.id)
+    const newDescription = form.description.trim()
+    if (newDescription && newDescription !== (currentItem?.description ?? '').trim()) {
+      changes.description = newDescription
+    }
     if (isShow && form.price.trim()) changes.price = formatPrice(form.price)
     // New bands: send the show's WHOLE band list (current bands first, then the new ones), so
     // approving the request can copy it straight onto the show.
@@ -63,8 +79,17 @@ function UpdateInfoPage({ kind }) {
       // A show with no band yet (its bands were deleted) gets the first new band as headliner.
       if (selectedShow?.bandId !== allBands[0]) changes.band_id = allBands[0]
     }
-    if (!isShow && form.contact.handle.trim()) {
-      changes.contact = { ...form.contact, handle: form.contact.handle.trim() }
+    if (!isShow && contactProblem(form.contacts)) {
+      alert(contactProblem(form.contacts))
+      return
+    }
+    // Contacts: send the whole new list, but only if it differs from what the item has now.
+    if (!isShow) {
+      const newContacts = cleanContacts(form.contacts)
+      const before = contactsOf(items.find((x) => x.id === form.id))
+      if (JSON.stringify(newContacts) !== JSON.stringify(cleanContacts(before))) {
+        changes.contact = newContacts.length ? newContacts : null
+      }
     }
     if (Object.keys(changes).length === 0) {
       alert('Fill in at least one field to change.')
@@ -74,7 +99,7 @@ function UpdateInfoPage({ kind }) {
     try {
       await submitRequest({ kind, action: 'update', targetId: form.id, data: changes })
       alert('Thanks! Your update was sent to the Madison Music team for review.')
-      navigate(`/${kind}s/${form.id}`)
+      goBack()
     } catch (err) {
       console.error(err)
       alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
@@ -109,14 +134,7 @@ function UpdateInfoPage({ kind }) {
             </div>
           ))}
           {canAddBand && (
-            <button type="button" className="add-bubble"
-              onClick={() => setAddedBands((ids) => [...ids, ''])}>
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="add-bubble__icon">
-                <circle cx="12" cy="12" r="11" fill="currentColor" />
-                <path d="M12 7v10M7 12h10" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-              </svg>
-              Add band
-            </button>
+            <AddBubble onClick={() => setAddedBands((ids) => [...ids, ''])}>Add band</AddBubble>
           )}
         </div>
       )}
@@ -129,8 +147,8 @@ function UpdateInfoPage({ kind }) {
         <PriceInput value={form.price} placeholder="New price… (optional)"
           onChange={(price) => setForm((f) => ({ ...f, price }))} />
       ) : (
-        <ContactField value={form.contact}
-          onChange={(contact) => setForm((f) => ({ ...f, contact }))} />
+        <ContactField value={form.contacts}
+          onChange={(contacts) => setForm((f) => ({ ...f, contacts }))} />
       )}
     </FormShell>
   )

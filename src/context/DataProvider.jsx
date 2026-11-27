@@ -9,14 +9,25 @@
 // favorites come from the `liked` (bands) and `saved` (venues, shows) columns in the
 // database. The lists handed out below always have `liked` / `saved` filled in from the
 // favorites, so the home page, calendar and My Music all follow the hearts.
+//
+// PROFILE: there is no login for regular users yet either, so the profile is kept the same way,
+// in this browser's localStorage. It starts empty; the profile page shows "No username" etc.
 // ==================================================
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DataContext } from './DataContext'
-import { PROFILE } from '../data/placeholderData'
 import { supabase } from '../lib/supabase'
 
 const FAVORITES_KEY = 'madisonmusic-favorites'
+const PROFILE_KEY = 'madisonmusic-profile'
+
+// The profile before anything is filled in.
+//   band / venue      names of a band they're in / a venue they run (links when they match one)
+//   favBand/favVenue  their "Big Two" favorites
+//   photo             their picture (saved as a small data URL), or null for the default icon
+const EMPTY_PROFILE = {
+  username: '', bio: '', photo: null, band: '', venue: '', favBand: '', favVenue: '',
+}
 
 // Fetches all three lists at once. It only RETURNS the data; DataProvider stores it.
 async function fetchAll() {
@@ -55,14 +66,32 @@ function saveFavorites(favorites) {
   }
 }
 
+// Reads the saved profile, filling in any missing fields with blanks.
+function loadProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY)
+    return raw ? { ...EMPTY_PROFILE, ...JSON.parse(raw) } : EMPTY_PROFILE
+  } catch {
+    return EMPTY_PROFILE
+  }
+}
+
+function saveProfile(profile) {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
+  } catch {
+    // Not saved for next time (private mode, or storage full), but it works until the page is closed.
+  }
+}
+
 function DataProvider({ children }) {
   const [rawShows, setShows] = useState([])
   const [rawBands, setBands] = useState([])
   const [rawVenues, setVenues] = useState([])
   const [loading, setLoading] = useState(true)
   const [favorites, setFavorites] = useState(loadFavorites)
-  // There is no login for regular users yet, so the profile is still placeholder data.
-  const [profile, setProfile] = useState(PROFILE)
+  // The profile saved in this browser (empty the first time).
+  const [profile, setProfile] = useState(loadProfile)
 
   // Stores freshly loaded lists.
   const applyData = useCallback((data) => {
@@ -137,7 +166,13 @@ function DataProvider({ children }) {
       toggleFavorite,
       isFavorite: (kind, id) => (favoriteIds[kind] ?? []).includes(id),
       // updateProfile({ bio: 'Hi' }) keeps the old profile but overwrites the fields given.
-      updateProfile: (changes) => setProfile((prev) => ({ ...prev, ...changes })),
+      // It's also saved to localStorage so it's still there after a refresh.
+      updateProfile: (changes) =>
+        setProfile((prev) => {
+          const next = { ...prev, ...changes }
+          saveProfile(next)
+          return next
+        }),
     }),
     [shows, bands, venues, profile, loading, refresh, toggleFavorite, favoriteIds],
   )

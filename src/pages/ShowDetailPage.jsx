@@ -14,7 +14,7 @@ import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
 import { formatLongDate } from '../utils/dates'
 import { photosOf } from '../utils/photos'
-import { NO_BAND, bandNamesOf, bandsOf } from '../utils/shows'
+import { NO_BAND, bandNamesOf, bandsOf, venuePhotoFor } from '../utils/shows'
 
 function ShowDetailPage() {
   const { id } = useParams()
@@ -42,7 +42,9 @@ function ShowDetailPage() {
 
   return (
     <>
-      <Carousel key={show.id} photos={photosOf(show)} alt={title} className="carousel--hero" />
+      {/* A show with no photos shows its venue's cover photo instead, if the venue has one. */}
+      <Carousel key={show.id} photos={photosOf(show)} alt={title} className="carousel--hero"
+        fallbackPhoto={venuePhotoFor(show, venues)} />
 
       <div className="page detail">
         <div className="detail__text">

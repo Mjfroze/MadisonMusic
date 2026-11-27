@@ -12,7 +12,7 @@ import MediaCard from '../components/MediaCard'
 import { useData } from '../context/DataContext'
 import { formatShortDate } from '../utils/dates'
 import { coverOf } from '../utils/photos'
-import { bandNamesOf } from '../utils/shows'
+import { bandNamesOf, venuePhotoFor } from '../utils/shows'
 
 // A small helper component used three times below, so we don't repeat the same markup.
 // It draws a heading, then EITHER an "empty" message OR a grid of cards.
@@ -56,7 +56,7 @@ function MyMusicPage() {
           <MediaCard
             key={s.id}
             to={`/shows/${s.id}`}
-            image={coverOf(s)}
+            image={venuePhotoFor(s, venues) ?? coverOf(s)}
             title={`${bandNamesOf(s, bands)} @ ${s.venue}`}
             subtitle={formatShortDate(s.date)}
             meta={s.price}

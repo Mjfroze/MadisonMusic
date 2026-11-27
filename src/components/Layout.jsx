@@ -10,7 +10,7 @@ const TITLES = [
   ['/bands', 'Bands'],
   ['/venues', 'Venues'],
   ['/my-music', 'My Music'],
-  ['/profile', 'My Profile'],
+  ['/profile', 'Profile'],
   ['/add-music', 'Add Music'],
    ['/admin', 'Admin'],
 ]

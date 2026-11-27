@@ -7,14 +7,16 @@
 // ==================================================
 
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import ItemSelect from '../components/ItemSelect'
 import { useEditableItems } from '../hooks/useEditableItems'
 import { errorMessage, submitRequest } from '../lib/requests'
+import { useGoBack } from '../hooks/useGoBack'
 
 function RemoveRequestPage({ kind }) {
-  const navigate = useNavigate()
+  // After submitting, go back to the screen this form was opened from (see useGoBack.js).
+  const goBack = useGoBack()
   const [searchParams] = useSearchParams()
   const { label, items, nameOf } = useEditableItems(kind)
   const [id, setId] = useState(searchParams.get('id') ?? '')
@@ -27,7 +29,7 @@ function RemoveRequestPage({ kind }) {
     try {
       await submitRequest({ kind, action: 'delete', targetId: id, data: { reason: reason.trim() } })
       alert('Thanks! Your removal request was sent to the Madison Music team for review.')
-      navigate(`/${kind}s`)
+      goBack()
     } catch (err) {
       console.error(err)
       alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)

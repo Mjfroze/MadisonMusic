@@ -9,6 +9,8 @@
 // directly so both kinds of show work.
 // ---------------------------------------------------------------------------
 
+import { photosOf } from './photos'
+
 // Every band id on a show, headliner first, with no repeats. Returns [] for no show.
 export function bandIdsOf(show) {
   if (!show) return []
@@ -40,4 +42,14 @@ export function bandNamesOf(show, bands) {
   if (names.length === 0) return NO_BAND
   if (names.length === 1) return names[0]
   return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`
+}
+
+// The venue's cover photo, for a show with no photos of its own. Shows store the venue's
+// NAME, so the venue is matched by name (ignoring capitals and extra spaces).
+// Returns null when the show has its own photos, or the venue has none / isn't found.
+export function venuePhotoFor(show, venues) {
+  if (!show || photosOf(show).length > 0) return null
+  const name = (show.venue ?? '').trim().toLowerCase()
+  const venue = venues.find((v) => v.name.trim().toLowerCase() === name)
+  return photosOf(venue)[0] ?? null
 }

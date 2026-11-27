@@ -15,12 +15,17 @@ function SpotlightedBands({ bands }) {
         <ul className="panel__list">
           {bands.map((band) => (
             <li key={band.id}>
-              <strong>{band.name}</strong>
-              {' - '}
-              {/* Show the next show's details, or "unannounced" if the band has none. */}
-              {band.nextShow
-                ? `Next: ${formatShortDate(band.nextShow.date)} | ${band.nextShow.venue} | ${band.nextShow.price}`
-                : 'Next: unannounced'}
+              {/* Two separate links: the band name opens the band's page, and the show details
+                  (date through price) open that show's page. "Unannounced" isn't a link. */}
+              <Link to={`/bands/${band.id}`} className="panel__inline-link">
+                <strong>{band.name}</strong>
+              </Link>
+              {' - Next: '}
+              {band.nextShow ? (
+                <Link to={`/shows/${band.nextShow.id}`} className="panel__inline-link">
+                  {`${formatShortDate(band.nextShow.date)} | ${band.nextShow.venue} | ${band.nextShow.price}`}
+                </Link>
+              ) : 'unannounced'}
             </li>
           ))}
         </ul>

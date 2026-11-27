@@ -22,7 +22,7 @@ function UpcomingShows({ shows }) {
             <li key={show.id}>
               {/* The whole line is a link to that show's page (/shows/<id>). */}
               <Link to={`/shows/${show.id}`} className="panel__link">
-                <span className="panel__date">{formatShortDate(show.date)}</span>
+                <strong className="panel__date">{formatShortDate(show.date)}</strong>
                 {' - '}
                 {show.bandName} @ {show.venue}
               </Link>

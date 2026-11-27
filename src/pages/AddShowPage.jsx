@@ -4,16 +4,18 @@
 // ==================================================
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import AddBubble from '../components/AddBubble'
 import FormShell from '../components/FormShell'
 import PhotoManager from '../components/PhotoManager'
 import PriceInput from '../components/PriceInput'
 import { useData } from '../context/DataContext'
 import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
 import { formatPrice } from '../utils/price'
+import { useGoBack } from '../hooks/useGoBack'
 
 function AddShowPage() {
-  const navigate = useNavigate()
+  // After submitting, go back to the screen this form was opened from (see useGoBack.js).
+  const goBack = useGoBack()
   // bands and venues fill the dropdown menus.
   const { bands, venues } = useData()
 
@@ -58,7 +60,7 @@ function AddShowPage() {
         },
       })
       alert('Thanks! Your show was sent to the Madison Music team for review.')
-      navigate('/shows')
+      goBack()
     } catch (err) {
       console.error(err)
       alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
@@ -90,13 +92,7 @@ function AddShowPage() {
           </div>
         ))}
         {canAddBand && (
-          <button type="button" className="add-bubble" onClick={addBand}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="add-bubble__icon">
-              <circle cx="12" cy="12" r="11" fill="currentColor" />
-              <path d="M12 7v10M7 12h10" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-            </svg>
-            Add another band
-          </button>
+          <AddBubble onClick={addBand}>Add another band</AddBubble>
         )}
       </div>
       <label className="field">

@@ -17,6 +17,8 @@
 //   searchOf    - item -> all the text the search box should look through
 //   detailsOf   - item -> a list of extra lines shown under the big name (text or links)
 //   defaultId   - which item to show first when the URL doesn't say (optional; else the first)
+//   fallbackPhotoOf - optional: item -> a photo to use when the item has none (the Shows page
+//                 uses the venue's cover photo), or null
 //   filters     - optional tabs above the list, e.g. Upcoming / Past / All on the Shows page.
 //                 A list of { key, label, apply }, where apply(items) returns the items to show
 //                 (filtered, and in the order to show them). The first one is the default.
@@ -33,6 +35,7 @@ import { coverOf, photosOf } from '../utils/photos'
 
 function MediaBrowser({
   kind, items, loading, titleOf, subtitleOf, searchOf, detailsOf, defaultId, filters,
+  fallbackPhotoOf = () => null,
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState('')
@@ -105,7 +108,7 @@ function MediaBrowser({
                   aria-current={item.id === selected.id ? 'true' : undefined}
                   onClick={() => select(item.id)}
                   // The cover photo fills the whole row (see .browser-row in App.css).
-                  style={{ '--thumb': `url("${coverOf(item)}")` }}
+                  style={{ '--thumb': `url("${fallbackPhotoOf(item) ?? coverOf(item)}")` }}
                 >
                   <span className="browser-row__text">
                     <span className="browser-row__name">{titleOf(item)}</span>
@@ -129,7 +132,8 @@ function MediaBrowser({
       ) : (
       <section className="browser__stage" aria-label={titleOf(selected)}>
         {/* key={selected.id} starts the carousel over at photo 1 when you pick another item. */}
-        <Carousel key={selected.id} photos={photosOf(selected)} alt={titleOf(selected)} className="carousel--stage" />
+        <Carousel key={selected.id} photos={photosOf(selected)} alt={titleOf(selected)} className="carousel--stage"
+          fallbackPhoto={fallbackPhotoOf(selected)} />
 
         <div className="browser__info">
           <div>

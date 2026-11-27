@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// ProfilePage: the My Profile screen. It shows the user's photo, username, bio, the band
+// ProfilePage: the Profile screen. It shows the user's photo, username, bio, the band
 // they're in, the venue they run, and their "Big Two" favorites. The pencil "Edit" button
 // in the top-right opens a popup on top of this page for changing them.
 // ---------------------------------------------------------------------------
@@ -19,8 +19,7 @@ function ProfilePage() {
   // Calling setEditing(true) opens the popup; setEditing(false) closes it.
   const [editing, setEditing] = useState(false)
 
-  // Only show the "Big Two" section if the user filled in at least one favorite.
-  // (`a || b` is truthy if either has text.)
+  // Whether the user filled in at least one "Big Two" favorite. (`a || b` is truthy if either has text.)
   const hasBigTwo = profile.favVenue || profile.favBand
 
   return (
@@ -39,9 +38,9 @@ function ProfilePage() {
         {/* Avatar draws the round photo, or a gray circle with a person icon if photo is null. */}
         <Avatar src={profile.photo} size={150} />
         <div className="profile__text">
-          <p><strong>User:</strong> {profile.username}</p>
-          {/* If the bio is empty, show "No bio yet" instead. */}
-          <p><strong>Bio:</strong> {profile.bio || 'No bio yet'}</p>
+          {/* Empty fields say so instead of showing nothing. */}
+          <p><strong>User:</strong> {profile.username || 'No username'}</p>
+          <p><strong>Bio:</strong> {profile.bio || 'No bio'}</p>
         </div>
       </div>
 
@@ -58,10 +57,14 @@ function ProfilePage() {
         </div>
       )}
 
-      {/* "Big Two": the user's favorite local band and venue. */}
-      {hasBigTwo && (
+      {/* "Big Two": the user's favorite local band and venue, or a note that there are none. */}
+      {!hasBigTwo ? (
         <div className="profile__block">
-          <p><strong>{profile.username}’s Big Two:</strong></p>
+          <p><strong>User has no Big Two</strong></p>
+        </div>
+      ) : (
+        <div className="profile__block">
+          <p><strong>{profile.username ? `${profile.username}’s Big Two:` : 'Big Two:'}</strong></p>
           {profile.favBand && (
             <p>Favorite local band – <em><EntityLink name={profile.favBand} items={bands} basePath="/bands" /></em></p>
           )}

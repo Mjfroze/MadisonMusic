@@ -174,8 +174,8 @@
   padding: 18px clamp(16px, 3vw, 36px) 22px;
   border-radius: 10px;
 }
-.panel--shows { background: var(--pink); }
-.panel--bands { background: var(--peach); }
+.panel--shows { background: var(--pink); border: 3px solid var(--red-dark); }
+.panel--bands { background: var(--peach); border: 3px solid #c46a00; } /* dark orange */
 
 .panel__title {
   margin: 0 0 12px;
@@ -185,9 +185,9 @@
   text-decoration: underline;
 }
 .panel__list {
-  list-style: none;
+  list-style: disc; /* bulleted */
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 1.3em; /* room for the bullets */
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -656,7 +656,56 @@ a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4
 .field textarea:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 
 /* Contact type dropdown and handle box sit side by side. */
-.contact-field { display: grid; grid-template-columns: minmax(110px, 150px) 1fr; gap: 8px; }
+.contact-field { display: grid; grid-template-columns: minmax(150px, 210px) 1fr auto; gap: 8px; align-items: center; }
+.contact-field + .contact-field { margin-top: 6px; }
+
+/* The contact-type dropdown with logos (SocialSelect in ContactField.jsx). It's built to look
+   like the other dropdowns: the button is the closed box, the list opens below it. */
+.social-select { position: relative; }
+.social-select__button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.social-select__button:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+.social-select__placeholder { color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.social-select__arrow { width: 12px; height: 12px; margin-left: auto; flex: none; color: #555; }
+.social-logo { flex: none; display: block; }
+.social-select__list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  min-width: 100%;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.social-select__list:focus { outline: none; }
+.social-select__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.social-select__option--active { background: #f0f0f0; }
+.social-select__option[aria-selected='true'] { font-weight: 700; }
 
 .image-upload {
   display: flex;
@@ -769,6 +818,14 @@ a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4
 .panel__link:hover,
 .panel__link:focus-visible {
   text-decoration: underline;
+}
+/* Links inside a line of text (Spotlighted Bands): look like the text, underline on hover. */
+.panel__inline-link { color: inherit; text-decoration: none; }
+.panel__inline-link:hover { text-decoration: underline; }
+.panel__inline-link:focus-visible {
+  outline: 2px solid var(--red-dark);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .panel__link:focus-visible {
   outline: 2px solid var(--orange);
@@ -1424,10 +1481,133 @@ button.back-link {
   font-weight: 700;
   text-align: center;
   text-decoration: none;
-  color: #fff;
+  background: transparent;
   cursor: pointer;
-  transition: filter 0.12s;
+  transition: background-color 0.12s, color 0.12s;
 }
-.add-prompt__choice:hover { filter: brightness(0.88); }
-.add-prompt__choice--yes { background: #2a8a38; border-color: #1d6327; }
-.add-prompt__choice--no { background: var(--red); border-color: var(--red-dark); }
+/* Outlined in dark green / dark red; hovering fills them in with that dark color. */
+.add-prompt__choice--yes { border-color: #1d6327; color: #1d6327; }
+.add-prompt__choice--no { border-color: var(--red-dark); color: var(--red-dark); }
+.add-prompt__choice--yes:hover { background: #1d6327; color: #fff; }
+.add-prompt__choice--no:hover { background: var(--red-dark); color: #fff; }
+
+/* =====================================================
+   Footer "Contact" button and the Contact popup (ContactModal.jsx)
+   ===================================================== */
+.footer__contact {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.footer__contact:hover { color: var(--red); text-decoration: underline; }
+.footer__contact:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+
+/* Centers the popup on the screen (the shared backdrop otherwise lines popups up at the top). */
+.modal-backdrop--center { align-items: center; }
+
+.contact-modal {
+  position: relative;
+  width: min(460px, 100%);
+  margin: auto;
+  padding: 26px 26px 20px;
+  border: 2px solid #555;
+  border-radius: 14px;
+  background: #e6e6e6;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.contact-modal__intro { margin: 0 32px 12px 0; } /* right margin keeps text clear of the X */
+.contact-modal__list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 6px; }
+.contact-modal__email-wrap { position: relative; display: inline-block; }
+/* The email looks like a link but is a button, since it opens the "Email …?" bubble. */
+.contact-modal__email {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--red);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.contact-modal__email:hover { color: var(--red-dark); }
+.contact-modal__email:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 3px; }
+.contact-modal__note { margin: 0; font-size: 0.85rem; font-style: italic; color: #444; }
+
+/* The red X in the top-right corner. Hovering shows a red ring around its circle. */
+.contact-modal__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--red);
+  cursor: pointer;
+  transition: border-color 0.12s;
+}
+.contact-modal__close svg { width: 16px; height: 16px; display: block; }
+.contact-modal__close:hover { border-color: var(--red); }
+.contact-modal__close:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* The "Email …?" bubble under a clicked email. ::before is its point, aiming up at the email. */
+.email-prompt {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 1;
+  width: max-content;
+  padding: 12px 14px;
+  border: 2px solid #555;
+  border-radius: 12px;
+  background: #f4f4f4;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  animation: day-popup-in 0.16s ease-out;
+}
+.email-prompt::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 24px;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid #555;
+  border-left: 2px solid #555;
+  background: #f4f4f4;
+  transform: rotate(45deg);
+}
+.email-prompt__text { position: relative; margin: 0 0 10px; font-weight: 700; color: #222; }
+
+/* The Help popup (HelpModal.jsx) uses the Contact popup's box and red X. */
+.help-modal__title { margin: 0 32px 10px 0; font-size: 1.2rem; }
+.help-modal__page { margin: 0 0 12px; }
+.help-modal__nav { margin: 0; font-size: 0.9rem; color: #333; }
+.footer__help { cursor: pointer; }
+.footer__help:hover { border-color: var(--red); color: var(--red); }
+
+/* A band's / venue's clickable contact (ContactLink.jsx): logo, "Instagram:", then the handle. */
+.contact-link { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.contact-link__wrap { position: relative; display: inline-block; }
+.contact-link__handle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--red);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.contact-link__handle:hover { color: var(--red-dark); }
+.contact-link__handle:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 3px; }
+/* The question bubble reuses the Contact popup's "Email …?" bubble; these make its parts stack. */
+.contact-link .email-prompt__text { display: block; }
+.contact-link .add-prompt__choices { display: flex; }

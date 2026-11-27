@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import ImageUpload from './ImageUpload'
 import { useOverlay } from '../hooks/useOverlay'
+import { smallPhotoDataUrl } from '../utils/photos'
 
 // The "Edit Profile" popup that appears on top of the profile page.
 // It edits a DRAFT copy of the profile, so nothing changes until the user presses Save.
@@ -21,9 +22,22 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
   // Example: onChange={setField('bio')} updates only draft.bio.
   const setField = (field) => (e) => setDraft((d) => ({ ...d, [field]: e.target.value }))
 
+  // A new photo: show it right away, then swap in the small saved-as-text copy once it's ready.
+  // Removing the photo (file is null) just clears it.
+  const choosePhoto = async (previewUrl, file) => {
+    setDraft((d) => ({ ...d, photo: previewUrl }))
+    if (!file) return
+    const saved = await smallPhotoDataUrl(file)
+    setDraft((d) => (d.photo === previewUrl ? { ...d, photo: saved ?? previewUrl } : d))
+  }
+
   const handleSubmit = (e) => {
     e.preventDefault() // stop the browser from reloading the page
-    onSave({ ...draft, username: draft.username.trim() }) // save (with extra spaces removed from the username)
+    // Save, with extra spaces removed (so a field of only spaces counts as empty).
+    const trimmed = Object.fromEntries(
+      Object.entries(draft).map(([k, v]) => [k, typeof v === 'string' && k !== 'photo' ? v.trim() : v]),
+    )
+    onSave(trimmed)
     onClose()
   }
 
@@ -37,11 +51,12 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
           <button type="button" className="close-x" onClick={onClose} aria-label="Close without saving">×</button>
         </div>
 
-        <ImageUpload label="Profile picture" variant="avatar" value={draft.photo} onChange={(photo) => setDraft((d) => ({ ...d, photo }))} />
+        {/* The picked photo is shrunk and saved as text so it survives a refresh (see smallPhotoDataUrl). */}
+        <ImageUpload label="Profile picture" variant="avatar" value={draft.photo} onChange={choosePhoto} />
 
         <label className="field">
           <span className="field__label">Username</span>
-          <input value={draft.username} onChange={setField('username')} required />
+          <input value={draft.username} onChange={setField('username')} placeholder="Your username" />
         </label>
         <label className="field">
           <span className="field__label">Bio</span>

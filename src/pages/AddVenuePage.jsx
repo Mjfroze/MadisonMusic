@@ -2,17 +2,19 @@
 // Tags are typed as one piece of text ("Cozy, Drinks") and turned into a list on submit.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import PhotoManager from '../components/PhotoManager'
 import ContactField from '../components/ContactField'
+import { EMPTY_CONTACT, cleanContacts, contactProblem } from '../utils/contact'
 import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
+import { useGoBack } from '../hooks/useGoBack'
 
 function AddVenuePage() {
-  const navigate = useNavigate()
+  // After submitting, go back to the screen this form was opened from (see useGoBack.js).
+  const goBack = useGoBack()
   const [form, setForm] = useState({
     name: '', tags: '', description: '',
-    contact: { type: 'Instagram', handle: '' },
+    contacts: [EMPTY_CONTACT], // one blank row, on "Select social media"
   })
   // The photos picked so far: { url (preview), file } for each. The first one is the cover.
   const [photos, setPhotos] = useState([])
@@ -21,6 +23,12 @@ function AddVenuePage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    // Each contact handle needs its contact type picked too.
+    const problem = contactProblem(form.contacts)
+    if (problem) {
+      alert(problem)
+      return
+    }
     setSubmitting(true)
     try {
       const images = await uploadPhotos(photos)
@@ -35,11 +43,12 @@ function AddVenuePage() {
           description: form.description.trim(),
           images,
           image: images[0] ?? null, // the cover, for anything that still reads `image`
-          contact: form.contact,
+          // Every filled-in contact, as a list (null when there are none).
+          contact: cleanContacts(form.contacts).length ? cleanContacts(form.contacts) : null,
         },
       })
       alert('Thanks! Your venue was sent to the Madison Music team for review.')
-      navigate('/venues')
+      goBack()
     } catch (err) {
       console.error(err)
       alert(`Sorry, that didn’t go through. ${errorMessage(err)}`)
@@ -66,8 +75,8 @@ function AddVenuePage() {
           placeholder="Add description…" />
       </label>
       <PhotoManager label="Venue photos (optional)" photos={photos} onChange={setPhotos} />
-      <ContactField value={form.contact}
-        onChange={(contact) => setForm((f) => ({ ...f, contact }))} />
+      <ContactField value={form.contacts}
+        onChange={(contacts) => setForm((f) => ({ ...f, contacts }))} />
     </FormShell>
   )
 }
