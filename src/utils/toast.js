@@ -2,7 +2,7 @@
 // "♥ Saved to My Music". The one <ToastHost /> (in Layout.jsx) draws it. Keeping the message
 // there, not in whatever asked for it, means it stays visible even if that part of the page
 // disappears (e.g. un-saving a card on My Music removes the card).
-// `tone` 'saved' makes it red with a heart; anything else is dark gray.
+// `tone`: 'saved' adds a red heart, 'success' is green, 'error' is red; otherwise dark gray.
 
 let listener = null
 

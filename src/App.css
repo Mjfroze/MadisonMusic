@@ -1361,9 +1361,189 @@ button.back-link {
   margin-bottom: 16px;
 }
 .admin__top .section-title { margin: 0; }
-.admin__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+/* Requests as a grid of cards: 2-3 across on a laptop, 1 on a phone. */
+.admin__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+/* A card that was just approved/denied fades and shrinks away. */
+.admin__card { transition: opacity 0.25s, transform 0.25s; }
+.admin__card--leaving { opacity: 0; transform: scale(0.96); }
+
+/* Pending / History tabs. */
+.admin__tabs { display: flex; gap: 6px; }
+.admin__tab {
+  padding: 8px 18px;
+  border: 2px solid var(--red-dark);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--red-dark);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin__tab[aria-pressed='true'] { background: var(--red-dark); color: #fff; }
+.admin__tab:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* The summary bar: "4 pending · 2 shows · 1 band · 1 venue · Oldest: 3 days ago". */
+.admin__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #f4f4f4;
+  font-size: 0.95rem;
+}
+.admin__dot { display: inline-flex; align-items: center; gap: 6px; }
+.admin__dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.admin__dot--show { color: var(--red-dark); }
+.admin__dot--band { color: #9a5200; }
+.admin__dot--venue { color: #1e3a8a; }
+.admin__oldest { margin-left: auto; color: #555; }
+
+/* The Filter button, the "Showing: …" line next to it, and the filter popup under it. */
+.admin-filter { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 18px; }
+.admin-filter__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 2px solid #333;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-filter__button:hover,
+.admin-filter__button[aria-expanded='true'] { background: #f2f2f2; }
+.admin-filter__button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.admin-filter__button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.admin-filter__badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.75rem;
+}
+.admin-filter__showing { display: flex; align-items: center; gap: 10px; margin: 0; color: #555; }
+.admin-filter__popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  width: min(500px, 92vw);
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.admin-filter__section { margin: 0 0 14px; padding: 0; border: none; }
+.admin-filter__section legend { margin-bottom: 8px; padding: 0; font-weight: 800; }
+.admin-filter__options { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-filter__options .admin-filter__option { flex: none; padding: 6px 14px; }  /* natural width */
+.admin-filter__footer { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid #e4e4e4; }
+
+/* Updates: "Now" next to "Requested", with changed values highlighted. */
+.admin__compare { width: 100%; margin: 0 0 14px; border-collapse: collapse; font-size: 0.95rem; }
+.admin__compare th,
+.admin__compare td { padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.admin__compare thead th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #555; }
+.admin__compare tbody th { width: 1%; white-space: nowrap; overflow-wrap: normal; font-weight: 700; }  /* as wide as its label, never split mid-word */
+.admin__compare tbody tr + tr { border-top: 1px solid rgba(0, 0, 0, 0.1); }
+.admin__changed { background: #fff6bf; border-radius: 6px; font-weight: 600; }
+
+/* Contacts with their logos. */
+.admin__contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.admin__contacts li { display: flex; align-items: center; gap: 6px; }
+
+/* "Deny this request?" inside the card. */
+.admin__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.admin__confirm p { flex-basis: 100%; margin: 0; font-weight: 700; }
+
+/* History: one compact row per handled request. */
+.admin__history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.admin__history-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-left: 5px solid var(--admin-accent);
+  border-radius: 8px;
+}
+.admin__history-name { font-weight: 600; overflow-wrap: anywhere; }
+.admin__history-date { color: #555; font-size: 0.85rem; }
+.admin__history-by { color: #444; font-size: 0.9rem; white-space: nowrap; }
+.admin__status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.admin__status--approved { background: #d6efda; color: #1f6b2b; }
+.admin__status--denied { background: #e8e8e8; color: #555; }
+@media (max-width: 640px) {
+  .admin__history-row { grid-template-columns: 1fr auto; }
+  .admin__history-name { grid-column: 1 / -1; }
+}
+
+/* The login: the MM logo above a red-strip box. */
+.admin-login { display: flex; flex-direction: column; align-items: center; }
+.admin-login__logo {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 20px;
+  padding: 26px 12px;
+  border-width: 4px;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+.admin-login__box { width: min(100%, 440px); }
+.admin-login__box .field { margin-top: 4px; }
 .admin__card { padding: 16px 20px; background: var(--gray); border-radius: 8px; }
-.admin__meta { margin: 0 0 4px; font-size: 0.85rem; color: #555; text-transform: capitalize; }
+/* Color-coded by kind, matching the rest of the site: show red, band orange, venue blue.
+   A border in the full color, a light fill, and a colored "Show · New" pill. */
+.admin__card--show { --admin-accent: var(--red-dark); background: #fbe4e4; }
+.admin__card--band { --admin-accent: #c46a00; background: #fdebd5; }
+.admin__card--venue { --admin-accent: #1e3a8a; background: #e1e8f7; }
+.admin__card.admin__card--show,
+.admin__card.admin__card--band,
+.admin__card.admin__card--venue {
+  border: 3px solid var(--admin-accent);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+}
+.admin__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: #555;
+}
+.admin__kind {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--admin-accent, #555);
+  color: #fff;
+  font-weight: 700;
+  text-transform: capitalize;
+}
 .admin__title { margin: 0 0 10px; font-size: 1.15rem; }
 .admin__data { margin: 0 0 14px; display: grid; gap: 6px; }
 .admin__data div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; }
@@ -1690,7 +1870,9 @@ button.back-link {
   animation: toast-in 0.2s ease-out;
   pointer-events: none;
 }
-.toast span { margin-right: 6px; color: #ff6b6b; }  /* the red heart in "♥ Saved to My Music" */
+.toast span { margin-right: 6px; color: #ff6b6b; }
+.toast--success { background: #2a8a38; }
+.toast--error { background: var(--red-dark); }  /* the red heart in "♥ Saved to My Music" */
 @keyframes toast-in {
   from { opacity: 0; transform: translate(-50%, 10px); }
   to { opacity: 1; transform: translate(-50%, 0); }

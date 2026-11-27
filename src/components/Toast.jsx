@@ -28,7 +28,7 @@ function ToastHost() {
   return (
     <div role="status" aria-live="polite" className="toast-host">
       {toast && (
-        <div key={toast.id} className={`toast ${toast.tone === 'saved' ? 'toast--saved' : ''}`}>
+        <div key={toast.id} className={`toast ${toast.tone ? `toast--${toast.tone}` : ''}`}>
           {toast.tone === 'saved' && <span aria-hidden="true">♥</span>}
           {toast.text}
         </div>

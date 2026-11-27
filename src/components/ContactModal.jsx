@@ -1,11 +1,9 @@
 import { useId, useRef, useState } from 'react'
 import { useOverlay } from '../hooks/useOverlay'
+import { TEAM } from '../utils/team'
 
-// The people listed in the Contact popup.
-const CONTACTS = [
-  { name: 'Mitchell Froze', email: 'mjfroze@wisc.edu' },
-  { name: 'Oscar Cheng', email: 'ohcheng@wisc.edu' },
-]
+// The people listed in the Contact popup (the team list lives in utils/team.js).
+const CONTACTS = TEAM
 
 // The Contact popup, opened from the footer. It sits in the middle of the screen.
 // Clicking an email opens a small "Email …?" bubble with Yes (opens a new email in the
