@@ -48,6 +48,13 @@ export function formatShortDate(key) {
   return `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(2)}`
 }
 
+// formatFullDate: "2026-09-26" -> "09/26/2026" (two-digit month and day, four-digit year).
+// The key is already year-month-day, so this just reorders its pieces.
+export function formatFullDate(key) {
+  const [y, m, d] = key.split('-')
+  return `${m}/${d}/${y}`
+}
+
 // formatLongDate: "2026-11-05" -> "Thursday, November 5, 2026" for page headings.
 // toLocaleDateString builds the text for us; the options say which parts to include.
 export function formatLongDate(key) {

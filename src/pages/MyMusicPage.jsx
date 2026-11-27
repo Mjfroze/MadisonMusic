@@ -10,28 +10,40 @@
 import { Link } from 'react-router-dom'
 import MediaCard from '../components/MediaCard'
 import { useData } from '../context/DataContext'
-import { formatShortDate } from '../utils/dates'
+import { formatFullDate } from '../utils/dates'
 import { coverOf } from '../utils/photos'
 import { bandNamesOf, venuePhotoFor } from '../utils/shows'
 
 // A small helper component used three times below, so we don't repeat the same markup.
-// It draws a heading, then EITHER an "empty" message OR a grid of cards.
+// It draws a box (like the home page's boxes) with a colored heading strip, then EITHER an
+// "empty" message OR a grid of cards.
 //   title     - the heading text
+//   tone      - the box color: 'red' (shows), 'orange' (bands) or 'blue' (venues)
 //   emptyText - what to say when there's nothing in this section
-//   browseTo  - the page to find more (linked from the empty message)
+//   browseTo  - the page to find more (the "Browse for more" card at the end links to it)
 //   count     - how many items there are
 //   children  - the cards to place inside the grid
-function Section({ title, emptyText, browseTo, children, count }) {
+function Section({ title, tone, emptyText, browseTo, children, count }) {
   return (
-    <section className="music-section">
-      <h2 className="section-title">{title} {count > 0 && <span className="section-count">({count})</span>}</h2>
-      {count === 0 ? (
-        <p className="empty-note">
-          {emptyText} Tap the ♡ on any one to save it here. <Link to={browseTo}>Browse →</Link>
-        </p>
-      ) : (
-        <ul className="card-grid">{children}</ul>
+    <section className={`panel panel--outline panel--${tone} music-section`}>
+      <h2 className="panel__title">{title} {count > 0 && <span className="section-count">({count})</span>}</h2>
+      {count === 0 && (
+        <p className="empty-note">{emptyText} Tap the ♡ on any one to save it here.</p>
       )}
+      <ul className="card-grid">
+        {children}
+        {/* The last "card": a big + circle (the size of a card's picture) with
+            "Browse for more" under it, linking to the Shows / Bands / Venues page. */}
+        <li className="media-card-wrap">
+          <Link to={browseTo} className="media-card browse-card">
+            {/* A drawn plus (not the "+" character) so it sits exactly in the middle of the circle. */}
+            <span className="browse-card__circle" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg>
+            </span>
+            <span className="media-card__title">Browse for more</span>
+          </Link>
+        </li>
+      </ul>
     </section>
   )
 }
@@ -51,28 +63,28 @@ function MyMusicPage() {
   return (
     <div className="page">
       {/* Same order as the sidebar: Shows, Bands, Venues. */}
-      <Section title="Saved Shows" emptyText="No saved shows yet." browseTo="/shows" count={savedShows.length}>
+      <Section title="Saved Shows" tone="red" emptyText="No saved shows yet." browseTo="/shows" count={savedShows.length}>
         {savedShows.map((s) => (
           <MediaCard
             key={s.id}
             to={`/shows/${s.id}`}
             image={venuePhotoFor(s, venues) ?? coverOf(s)}
             title={`${bandNamesOf(s, bands)} @ ${s.venue}`}
-            subtitle={formatShortDate(s.date)}
-            meta={s.price}
+            // Date and price share one line ("09/26/2026 | $5") so every card is the same height.
+            subtitle={s.price ? `${formatFullDate(s.date)} | ${s.price}` : formatFullDate(s.date)}
             favorite={{ kind: 'show', id: s.id }}
           />
         ))}
       </Section>
 
-      <Section title="Saved Bands" emptyText="No saved bands yet." browseTo="/bands" count={savedBands.length}>
+      <Section title="Saved Bands" tone="orange" emptyText="No saved bands yet." browseTo="/bands" count={savedBands.length}>
         {savedBands.map((b) => (
           <MediaCard key={b.id} to={`/bands/${b.id}`} image={coverOf(b)} title={b.name}
             subtitle={b.genre} favorite={{ kind: 'band', id: b.id }} />
         ))}
       </Section>
 
-      <Section title="Saved Venues" emptyText="No saved venues yet." browseTo="/venues" count={savedVenues.length}>
+      <Section title="Saved Venues" tone="blue" emptyText="No saved venues yet." browseTo="/venues" count={savedVenues.length}>
         {savedVenues.map((v) => (
           <MediaCard key={v.id} to={`/venues/${v.id}`} image={coverOf(v)} title={v.name}
             subtitle={(v.tags ?? []).join(', ')} favorite={{ kind: 'venue', id: v.id }} />
