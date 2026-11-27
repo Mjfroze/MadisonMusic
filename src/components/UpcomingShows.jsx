@@ -12,7 +12,8 @@ import { formatShortDate } from '../utils/dates'
 function UpcomingShows({ shows }) {
   return (
     <section className="panel panel--shows" aria-labelledby="upcoming-heading">
-      <h2 id="upcoming-heading" className="panel__title">Upcoming Shows</h2>
+      {/* The title is a link to the Shows page. */}
+      <h2 id="upcoming-heading" className="panel__title"><Link to="/shows">Upcoming Shows</Link></h2>
       {/* If there are no shows, show a message. Otherwise show a list. */}
       {shows.length === 0 ? (
         <p className="panel__empty">No upcoming shows</p>

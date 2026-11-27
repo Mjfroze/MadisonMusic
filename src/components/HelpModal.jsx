@@ -30,7 +30,7 @@ function HelpModal({ onClose, onContact }) {
         <h2 id={titleId} className="help-modal__title">Help</h2>
         <p className="help-modal__page">{describePage(pathname, searchParams, data)}</p>
         <p className="help-modal__nav">
-          {!isHome && 'To go back to the home page, click the W logo in the top right corner. '}
+          {!isHome && 'To go back to the home page, click the MM logo in the top right corner. '}
           To see other pages, use the three lines in the top left corner to open the sidebar.
           If you have any questions or complaints, please use the{' '}
           <button type="button" className="contact-modal__email" onClick={onContact}>Contact</button>

@@ -25,7 +25,7 @@ function ProfilePage() {
   return (
     <div className="page profile">
       {/* The Edit button: a pencil icon (an SVG drawing) with the word "Edit" under it.
-          The CSS places it under the W logo in the top-right corner. Clicking it opens the popup. */}
+          The CSS places it under the MM logo in the top-right corner. Clicking it opens the popup. */}
       <button type="button" className="edit-button" onClick={() => setEditing(true)}>
         <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true">
           <path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25Zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z" />

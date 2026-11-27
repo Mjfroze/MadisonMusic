@@ -115,7 +115,10 @@ function Calendar({ showsByDate }) {
   return (
     <section className="calendar" aria-label="Show calendar">
       <div className="calendar__nav">
-        <button type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">‹</button>
+        <button type="button" onClick={() => changeMonth(-1)} aria-label="Previous month">
+          {/* A drawn chevron (instead of the ‹ character) so it sits exactly in the middle of the circle. */}
+          <svg className="calendar__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5 L8 12 L15 19" /></svg>
+        </button>
         <div className="calendar__jump">
           {/* The heading is read out by screen readers when the month changes (aria-live);
               sighted users see the dropdowns instead. */}
@@ -141,7 +144,9 @@ function Calendar({ showsByDate }) {
             </button>
           )}
         </div>
-        <button type="button" onClick={() => changeMonth(1)} aria-label="Next month">›</button>
+        <button type="button" onClick={() => changeMonth(1)} aria-label="Next month">
+          <svg className="calendar__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5 L16 12 L9 19" /></svg>
+        </button>
       </div>
 
       <div className="calendar__grid" role="grid" ref={gridRef}>

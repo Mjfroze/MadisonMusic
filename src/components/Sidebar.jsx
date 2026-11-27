@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom'
 import { useOverlay } from '../hooks/useOverlay'
 import { useAdmin } from '../hooks/useAdmin'
+import MMLogo from './MMLogo'
 
 // The links shown in the menu: `label` is the text, `to` is the page it goes to.
 // TO ADD A MENU ITEM: add a line here.
 const NAV_ITEMS = [
-  { label: 'Home', to: '/' }, // the same page the "W" logo in the header goes to
+  { label: 'Home', to: '/' }, // the same page the "MM" logo in the header goes to
   { label: 'Shows', to: '/shows' },
   { label: 'Bands', to: '/bands' },
   { label: 'Venues', to: '/venues' },
@@ -54,8 +55,8 @@ function Sidebar({ open, onClose }) {
             </li>
           ))}
         </ul>
-        {/* Placeholder for the mascot image. */}
-        <div className="sidebar__mascot" aria-hidden="true">W</div>
+        {/* The placeholder "MM" logo in a big circle (same colors as the one in the header). */}
+        <div className="mm-logo sidebar__logo" aria-hidden="true"><MMLogo /></div>
       </nav>
     </>
   )
