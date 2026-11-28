@@ -1,0 +1,130 @@
+import { useId } from 'react'
+import { matchPath, useLocation, useSearchParams } from 'react-router-dom'
+import { useData } from '../context/DataContext'
+import { useOverlay } from '../hooks/useOverlay'
+import { bandNamesOf } from '../utils/shows'
+
+// The Help popup, opened from the "?" button in the footer. It explains the page that's open
+// right now (worked out from the URL), then how to get around the site. It looks and closes
+// like the Contact popup: the red X, a click outside, or Escape.
+// Props: `onClose` closes it; `onContact` swaps it for the Contact popup.
+function HelpModal({ onClose, onContact }) {
+  const titleId = useId()
+  useOverlay(true, onClose)
+  const { pathname } = useLocation()
+  const [searchParams] = useSearchParams()
+  const data = useData()
+  const isHome = pathname === '/'
+
+  return (
+    <div className="modal-backdrop modal-backdrop--center"
+      onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="contact-modal help-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <button type="button" className="contact-modal__close" aria-label="Close" onClick={onClose}>
+          {/* Drawn (not the "×" character) so it sits exactly in the middle of its circle. */}
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+        </button>
+
+        <h2 id={titleId} className="help-modal__title">Help</h2>
+        <p className="help-modal__page">{describePage(pathname, searchParams, data)}</p>
+        <p className="help-modal__nav">
+          {!isHome && 'To go back to the home page, click the MM logo in the top right corner. '}
+          To see other pages, use the three lines in the top left corner to open the sidebar.
+          If you have any questions or complaints, please use the{' '}
+          <button type="button" className="contact-modal__email" onClick={onContact}>Contact</button>
+          {' '}button at the bottom of the page.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+// The paragraph about the current page. `data` is everything from useData().
+function describePage(pathname, searchParams, { shows, bands, venues }) {
+  const showTitle = (show) => `${bandNamesOf(show, bands)} @ ${show.venue}`
+  // matchPath('/bands/:id', '/bands/b2') gives { params: { id: 'b2' } }, or null if it doesn't fit.
+  const idFrom = (pattern) => matchPath(pattern, pathname)?.params.id
+  // On the Shows / Bands / Venues screens the picked item is in the URL as ?id=...
+  const picked = (list, nameOf) => {
+    const item = list.find((x) => x.id === searchParams.get('id'))
+    return item ? ` Right now you're looking at ${nameOf(item)}.` : ''
+  }
+
+  // ----- One show, band or venue -----
+  const showId = idFrom('/shows/:id')
+  if (showId) {
+    const show = shows.find((s) => s.id === showId)
+    if (!show) return 'This page is for a show that couldn’t be found. It may have been removed.'
+    return `This is a page showing the details of ${showTitle(show)}: its date, price, bands and `
+      + 'venue. Tap the heart to save it to My Music, click a band or the venue to see their '
+      + 'pages, or use the links to add photos or request its removal.'
+  }
+  const bandId = idFrom('/bands/:id')
+  if (bandId) {
+    const band = bands.find((b) => b.id === bandId)
+    if (!band) return 'This page is for a band that couldn’t be found. It may have been removed.'
+    return `This is a page showing ${band.name}’s details: their photos, genre and `
+      + 'description. Tap the heart to save them to My Music and spotlight them on the home page.'
+  }
+  const venueId = idFrom('/venues/:id')
+  if (venueId) {
+    const venue = venues.find((v) => v.id === venueId)
+    if (!venue) return 'This page is for a venue that couldn’t be found. It may have been removed.'
+    return `This is a page showing ${venue.name}’s details: its photos, tags and `
+      + 'description. Tap the heart to save it to My Music.'
+  }
+
+  // ----- The Add Music forms -----
+  const form = matchPath('/add-music/:kind/:action?', pathname)?.params
+  if (form && ['show', 'band', 'venue'].includes(form.kind)) {
+    const { kind, action } = form
+    const end = ' When you submit it, the request goes to the Madison Music team, and the change '
+      + 'appears on the site once they approve it.'
+    if (action === 'update') return `This is the form for requesting changes to a ${kind}’s info. Pick the ${kind}, fill in only what should change.${end}`
+    if (action === 'photos') return `This is the form for adding or changing a ${kind}’s photos. Pick the ${kind}, then add, replace, remove or reorder its photos (the first one is the cover).${end}`
+    if (action === 'remove') return `This is the form for asking the team to remove a ${kind} from the site. Pick the ${kind} and say why.${end}`
+    if (!action) return `This is the form for adding a new ${kind} to Madison Music. Fill in the details and add photos if you have them.${end}`
+  }
+
+  // ----- Everything else -----
+  switch (pathname) {
+    case '/':
+      return 'This is the Madison Music home page. Today shows what’s on today, Upcoming Shows '
+        + 'lists the next shows around town, and Spotlighted Bands lists bands you’ve saved with '
+        + 'their next show. Tap the ♡ on any card to save it to My Music. On the calendar, red '
+        + 'days have shows and orange days have a show you’ve saved (or one by a saved band or at '
+        + 'a saved venue); the number shows how many. Click a highlighted day to see its shows.'
+    case '/shows':
+      return 'This page lists every show. Use the Upcoming, Past and All tabs to switch lists, the '
+        + 'search box to find a show, and the + button to add a new one. Pick a show on the left '
+        + `to see its photos and details on the right.${picked(shows, showTitle)}`
+    case '/bands':
+      return 'This page lists every band. Use the search box to find a band and the + button to add '
+        + 'a new one. Pick a band on the left to see its photos, genre and next show on the right.'
+        + picked(bands, (b) => b.name)
+    case '/venues':
+      return 'This page lists every venue. Use the search box to find a venue and the + button to '
+        + 'add a new one. Pick a venue on the left to see its photos and next show on the right.'
+        + picked(venues, (v) => v.name)
+    case '/my-music':
+      return 'This is My Music: every show, band and venue you’ve saved by tapping its heart. '
+        + 'Your saves are kept in this browser.'
+    case '/profile':
+      return 'This is your profile: your photo, username, bio, the band you’re in, the venue you '
+        + 'run, and your Big Two favorites. Click Edit in the top right corner to change them. '
+        + 'Your profile is kept in this browser.'
+    case '/add-music':
+      return 'This is Add Music, where you can help keep Madison Music up to date. Open Show, Band '
+        + 'or Venue to request something new, update info, add photos, or ask for a removal. The '
+        + 'team reviews every request before it appears on the site.'
+    case '/admin':
+      return 'This is the Admin page for the Madison Music team. Team members log in here to '
+        + 'approve or deny the requests people send from Add Music.'
+    default:
+      return 'This page doesn’t exist. The link may be mistyped or out of date.'
+  }
+}
+
+export default HelpModal

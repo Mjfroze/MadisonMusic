@@ -1,17 +1,37 @@
-import { Link } from 'react-router-dom'
+import { useId } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useOverlay } from '../hooks/useOverlay'
 
-// The gray form card used by the three "Add" pages: a title, a red X that goes back
-// to Add Music, the form fields (`children`), and a green submit button.
-// Props: `title`, `onSubmit` (function run when the form is submitted), `submitLabel` (button text).
-function FormShell({ title, onSubmit, submitLabel, submitDisabled = false, children }) {
+// The form popup used by every Add Music form (add, update info, photos, removal): a title,
+// a red X, the form fields (`children`), and a green submit button. It opens on top of the
+// page it was opened from (or the Add Music page); clicking the X, clicking outside the form,
+// or pressing Escape closes it and returns to that page.
+// Its background is a light shade of its section's color: shows red, bands orange, venues blue.
+// Props: `kind` ('show' | 'band' | 'venue'), `title`, `onSubmit` (function run when the form
+//        is submitted), `submitLabel` (button text), `submitDisabled` (true greys the button
+//        out, e.g. until the required fields are filled in), `error` (a problem to show in
+//        red above the button, e.g. "Sorry, that didn't go through", or '' for none).
+function FormShell({ kind, title, onSubmit, submitLabel, submitDisabled = false, error = '', children }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const titleId = useId()
+  // Opened over another page (see App.jsx): step back to it. Otherwise back to Add Music.
+  const close = () => (location.state?.background ? navigate(-1) : navigate('/add-music'))
+  useOverlay(true, close) // Escape closes it, and the page behind can't scroll
+
   return (
-    <div className="page">
-      <form className="form-card" onSubmit={onSubmit}>
+    // `e.target === e.currentTarget` makes sure the click was on the dark backdrop itself,
+    // not on something inside the form.
+    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
+      <form className={`modal form-card form-card--${kind}`} onSubmit={onSubmit}
+        role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="form-card__header">
-          <h2>{title}</h2>
-          <Link to="/add-music" className="close-x" aria-label="Cancel and go back">×</Link>
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="close-x" onClick={close} aria-label="Cancel and close">×</button>
         </div>
         {children}
+        {/* role="alert" makes screen readers read the problem out as soon as it appears. */}
+        {error && <p className="form-card__error" role="alert">{error}</p>}
         <button
           type="submit"
           className="button button--primary form-card__submit"

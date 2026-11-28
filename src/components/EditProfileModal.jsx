@@ -1,6 +1,11 @@
 import { useId, useState } from 'react'
 import ImageUpload from './ImageUpload'
+import ContactField from './ContactField'
+import ColorPicker from './ColorPicker'
 import { useOverlay } from '../hooks/useOverlay'
+import { showToast } from '../utils/toast'
+import { smallPhotoDataUrl } from '../utils/photos'
+import { EMPTY_CONTACT, cleanContacts, contactProblem } from '../utils/contact'
 
 // The "Edit Profile" popup that appears on top of the profile page.
 // It edits a DRAFT copy of the profile, so nothing changes until the user presses Save.
@@ -11,9 +16,15 @@ import { useOverlay } from '../hooks/useOverlay'
 //   onSave         - function called with the new profile when Save is pressed
 //   onClose        - function that closes the popup
 function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
-  // The draft starts as a copy of the real profile.
-  const [draft, setDraft] = useState(profile)
+  // The draft starts as a copy of the real profile. Contacts start with one blank row
+  // ("Select social media") when there are none yet, like the band and venue forms.
+  const [draft, setDraft] = useState(() => ({
+    ...profile,
+    contacts: profile.contacts?.length ? profile.contacts : [EMPTY_CONTACT],
+  }))
   const titleId = useId() // a unique id that links the title to the dialog (for screen readers)
+  // A problem to show in red above Save (instead of a browser alert), or '' for none.
+  const [error, setError] = useState('')
   // The popup is always "active" while it exists: Escape closes it and the page behind can't scroll.
   useOverlay(true, onClose)
 
@@ -21,9 +32,29 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
   // Example: onChange={setField('bio')} updates only draft.bio.
   const setField = (field) => (e) => setDraft((d) => ({ ...d, [field]: e.target.value }))
 
+  // A new photo: show it right away, then swap in the small saved-as-text copy once it's ready.
+  // Removing the photo (file is null) just clears it.
+  const choosePhoto = async (previewUrl, file) => {
+    setDraft((d) => ({ ...d, photo: previewUrl }))
+    if (!file) return
+    const saved = await smallPhotoDataUrl(file)
+    setDraft((d) => (d.photo === previewUrl ? { ...d, photo: saved ?? previewUrl } : d))
+  }
+
   const handleSubmit = (e) => {
     e.preventDefault() // stop the browser from reloading the page
-    onSave({ ...draft, username: draft.username.trim() }) // save (with extra spaces removed from the username)
+    // Each contact handle needs its contact type picked too.
+    const problem = contactProblem(draft.contacts)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    // Save, with extra spaces removed (so a field of only spaces counts as empty).
+    const trimmed = Object.fromEntries(
+      Object.entries(draft).map(([k, v]) => [k, typeof v === 'string' && k !== 'photo' ? v.trim() : v]),
+    )
+    onSave({ ...trimmed, contacts: cleanContacts(draft.contacts) })
+    showToast('Profile saved', 'success')
     onClose()
   }
 
@@ -37,17 +68,21 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
           <button type="button" className="close-x" onClick={onClose} aria-label="Close without saving">×</button>
         </div>
 
-        <ImageUpload label="Profile picture" variant="avatar" value={draft.photo} onChange={(photo) => setDraft((d) => ({ ...d, photo }))} />
+        {/* The picked photo is shrunk and saved as text so it survives a refresh (see smallPhotoDataUrl). */}
+        <ImageUpload label="Profile picture" variant="avatar" value={draft.photo} onChange={choosePhoto} />
 
         <label className="field">
           <span className="field__label">Username</span>
-          <input value={draft.username} onChange={setField('username')} required />
+          <input value={draft.username} onChange={setField('username')} placeholder="Your username" />
         </label>
         <label className="field">
           <span className="field__label">Bio</span>
           <textarea value={draft.bio} onChange={setField('bio')} placeholder="Tell people about yourself…" />
         </label>
         {/* `list="band-options"` connects the box to the <datalist> below, which gives autocomplete suggestions. */}
+        {/* Socials/contacts: a dropdown with logos plus a handle box, as many rows as you like. */}
+        <ContactField value={draft.contacts} onChange={(contacts) => setDraft((d) => ({ ...d, contacts }))} />
+
         <label className="field">
           <span className="field__label">Band</span>
           <input list="band-options" value={draft.band} onChange={setField('band')} placeholder="Your band (optional)" />
@@ -56,6 +91,15 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
           <span className="field__label">Venue</span>
           <input list="venue-options" value={draft.venue} onChange={setField('venue')} placeholder="A venue you run (optional)" />
         </label>
+
+        <p className="form-card__section">Your colors</p>
+        {/* Favorite color = the username banner; second favorite = the bio box under it. */}
+        <div className="color-picker__pair">
+          <ColorPicker label="Favorite color" value={draft.favColor}
+            onChange={(favColor) => setDraft((d) => ({ ...d, favColor }))} />
+          <ColorPicker label="Second favorite color" value={draft.favColor2}
+            onChange={(favColor2) => setDraft((d) => ({ ...d, favColor2 }))} />
+        </div>
 
         <p className="form-card__section">Your Big Two</p>
         <label className="field">
@@ -71,6 +115,7 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
         <datalist id="band-options">{bands.map((b) => <option key={b.id} value={b.name} />)}</datalist>
         <datalist id="venue-options">{venues.map((v) => <option key={v.id} value={v.name} />)}</datalist>
 
+        {error && <p className="form-card__error" role="alert">{error}</p>}
         <button type="submit" className="button button--primary form-card__submit">Save</button>
       </form>
     </div>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import MMLogo from './MMLogo'
 
 // The bar at the top of every page.
 // Props: `title` is the page name, `onMenuClick` is called when the hamburger button is pressed.
@@ -10,8 +11,8 @@ function Header({ title, onMenuClick }) {
         <span /><span /><span />
       </button>
       <h1 className="header__title">{title}</h1>
-      {/* The red "W" logo (a placeholder). It links to the home page. */}
-      <Link to="/" className="header__logo" aria-label="Madison Music home">W</Link>
+      {/* The placeholder "MM" logo (white box, black outline, dark red music-note MM). It links to the home page. */}
+      <Link to="/" className="mm-logo header__logo" aria-label="Madison Music home"><MMLogo /></Link>
     </header>
   )
 }

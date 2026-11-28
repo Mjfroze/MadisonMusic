@@ -1,32 +1,46 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import MediaCard from './MediaCard'
+import { useData } from '../context/DataContext'
 import { formatShortDate } from '../utils/dates'
+import { coverOf } from '../utils/photos'
+import { venuePhotoFor } from '../utils/shows'
 
 // The pink "Upcoming Shows" box on the home screen.
 //
-// Prop: `shows` is the list to display. HomePage picks the next 3 shows (today or later,
+// Prop: `shows` is the list to display. HomePage picks the next 5 shows (today or later,
 // soonest first) and recalculates them whenever a show is added or the date changes at
 // midnight, so this box always shows what is coming up next without a page refresh.
 // Each show given here also has a `bandName` that HomePage worked out.
 //
-// Every line is a link: clicking it opens that show's own page (ShowDetailPage, at /shows/<id>).
+// Each show is a card (the show's photo, or its venue's photo when it has none), with
+// "Band @ Venue" and the date. Clicking a card opens that show's page (/shows/<id>).
 function UpcomingShows({ shows }) {
+  // Passed to the form links, so their popups open over this page (see App.jsx).
+  const location = useLocation()
+  const { venues } = useData()
+
   return (
-    <section className="panel panel--shows" aria-labelledby="upcoming-heading">
-      <h2 id="upcoming-heading" className="panel__title">Upcoming Shows</h2>
-      {/* If there are no shows, show a message. Otherwise show a list. */}
+    <section className="panel panel--shows panel--cards" aria-labelledby="upcoming-heading">
+      {/* The title is a link to the Shows page. */}
+      <h2 id="upcoming-heading" className="panel__title"><Link to="/shows">Upcoming Shows</Link></h2>
+      {/* If there are no shows, show a message. Otherwise show the cards. */}
       {shows.length === 0 ? (
-        <p className="panel__empty">No upcoming shows</p>
+        <p className="panel__empty">
+          No upcoming shows yet. <Link to="/add-music/show" state={{ background: location }}>Know of one? Add it →</Link>
+        </p>
       ) : (
-        <ul className="panel__list">
+        <ul className="card-grid">
           {shows.map((show) => (
-            <li key={show.id}>
-              {/* The whole line is a link to that show's page (/shows/<id>). */}
-              <Link to={`/shows/${show.id}`} className="panel__link">
-                <span className="panel__date">{formatShortDate(show.date)}</span>
-                {' - '}
-                {show.bandName} @ {show.venue}
-              </Link>
-            </li>
+            <MediaCard
+              key={show.id}
+              to={`/shows/${show.id}`}
+              image={venuePhotoFor(show, venues) ?? coverOf(show)}
+              title={`${show.bandName} @ ${show.venue}`}
+              subtitle={formatShortDate(show.date)}
+              price={show.price}
+              favorite={{ kind: 'show', id: show.id }}
+              oneLine
+            />
           ))}
         </ul>
       )}

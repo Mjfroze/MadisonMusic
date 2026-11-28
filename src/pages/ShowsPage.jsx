@@ -1,47 +1,76 @@
 // ---------------------------------------------------------------------------
-// ShowsPage: the Shows screen. A grid of every show, soonest first. It scrolls down
-// when there are many. Reached from the sidebar's "Shows" link.
+// ShowsPage: the Shows screen. The same slideshow layout as the Bands page
+// (see MediaBrowser.jsx): every show in a list on the left, its photos on the right.
+// Tabs above the list switch between Upcoming (soonest first, the default), Past (most recent
+// first) and All. Reached from the sidebar's "Shows" link.
 // ---------------------------------------------------------------------------
 
-import MediaCard from '../components/MediaCard'
+import { Link } from 'react-router-dom'
+import EntityLink from '../components/EntityLink'
+import MediaBrowser from '../components/MediaBrowser'
 import { useData } from '../context/DataContext'
-import { formatShortDate } from '../utils/dates'
+import { useTodayKey } from '../hooks/useTodayKey'
+import { formatDayDate, formatShortDate } from '../utils/dates'
+import PriceTag from '../components/PriceTag'
+import { NO_BAND, bandNamesOf, bandsOf, venuePhotoFor } from '../utils/shows'
 
 function ShowsPage() {
-  // Get the lists of shows and bands from the shared data.
-  const { shows, bands } = useData()
+  const { shows, bands, venues, loading } = useData()
+  const todayKey = useTodayKey()
 
-  // A show only stores its band's id (like 'b2'), not the name. This little function looks the
-  // band up by id so we can display the name. `?.name ?? 'Unknown band'` means: use the band's
-  // name if it exists, otherwise the text 'Unknown band'.
-  const bandName = (id) => bands.find((b) => b.id === id)?.name ?? 'Unknown band'
+  // A show only stores its bands' ids (like 'b2'), so look the bands up to get their names.
+  const titleOf = (show) => `${bandNamesOf(show, bands)} @ ${show.venue}`
 
-  // Sort the shows by date. [...shows] makes a COPY first, because .sort() changes the list it
-  // is called on and we must never change the shared data directly.
+  // Sort by date. [...shows] makes a COPY first, because .sort() changes the list it is
+  // called on and we must never change the shared data directly.
   const sorted = [...shows].sort((a, b) => a.date.localeCompare(b.date))
 
+  // The Upcoming / Past / All tabs. Each `apply` picks the shows for that tab, in display order.
+  // "Upcoming" includes today's shows. .reverse() puts the most recent past show first
+  // (filter() already made a new list, so reversing it doesn't touch `sorted`).
+  const filters = [
+    { key: 'upcoming', label: 'Upcoming', apply: (list) => list.filter((s) => s.date >= todayKey) },
+    { key: 'past', label: 'Past', apply: (list) => list.filter((s) => s.date < todayKey).reverse() },
+    { key: 'all', label: 'All', apply: (list) => list },
+  ]
+
+  // The lines under the show's name: date, price, links to every band, and the venue on its
+  // own line beneath the bands (a show with several bands needs the room).
+  const detailsOf = (show) => {
+    const showBands = bandsOf(show, bands)
+    return [
+      `${formatDayDate(show.date)}${show.date < todayKey ? ' (past)' : ''}`,
+      show.price && <PriceTag price={show.price} />,
+      <>
+        {showBands.length === 0 ? NO_BAND : (
+          <>
+            {showBands.length > 1 ? 'Bands' : 'Band'}:{' '}
+            {showBands.map((b, i) => (
+              <span key={b.id}>
+                {i > 0 && ', '}
+                <Link to={`/bands/${b.id}`}>{b.name}</Link>
+              </span>
+            ))}
+          </>
+        )}
+      </>,
+      <>Venue: <EntityLink name={show.venue} items={venues} basePath="/venues" /></>,
+    ]
+  }
+
   return (
-    <div className="page">
-      {/* If there are no shows show a message; otherwise show the grid. (condition ? A : B) */}
-      {sorted.length === 0 ? (
-        <p className="empty-note">No shows yet</p>
-      ) : (
-        <ul className="card-grid">
-          {/* .map turns each show into one card. `key` must be unique per item so React can track them. */}
-          {/* `to` makes each card a link to that show's page, e.g. "/shows/s1" (ShowDetailPage). */}
-          {sorted.map((show) => (
-            <MediaCard
-              key={show.id}
-              to={`/shows/${show.id}`}
-              image={show.image} // null means "no image", so the gray box is shown
-              title={`${bandName(show.bandId)} @ ${show.venue}`} // e.g. "Imagine Dragons @ Rigby"
-              subtitle={formatShortDate(show.date)} // e.g. "11/7/26"
-              meta={show.price} // e.g. "$20"
-            />
-          ))}
-        </ul>
-      )}
-    </div>
+    <MediaBrowser
+      kind="show"
+      items={sorted}
+      loading={loading}
+      titleOf={titleOf}
+      subtitleOf={(s) => [formatShortDate(s.date), s.price].filter(Boolean).join(' · ')}
+      searchOf={(s) => `${titleOf(s)} ${formatShortDate(s.date)}`}
+      detailsOf={detailsOf}
+      filters={filters}
+      // A show with no photos uses its venue's cover photo, if the venue has one.
+      fallbackPhotoOf={(s) => venuePhotoFor(s, venues)}
+    />
   )
 }
 

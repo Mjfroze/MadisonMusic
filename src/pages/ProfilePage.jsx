@@ -1,77 +1,116 @@
 // ---------------------------------------------------------------------------
-// ProfilePage: the My Profile screen. It shows the user's photo, username, bio, the band
-// they're in, the venue they run, and their "Big Two" favorites. The pencil "Edit" button
-// in the top-right opens a popup on top of this page for changing them.
+// ProfilePage: the Profile screen. It shows the user's photo, username and bio at the top,
+// then two boxes side by side: the band/venue they're part of, and their "Big Two" favorites
+// (shown as small picture cards). The pencil "Edit" button in the top-right opens a popup
+// for changing them. Anything not filled in yet shows a friendly "+ Add …" prompt instead,
+// which opens that same popup.
 // ---------------------------------------------------------------------------
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import Avatar from '../components/Avatar'
-import EntityLink from '../components/EntityLink'
+import ProfilePhotoPicker from '../components/ProfilePhotoPicker'
 import EditProfileModal from '../components/EditProfileModal'
+import ContactLink from '../components/ContactLink'
+import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
+import { coverOf } from '../utils/photos'
+import { contactsOf } from '../utils/contact'
+import { isDark } from '../utils/colors'
+
+// Finds the band/venue whose name matches (ignoring capitals and extra spaces), or undefined.
+function findByName(items, name) {
+  const wanted = name.trim().toLowerCase()
+  return items.find((item) => item.name.toLowerCase() === wanted)
+}
 
 function ProfilePage() {
   // `updateProfile` is the function (from DataProvider) that saves profile changes.
   const { profile, bands, venues, updateProfile } = useData()
 
   // Is the edit popup open? useState remembers this between redraws. It starts as false (closed).
-  // Calling setEditing(true) opens the popup; setEditing(false) closes it.
   const [editing, setEditing] = useState(false)
-
-  // Only show the "Big Two" section if the user filled in at least one favorite.
-  // (`a || b` is truthy if either has text.)
-  const hasBigTwo = profile.favVenue || profile.favBand
+  const openEditor = () => setEditing(true)
+  // The saved socials/contacts (rows with no handle are left out).
+  const contacts = contactsOf({ contact: profile.contacts })
 
   return (
     <div className="page profile">
       {/* The Edit button: a pencil icon (an SVG drawing) with the word "Edit" under it.
-          The CSS places it under the W logo in the top-right corner. Clicking it opens the popup. */}
-      <button type="button" className="edit-button" onClick={() => setEditing(true)}>
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true">
+          The CSS places it under the MM logo in the top-right corner. Clicking it opens the popup. */}
+      <button type="button" className="edit-button" onClick={openEditor}>
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor" aria-hidden="true">
           <path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25Zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z" />
         </svg>
         <span>Edit</span>
       </button>
 
-      {/* Photo on the left, username and bio on the right. */}
-      <div className="profile__top">
-        {/* Avatar draws the round photo, or a gray circle with a person icon if photo is null. */}
-        <Avatar src={profile.photo} size={150} />
-        <div className="profile__text">
-          <p><strong>User:</strong> {profile.username}</p>
-          {/* If the bio is empty, show "No bio yet" instead. */}
-          <p><strong>Bio:</strong> {profile.bio || 'No bio yet'}</p>
+      {/* The top of the page: the photo on the left, sitting on top of a colored card that comes
+          out from behind it. The card is a username banner (favorite color, lined up with the
+          top of the photo) joined to a bio box (second favorite color) holding the bio and the
+          socials, reaching at least the bottom of the photo. Text turns white on dark colors. */}
+      <div className="profile__top" style={{ '--photo-size': '240px' }}>
+        {/* The round photo (or a gray person icon if there's none). Clicking it asks whether to
+            take a new picture with the camera or upload one. */}
+        <ProfilePhotoPicker photo={profile.photo} size={240} onChange={(photo) => updateProfile({ photo })} />
+        <div className="profile__card">
+          <div
+            className={`profile__banner ${isDark(profile.favColor) ? 'profile--on-dark' : ''}`}
+            style={{ background: profile.favColor }}
+          >
+            {profile.username ? (
+              <h2 className="profile__name">{profile.username}</h2>
+            ) : (
+              <AddButton onClick={openEditor} className="profile__name-add">Add a username</AddButton>
+            )}
+          </div>
+          <div
+            className={`profile__text ${isDark(profile.favColor2) ? 'profile--on-dark' : ''}`}
+            style={{ background: profile.favColor2 }}
+          >
+            {profile.bio ? (
+              <p className="profile__bio">{profile.bio}</p>
+            ) : (
+              <AddButton onClick={openEditor}>Add a bio</AddButton>
+            )}
+            {/* Socials/contacts in a row under the bio (wrapping to a new row when out of space):
+                each is its logo plus the clickable handle. */}
+            {contacts.length > 0 ? (
+              <ul className="profile__contacts" aria-label="Socials and contacts">
+                {contacts.map((c, i) => (
+                  <li key={`${c.type}-${i}`}><ContactLink contact={c} showType={false} logoSize={24} /></li>
+                ))}
+              </ul>
+            ) : (
+              <AddButton onClick={openEditor}>Add your socials</AddButton>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* The band/venue block only appears if at least one is filled in.
-          EntityLink makes the name a link when it matches an existing band/venue. */}
-      {(profile.band || profile.venue) && (
-        <div className="profile__block">
-          {profile.band && (
-            <p><strong>Band:</strong> <EntityLink name={profile.band} items={bands} basePath="/bands" /></p>
-          )}
-          {profile.venue && (
-            <p><strong>Venue:</strong> <EntityLink name={profile.venue} items={venues} basePath="/venues" /></p>
-          )}
-        </div>
-      )}
+      {/* The two boxes. They sit side by side on wide screens and stack on narrow ones. */}
+      <div className="profile__boxes">
+        {/* The band the user plays in and the venue they run, as two picture cards (dark red box). */}
+        <section className="panel panel--outline panel--scene" aria-labelledby="scene-heading">
+          <h2 id="scene-heading" className="panel__title">Band &amp; Venue</h2>
+          <div className="bigtwo">
+            <FavoriteCard label="My band" addLabel="Add your band" name={profile.band} items={bands} basePath="/bands" onAdd={openEditor} />
+            <FavoriteCard label="My venue" addLabel="Add your venue" name={profile.venue} items={venues} basePath="/venues" onAdd={openEditor} />
+          </div>
+        </section>
 
-      {/* "Big Two": the user's favorite local band and venue. */}
-      {hasBigTwo && (
-        <div className="profile__block">
-          <p><strong>{profile.username}’s Big Two:</strong></p>
-          {profile.favBand && (
-            <p>Favorite local band – <em><EntityLink name={profile.favBand} items={bands} basePath="/bands" /></em></p>
-          )}
-          {profile.favVenue && (
-            <p>Favorite local venue – <em><EntityLink name={profile.favVenue} items={venues} basePath="/venues" /></em></p>
-          )}
-        </div>
-      )}
+        {/* "Big Two": the user's favorite local band and venue, as two picture cards (deep blue box). */}
+        <section className="panel panel--outline panel--bigtwo" aria-labelledby="bigtwo-heading">
+          <h2 id="bigtwo-heading" className="panel__title">
+            {profile.username ? `${profile.username}’s Big Two` : 'Big Two'}
+          </h2>
+          <div className="bigtwo">
+            <FavoriteCard label="Favorite band" addLabel="Add a favorite band" name={profile.favBand} items={bands} basePath="/bands" onAdd={openEditor} />
+            <FavoriteCard label="Favorite venue" addLabel="Add a favorite venue" name={profile.favVenue} items={venues} basePath="/venues" onAdd={openEditor} />
+          </div>
+        </section>
+      </div>
 
-      {/* A link that looks like a peach button. */}
+      {/* A link that looks like a peach button with a dark orange border. */}
       <Link to="/my-music" className="button button--peach profile__music">My Music</Link>
 
       {/* The popup is drawn ONLY while `editing` is true. We pass it the current profile to edit,
@@ -85,6 +124,57 @@ function ProfilePage() {
           onClose={() => setEditing(false)}
         />
       )}
+    </div>
+  )
+}
+
+// A soft "+ Add …" button shown in place of anything not filled in yet. It opens the Edit popup.
+function AddButton({ onClick, className = '', children }) {
+  return (
+    <button type="button" className={`profile-add ${className}`} onClick={onClick}>
+      <span aria-hidden="true">+</span> {children}
+    </button>
+  )
+}
+
+// One picture card (used in both the Band & Venue and Big Two boxes): the band's/venue's
+// cover photo with a small label and its name under it.
+// It links to that band's/venue's page when the name matches one in the app.
+// With no favorite picked yet, it shows a dashed "+ Add" card that opens the Edit popup.
+function FavoriteCard({ label, addLabel, name, items, basePath, onAdd }) {
+  if (!name) {
+    return (
+      <button type="button" className="fav-card fav-card--empty" onClick={onAdd}>
+        <span className="fav-card__plus" aria-hidden="true">+</span>
+        <span className="fav-card__label">{addLabel}</span>
+      </button>
+    )
+  }
+
+  const match = findByName(items, name)
+  const content = (
+    <>
+      {match ? (
+        <img className="fav-card__image" src={coverOf(match)} alt="" />
+      ) : (
+        // A name the app doesn't know about: no photo to show, so use a music-note tile.
+        <span className="fav-card__image fav-card__image--blank" aria-hidden="true">♪</span>
+      )}
+      <span className="fav-card__label">{label}</span>
+      <span className="fav-card__name">{match ? match.name : name}</span>
+    </>
+  )
+
+  if (!match) return <div className="fav-card">{content}</div>
+
+  // A known band/venue: the card links to its page, with a heart on the photo's top-right
+  // corner to save it to My Music (it appears on hover until saved, like the other cards).
+  // The heart sits NEXT TO the link, not inside it (a button inside a link isn't allowed).
+  const kind = basePath === '/bands' ? 'band' : 'venue'
+  return (
+    <div className="fav-card-wrap">
+      <Link to={`${basePath}/${match.id}`} className="fav-card">{content}</Link>
+      <FavoriteButton kind={kind} id={match.id} name={match.name} className="media-card__fav" />
     </div>
   )
 }
