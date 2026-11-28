@@ -1,25 +1,28 @@
 // ---------------------------------------------------------------------------
 // HomePage: the home screen.
-// It shows three things: the Upcoming Shows list, the Spotlighted Bands list, and the calendar.
+// It shows four things: today's shows, the Upcoming Shows list, the Spotlighted Bands list,
+// and the calendar.
 //
 // This file does the "thinking": it takes ALL the shows and bands, and works out
-//   (1) the next 3 upcoming shows,
-//   (2) up to 3 liked bands (those with upcoming shows first), and
+//   (1) today's shows, and the next 5 upcoming shows after today,
+//   (2) up to 5 liked bands (those with upcoming shows first), and
 //   (3) a lookup of shows by date for the calendar.
 // The three components it draws only display what they are given.
 // ---------------------------------------------------------------------------
 
 import { useMemo } from 'react'
+import TodayShows from '../components/TodayShows'
 import UpcomingShows from '../components/UpcomingShows'
 import SpotlightedBands from '../components/SpotlightedBands'
 import Calendar from '../components/Calendar'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
+import { bandNamesOf, bandsOf, showHasBand } from '../utils/shows'
 
 function HomePage() {
   // Read the shared data. `const { shows, bands } = ...` picks just those two items out of the
   // larger object that useData() returns.
-  const { shows, bands } = useData()
+  const { shows, bands, venues } = useData()
 
   // Today's date as "YYYY-MM-DD". This hook keeps it current: it changes at midnight (and when you
   // return to the tab), which re-runs the calculation below so shows that have passed drop off
@@ -29,32 +32,38 @@ function HomePage() {
   // useMemo = "remember the result of this calculation". The code inside only reruns when
   // `shows`, `bands`, or `todayKey` change (see the list at the very bottom).
   // It returns ONE object holding three results, and the line below unpacks them into three variables.
-  const { upcomingShows, spotlightedBands, showsByDate } = useMemo(() => {
-    // Build a LOOKUP TABLE so we can find a band by its id instantly.
-    //   bands.map(b => [b.id, b])  makes pairs like ['b2', {the band}]
-    //   Object.fromEntries(...)    turns the pairs into an object, so bandById['b2'] is that band.
-    const bandById = Object.fromEntries(bands.map((b) => [b.id, b]))
-
+  const { todayShows, upcomingShows, spotlightedBands, showsByDate } = useMemo(() => {
     // STEP 1: make an "enriched" copy of each show and sort them.
     //   .map(...)   builds a new list, one new object per show.
     //   ...s        copies all of the show's existing fields.
-    //   bandName    the band's name, found through the lookup table. The `?.` means "if the band
-    //               was found, take its name; if not, give up quietly instead of crashing".
-    //               `?? 'Unknown band'` supplies a fallback when that result is empty.
-    //   liked       whether that band is liked (Boolean(...) forces a true/false answer).
+    //   bandName    the names of every band on the show, e.g. "A & B" (see src/utils/shows.js),
+    //               or 'Band unavailable' if none of them can be found.
+    //   favorite    whether the show, any of its bands (.some(...) = at least one), or its venue
+    //               is saved.
     //   .sort(...)  puts the shows in date order. localeCompare compares two pieces of text; for
     //               "YYYY-MM-DD" text that is the same as comparing the dates.
+    const savedVenueNames = new Set(
+      venues.filter((v) => v.saved).map((v) => v.name.trim().toLowerCase()),
+    )
     const allShows = shows
       .map((s) => ({
         ...s,
-        bandName: bandById[s.bandId]?.name ?? 'Unknown band',
-        liked: Boolean(bandById[s.bandId]?.liked),
+        bandName: bandNamesOf(s, bands),
+        // "Favorite" = the show itself, any of its bands, or its venue is saved. The calendar
+        // colors these orange. Shows store the venue's NAME, so venues are matched by name.
+        favorite:
+          s.saved
+          || bandsOf(s, bands).some((b) => b.liked)
+          || savedVenueNames.has(s.venue.trim().toLowerCase()),
       }))
       .sort((a, b) => a.date.localeCompare(b.date))
 
     // STEP 2: keep only shows happening today or later. .filter(...) keeps the items for which
     // the test is true. Text dates can be compared with >= because of their YYYY-MM-DD shape.
     const upcoming = allShows.filter((s) => s.date >= todayKey)
+    // Today's shows get their own "Today" box, so Upcoming Shows starts from tomorrow.
+    const today = upcoming.filter((s) => s.date === todayKey)
+    const afterToday = upcoming.filter((s) => s.date > todayKey)
 
     // STEP 3: build the Spotlighted Bands list.
     //   .filter(b => b.liked)       only liked bands
@@ -67,7 +76,7 @@ function HomePage() {
     //                               number to put `a` first, positive to put `b` first, 0 for "no change".
     const spotlight = bands
       .filter((b) => b.liked)
-      .map((b) => ({ ...b, nextShow: upcoming.find((s) => s.bandId === b.id) ?? null }))
+      .map((b) => ({ ...b, nextShow: upcoming.find((s) => showHasBand(s, b.id)) ?? null }))
       .sort((a, b) => {
         if (a.nextShow && b.nextShow) return a.nextShow.date.localeCompare(b.nextShow.date) // both have shows: earlier first
         if (a.nextShow) return -1 // only a has a show: a goes first
@@ -85,18 +94,20 @@ function HomePage() {
       ;(byDate[s.date] ||= []).push(s)
     })
 
-    // Hand back the three results. .slice(0, 3) keeps only the first three items:
-    // change the 3 to show more or fewer on the home screen.
+    // Hand back the three results. .slice(0, 5) keeps only the first five items:
+    // change the 5 to show more or fewer on the home screen.
     return {
-      upcomingShows: upcoming.slice(0, 3),
-      spotlightedBands: spotlight.slice(0, 3),
+      todayShows: today,
+      upcomingShows: afterToday.slice(0, 5),
+      spotlightedBands: spotlight.slice(0, 5),
       showsByDate: byDate,
     }
-  }, [shows, bands, todayKey])
+  }, [shows, bands, venues, todayKey])
 
   // Draw the page. Each component receives the data it needs as "props" (like function arguments).
   return (
     <div className="page home">
+      <TodayShows shows={todayShows} />
       <UpcomingShows shows={upcomingShows} />
       <SpotlightedBands bands={spotlightedBands} />
       <Calendar showsByDate={showsByDate} />

@@ -1,29 +1,41 @@
 // ---------------------------------------------------------------------------
-// VenuesPage: the Venues screen. Works exactly like BandsPage, but for venues.
+// VenuesPage: the Venues screen. The same slideshow layout as the Bands page
+// (see MediaBrowser.jsx): every venue in a list on the left, its photos on the right.
 // Reached from the sidebar's "Venues" link.
 // ---------------------------------------------------------------------------
 
-import MediaCard from '../components/MediaCard'
+import MediaBrowser from '../components/MediaBrowser'
+import NextShowLine from '../components/NextShowLine'
 import { useData } from '../context/DataContext'
+import { useTodayKey } from '../hooks/useTodayKey'
+import { bandNamesOf, nextShowAtVenue } from '../utils/shows'
 
 function VenuesPage() {
-  // Get the list of venues from the shared data.
-  const { venues } = useData()
+  const { venues, shows, bands, loading } = useData()
+  const todayKey = useTodayKey()
+  // A venue's `tags` is a list such as ['Cozy', 'Drinks']; join(', ') makes "Cozy, Drinks".
+  const tagsOf = (venue) => (venue.tags ?? []).join(', ')
+
+  // The lines under the venue's name: its tags and the next show there.
+  const detailsOf = (venue) => {
+    const next = nextShowAtVenue(shows, venue.name, todayKey)
+    return [
+      tagsOf(venue),
+      // "Next show:" in bold, then date | bands | price linking to the show (see NextShowLine.jsx).
+      <NextShowLine show={next} middle={next && bandNamesOf(next, bands)} />,
+    ]
+  }
 
   return (
-    <div className="page">
-      {venues.length === 0 ? (
-        <p className="empty-note">No venues yet</p>
-      ) : (
-        <ul className="card-grid">
-          {/* A venue's `tags` is a list such as ['Cozy', 'Drinks'].
-              join(', ') turns it into one piece of text: "Cozy, Drinks". */}
-          {venues.map((venue) => (
-            <MediaCard key={venue.id} to={`/venues/${venue.id}`} image={venue.image} title={venue.name} subtitle={venue.tags.join(', ')} />
-          ))}
-        </ul>
-      )}
-    </div>
+    <MediaBrowser
+      kind="venue"
+      items={venues}
+      loading={loading}
+      titleOf={(v) => v.name}
+      subtitleOf={tagsOf}
+      searchOf={(v) => `${v.name} ${tagsOf(v)}`}
+      detailsOf={detailsOf}
+    />
   )
 }
 

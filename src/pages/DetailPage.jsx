@@ -1,21 +1,34 @@
 // ==================================================
-// DetailPage: a PLACEHOLDER page for ONE band or ONE venue. Build out its real design later.
+// DetailPage: the page for ONE band or ONE venue.
 // It is used for both: App.jsx draws it for "/bands/:id" with kind="band", and for
 // "/venues/:id" with kind="venue". (Shows have their own page: ShowDetailPage.jsx.)
+// A full-width photo carousel runs across the top; the details sit underneath.
 //
 // Props (inputs):
 //   kind - the text 'band' or 'venue'
 //   id   - which item to show. It comes from the URL: "/bands/b2" gives id "b2".
 // ==================================================
 
-import { useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import AdminDeleteButton from '../components/AdminDeleteButton'
 import BackLink from '../components/BackLink'
-import ImageBox from '../components/ImageBox'
+import Carousel from '../components/Carousel'
+import ContactLink from '../components/ContactLink'
+import { contactsOf } from '../utils/contact'
+import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
+import { useTodayKey } from '../hooks/useTodayKey'
+import { photosOf } from '../utils/photos'
+import { bandNamesOf, nextShowAtVenue, nextShowForBand } from '../utils/shows'
+import NextShowLine from '../components/NextShowLine'
 
 function DetailPage({ kind }) {
+  // Passed to the form links, so their popups open over this page (see App.jsx).
+  const location = useLocation()
   const { id } = useParams()
-  const { bands, venues } = useData()
+  const navigate = useNavigate()
+  const { bands, venues, shows, loading } = useData()
+  const todayKey = useTodayKey() // today as "YYYY-MM-DD"; updates at midnight
 
   // true when we're showing a band, false for a venue.
   const isBand = kind === 'band'
@@ -27,6 +40,13 @@ function DetailPage({ kind }) {
   // Where the Back link goes if we don't know which page you came from.
   const fallbackTo = isBand ? '/bands' : '/venues'
   const fallbackLabel = `all ${kind}s`
+
+  // The next show (today or later) this band plays / this venue hosts, or null if none.
+  const nextShow = !item ? null
+    : isBand ? nextShowForBand(shows, item.id, todayKey)
+      : nextShowAtVenue(shows, item.name, todayKey)
+
+  if (loading) return <div className="page"><p className="empty-note">Loading…</p></div>
 
   // If nothing matched (for example someone typed a wrong URL), show a friendly message
   // instead of crashing, and return early so the code below doesn't run.
@@ -40,20 +60,43 @@ function DetailPage({ kind }) {
   }
 
   return (
-    <div className="page detail">
-      <ImageBox src={item.image} alt={item.name} className="detail__image" />
-      <div className="detail__text">
-        <h2>{item.name}</h2>
-        {/* Bands have a genre; venues have tags. Show whichever applies. */}
-        <p>{isBand ? item.genre : item.tags.join(', ')}</p>
-        <p>{item.description}</p>
-        {/* `a && b` shows b only if a is truthy. So this line appears only when a contact handle
-            was entered (the `?.` avoids an error if there is no contact object at all). */}
-        {item.contact?.handle && <p>{item.contact.type}: {item.contact.handle}</p>}
-        {/* Goes back to whichever page you came from (see BackLink.jsx). */}
-        <p><BackLink fallbackTo={fallbackTo} fallbackLabel={fallbackLabel} /></p>
+    <>
+      {/* Full-width slideshow of every photo (placeholder photos if there are none). */}
+      <Carousel key={item.id} photos={photosOf(item)} alt={item.name} className="carousel--hero" />
+
+      <div className="page detail">
+        <div className="detail__text">
+          <div className="detail__heading">
+            <h2>{item.name}</h2>
+            <FavoriteButton kind={kind} id={item.id} name={item.name} withLabel />
+          </div>
+          {/* Bands have a genre; venues have tags. Show whichever applies. */}
+          <p>{isBand ? item.genre : (item.tags ?? []).join(', ')}</p>
+          {/* The next show, linking to that show's page. Bands: "date | venue | price";
+              venues: "date | bands | price" (see NextShowLine.jsx). */}
+          <p className="detail__next">
+            <NextShowLine show={nextShow}
+              middle={nextShow && (isBand ? nextShow.venue : bandNamesOf(nextShow, bands))} />
+          </p>
+          <p>{item.description}</p>
+          {/* One clickable line per contact (see ContactLink.jsx); nothing when there are none. */}
+          {contactsOf(item).map((c, i) => <ContactLink key={`${c.type}-${i}`} contact={c} />)}
+          {/* Only admins see this. After deleting, go back to the list. */}
+          <p>
+            <AdminDeleteButton kind={kind} id={item.id} name={item.name}
+              onDeleted={() => navigate(fallbackTo)} />
+          </p>
+          {/* Goes back to whichever page you came from (see BackLink.jsx). */}
+          <p><BackLink fallbackTo={fallbackTo} fallbackLabel={fallbackLabel} /></p>
+          {/* Rarely used, so small and gray under the Back link. */}
+          <p className="detail__extra">
+            <Link to={`/add-music/${kind}/photos?id=${item.id}`} state={{ background: location }}>Add or change photos</Link>
+            {' · '}
+            <Link to={`/add-music/${kind}/remove?id=${item.id}`} state={{ background: location }}>Request removal</Link>
+          </p>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 

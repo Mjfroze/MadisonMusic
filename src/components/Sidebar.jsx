@@ -1,16 +1,18 @@
 import { NavLink } from 'react-router-dom'
 import { useOverlay } from '../hooks/useOverlay'
 import { useAdmin } from '../hooks/useAdmin'
+import MMLogo from './MMLogo'
 
 // The links shown in the menu: `label` is the text, `to` is the page it goes to.
 // TO ADD A MENU ITEM: add a line here.
 const NAV_ITEMS = [
+  { label: 'Home', to: '/' }, // the same page the "MM" logo in the header goes to
   { label: 'Shows', to: '/shows' },
   { label: 'Bands', to: '/bands' },
   { label: 'Venues', to: '/venues' },
   { label: 'My Music', to: '/my-music' },
   { label: 'Add Music', to: '/add-music' },
-  { label: 'My Profile', to: '/profile' },
+  { label: 'Profile', to: '/profile' },
 ]
 
 // The red slide-out menu that overlays whatever page is showing.
@@ -41,18 +43,20 @@ function Sidebar({ open, onClose }) {
         <button type="button" className="sidebar__close" onClick={onClose} tabIndex={open ? 0 : -1} aria-label="Close menu">
           ×
         </button>
+        {/* The placeholder "MM" logo in a big circle at the top (same colors as the header's). */}
+        <div className="mm-logo sidebar__logo" aria-hidden="true"><MMLogo /></div>
         <ul>
           {/* One link per item in NAV_ITEMS. `key` helps React track list items. */}
           {navItems.map(({ label, to }) => (
             <li key={to}>
-              <NavLink to={to} onClick={onClose} tabIndex={open ? 0 : -1}>
+              {/* `end` makes Home count as the current page only on the home page itself,
+                  not on every page (every address starts with "/"). */}
+              <NavLink to={to} end={to === '/'} onClick={onClose} tabIndex={open ? 0 : -1}>
                 {label}
               </NavLink>
             </li>
           ))}
         </ul>
-        {/* Placeholder for the mascot image. */}
-        <div className="sidebar__mascot" aria-hidden="true">W</div>
       </nav>
     </>
   )

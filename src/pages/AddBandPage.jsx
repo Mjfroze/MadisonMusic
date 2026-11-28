@@ -1,26 +1,40 @@
 // AddBandPage: the form for requesting a new band. Same pattern as AddShowPage.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import FormShell from '../components/FormShell'
-import ImageUpload from '../components/ImageUpload'
+import { showToast } from '../utils/toast'
+import PhotoManager from '../components/PhotoManager'
 import ContactField from '../components/ContactField'
-import { submitRequest, uploadPhoto } from '../lib/requests'
+import { EMPTY_CONTACT, cleanContacts, contactProblem } from '../utils/contact'
+import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
+import { useGoBack } from '../hooks/useGoBack'
 
 function AddBandPage() {
-  const navigate = useNavigate()
+  // After submitting, go back to the screen this form was opened from (see useGoBack.js).
+  const goBack = useGoBack()
   const [form, setForm] = useState({
-    name: '', genre: '', description: '', image: null, imageFile: null,
-    contact: { type: 'Instagram', handle: '' },
+    name: '', genre: '', description: '',
+    contacts: [EMPTY_CONTACT], // one blank row, on "Select social media"
   })
+  // The photos picked so far: { url (preview), file } for each. The first one is the cover.
+  const [photos, setPhotos] = useState([])
   const [submitting, setSubmitting] = useState(false)
+  // A problem to show in red in the form (instead of a browser alert), or '' for none.
+  const [error, setError] = useState('')
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
+    // Each contact handle needs its contact type picked too.
+    const problem = contactProblem(form.contacts)
+    if (problem) {
+      setError(problem)
+      return
+    }
     setSubmitting(true)
     try {
-      const image = form.imageFile ? await uploadPhoto(form.imageFile) : null
+      const images = await uploadPhotos(photos)
       await submitRequest({
         kind: 'band',
         action: 'new',
@@ -28,22 +42,24 @@ function AddBandPage() {
           name: form.name.trim(),
           genre: form.genre.trim(),
           description: form.description.trim(),
-          image,
-          contact: form.contact,
+          images,
+          image: images[0] ?? null, // the cover, for anything that still reads `image`
+          // Every filled-in contact, as a list (null when there are none).
+          contact: cleanContacts(form.contacts).length ? cleanContacts(form.contacts) : null,
         },
       })
-      alert('Thanks! Your band was sent to the Madison Music team for review.')
-      navigate('/bands')
+      showToast('Thanks! Your band was sent to the team for review.', 'success')
+      goBack()
     } catch (err) {
       console.error(err)
-      alert('Sorry, something went wrong. Please try again.')
+      setError(`Sorry, that didn’t go through. ${errorMessage(err)}`)
       setSubmitting(false)
     }
   }
 
   return (
-    <FormShell title="Add Band" onSubmit={handleSubmit} submitLabel="Request New Band"
-      submitDisabled={submitting}>
+    <FormShell error={error} kind="band" title="Add Band" onSubmit={handleSubmit} submitLabel="Request New Band"
+      submitDisabled={submitting || !form.name.trim()}>
       <label className="field">
         <span className="field__label">Name</span>
         <input value={form.name} onChange={setField('name')}
@@ -58,10 +74,9 @@ function AddBandPage() {
         <textarea value={form.description} onChange={setField('description')}
           placeholder="Add description…" />
       </label>
-      <ImageUpload label="Band image (optional)" value={form.image}
-        onChange={(image, imageFile) => setForm((f) => ({ ...f, image, imageFile }))} />
-      <ContactField value={form.contact}
-        onChange={(contact) => setForm((f) => ({ ...f, contact }))} />
+      <PhotoManager label="Band photos (optional)" photos={photos} onChange={setPhotos} />
+      <ContactField value={form.contacts}
+        onChange={(contacts) => setForm((f) => ({ ...f, contacts }))} />
     </FormShell>
   )
 }
