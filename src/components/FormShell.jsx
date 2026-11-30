@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useOverlay } from '../hooks/useOverlay'
 
@@ -17,13 +17,14 @@ function FormShell({ kind, title, onSubmit, submitLabel, submitDisabled = false,
   const titleId = useId()
   // Opened over another page (see App.jsx): step back to it. Otherwise back to Add Music.
   const close = () => (location.state?.background ? navigate(-1) : navigate('/add-music'))
-  useOverlay(true, close) // Escape closes it, and the page behind can't scroll
+  const formRef = useRef(null)
+  useOverlay(true, close, formRef) // Escape closes it, the page behind can't scroll, focus stays inside
 
   return (
     // `e.target === e.currentTarget` makes sure the click was on the dark backdrop itself,
     // not on something inside the form.
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
-      <form className={`modal form-card form-card--${kind}`} onSubmit={onSubmit}
+      <form ref={formRef} className={`modal form-card form-card--${kind}`} onSubmit={onSubmit}
         role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="form-card__header">
           <h2 id={titleId}>{title}</h2>

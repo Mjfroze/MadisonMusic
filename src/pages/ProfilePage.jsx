@@ -47,14 +47,15 @@ function ProfilePage() {
       {/* The top of the page: the photo on the left, sitting on top of a colored card that comes
           out from behind it. The card is a username banner (favorite color, lined up with the
           top of the photo) joined to a bio box (second favorite color) holding the bio and the
-          socials, reaching at least the bottom of the photo. Text turns white on dark colors. */}
+          socials, reaching at least the bottom of the photo. Text turns white on dark colors.
+          On light colors, "theme-light" keeps the text dark even when the site is in dark mode. */}
       <div className="profile__top" style={{ '--photo-size': '240px' }}>
         {/* The round photo (or a gray person icon if there's none). Clicking it asks whether to
             take a new picture with the camera or upload one. */}
         <ProfilePhotoPicker photo={profile.photo} size={240} onChange={(photo) => updateProfile({ photo })} />
         <div className="profile__card">
           <div
-            className={`profile__banner ${isDark(profile.favColor) ? 'profile--on-dark' : ''}`}
+            className={`profile__banner ${isDark(profile.favColor) ? 'profile--on-dark' : 'theme-light'}`}
             style={{ background: profile.favColor }}
           >
             {profile.username ? (
@@ -64,7 +65,7 @@ function ProfilePage() {
             )}
           </div>
           <div
-            className={`profile__text ${isDark(profile.favColor2) ? 'profile--on-dark' : ''}`}
+            className={`profile__text ${isDark(profile.favColor2) ? 'profile--on-dark' : 'theme-light'}`}
             style={{ background: profile.favColor2 }}
           >
             {profile.bio ? (

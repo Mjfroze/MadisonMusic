@@ -74,7 +74,7 @@
 .calendar__nav button:focus-visible,
 .sidebar a:focus-visible,
 .sidebar__close:focus-visible {
-  outline: 2px solid var(--orange);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 /* The placeholder "MM" logo (used in the header and the sidebar):
@@ -84,7 +84,7 @@
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  background: #fff;
+  background: #fff;  /* stays white in dark mode */
   border: 3px solid #000;
   color: var(--red-dark);
 }
@@ -140,6 +140,8 @@
 .sidebar--open {
   transform: translateX(0);
   visibility: visible;
+  /* Visible right away when opening (not after the slide), so keyboard focus can move into it. */
+  transition: transform 0.25s ease, visibility 0s;
 }
 .sidebar__close {
   position: absolute;
@@ -193,7 +195,7 @@
 /* --panel-accent is the box's darker color: used for both the border and the heading strip. */
 .panel--shows { --panel-accent: var(--red-dark); background: var(--pink); border: 3px solid var(--panel-accent); }
 .panel--bands { --panel-accent: #c46a00; background: var(--peach); border: 3px solid var(--panel-accent); } /* dark orange */
-.panel--today { --panel-accent: #1e3a8a; background: #e1e8f7; border: 3px solid var(--panel-accent); } /* dark blue */
+.panel--today { --panel-accent: #1e3a8a; background: var(--tint-blue); border: 3px solid var(--panel-accent); } /* dark blue */
 
 /* The heading strip across the top of each box: the border color fills it, the text is white.
    The negative side margins stretch it past the box's padding so it reaches the borders. */
@@ -246,7 +248,7 @@
   font-size: 1.8rem;
   line-height: 1;
   background: none;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-soft);
   border-radius: 50%;
 }
 /* The drawn left/right arrow inside the month buttons. */
@@ -259,7 +261,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.calendar__nav button:hover { background: #f2f2f2; }
+.calendar__nav button:hover { background: var(--surface-alt); }
 
 /* display: grid with 7 equal columns = one column per weekday. */
 .calendar__grid {
@@ -272,7 +274,7 @@
   padding-bottom: 6px;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #555;
+  color: var(--text-soft);
 }
 /* One day box. A transparent border reserves space so adding a colored border later doesn't shift the layout. */
 .calendar__day {
@@ -284,7 +286,7 @@
   border-radius: 6px;
 }
 .calendar__day--outside { color: var(--muted); }
-.calendar__day--today { font-weight: 800; background: #f3f3f3; border-color: #000; }
+.calendar__day--today { font-weight: 800; background: var(--surface-alt); border-color: var(--ring); }
 
 /* The highlight colors. */
 /* Red box = show; orange box = show by a band the user liked */
@@ -292,7 +294,7 @@
    as the --cal-saved-* variables (orange if none applies). Text always stays black. */
 .calendar__day--show {
   border-color: var(--red);
-  background: #f8dcdd;
+  background: var(--show-fill);
   color: var(--text);
 }
 .calendar__day--liked {
@@ -302,7 +304,7 @@
 }
 /* Today WITH a show keeps its red/orange border and gets the black outline around it. */
 .calendar__day--today.calendar__day--show,
-.calendar__day--today.calendar__day--liked { box-shadow: 0 0 0 3px #000; }
+.calendar__day--today.calendar__day--liked { box-shadow: 0 0 0 3px var(--ring); }
 
 /* A day with shows is a button: undo the browser's button look so it matches the other days. */
 .calendar__cell { position: relative; display: grid; }
@@ -325,6 +327,8 @@ button.calendar__day {
   button.calendar__day:hover { filter: brightness(0.86); }
 }
 button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* Saved days keep their light fill in dark mode, so their number must stay dark (not inherit). */
+button.calendar__day.calendar__day--liked { color: var(--text); }
 /* The short darkening right after a click, and the day whose popup is open. */
 .calendar__day--pressed { filter: brightness(0.78) !important; }
 .calendar__day--open { filter: brightness(0.9); }
@@ -340,7 +344,7 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
   max-width: min(300px, 85vw);
   padding: 12px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06);
   text-align: left;
   animation: day-popup-in 0.16s ease-out;
@@ -353,7 +357,7 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
   width: 16px;
   height: 16px;
   margin-left: -8px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: -1px -1px 0 rgba(0, 0, 0, 0.06);
   transform: rotate(45deg);
 }
@@ -367,7 +371,7 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
   from { opacity: 0; margin-top: -6px; }
   to { opacity: 1; margin-top: 0; }
 }
-.day-popup__date { position: relative; margin: 0 0 8px; font-size: 0.85rem; font-weight: 700; color: #555; }
+.day-popup__date { position: relative; margin: 0 0 8px; font-size: 0.85rem; font-weight: 700; color: var(--text-soft); }
 .day-popup__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 
 /* One show inside the popup: red when not saved, orange when the show, a band or the venue is saved. */
@@ -378,7 +382,7 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
   padding: 6px;
   border: 2px solid var(--red);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   text-decoration: none;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
@@ -398,9 +402,9 @@ button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-off
   border-radius: 8px;
 }
 .show-bubble__text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
-.show-bubble__title { font-weight: 700; color: var(--red-dark); line-height: 1.2; }
+.show-bubble__title { font-weight: 700; color: var(--red-dark-text); line-height: 1.2; }
 .show-bubble--saved .show-bubble__title { color: var(--text); }
-.show-bubble__meta { font-size: 0.85rem; color: #444; }
+.show-bubble__meta { font-size: 0.85rem; color: var(--text-soft); }
 .show-bubble__price { margin-top: 2px; font-size: 0.72rem; padding: 1px 8px; }
 
 /* The little count dot in the corner of a calendar day with shows. */
@@ -430,7 +434,7 @@ button.calendar__day { position: relative; }
   gap: 6px 8px;
   margin: 16px 0 0;
   font-size: 0.9rem;
-  color: #555;
+  color: var(--text-soft);
 }
 /* Tiny colored squares in the calendar's color key. */
 .legend-box {
@@ -440,9 +444,9 @@ button.calendar__day { position: relative; }
   border: 3px solid;
   border-radius: 3px;
 }
-.legend-box--show { border-color: var(--red); background: #f8dcdd; }
+.legend-box--show { border-color: var(--red); background: var(--show-fill); }
 .legend-box--liked { border-color: var(--cal-saved-border, var(--orange)); background: var(--cal-saved-fill, #fde9cf); margin-left: 12px; }
-.legend-box--today { border-color: #000; margin-left: 12px; }
+.legend-box--today { border-color: var(--ring); margin-left: 12px; }
 
 /* ---------- Footer ---------- */
 /* The gray bar at the bottom. */
@@ -468,7 +472,7 @@ button.calendar__day { position: relative; }
 .footer__logo:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .footer__team { justify-self: end; color: rgba(255, 255, 255, 0.85); }
 .footer__team:hover { color: #fff; text-decoration: underline; }
-.footer__team:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+.footer__team:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .footer__help {
   width: 28px;
   height: 28px;
@@ -509,7 +513,7 @@ button.calendar__day { position: relative; }
 /* The "next step" link in an empty box ("See what's coming up →"). */
 .panel__empty a { color: var(--panel-accent, var(--red)); font-style: normal; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .panel__empty a:hover { text-decoration: underline; }
-.panel--bands .panel__empty a { color: #9a5200; }  /* darker orange so it reads well on peach */
+.panel--bands .panel__empty a { color: var(--orange-text); }  /* darker orange so it reads well on peach */
 .panel__title a:hover { opacity: 0.85; }  /* the heading is white on a dark strip, so fade slightly on hover */
 .sidebar a.active { font-weight: 800; }
 /* The page you're on: a white pill with red text. */
@@ -517,7 +521,7 @@ button.calendar__day { position: relative; }
   margin: 6px -10px;
   padding: 10px 14px;
   border-radius: 999px;
-  background: #fff;
+  background: #fff;  /* stays white in dark mode */
   color: var(--red-dark);
   text-decoration: none;
 }
@@ -527,6 +531,9 @@ button.calendar__day { position: relative; }
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -551,8 +558,8 @@ button.calendar__day { position: relative; }
   display: grid;
   place-items: center;
   padding: 8px;
-  background: #d3d3d3;
-  color: #555;
+  background: var(--placeholder-bg);
+  color: var(--text-soft);
   font-size: 0.85rem;
   text-align: center;
 }
@@ -608,9 +615,9 @@ button.calendar__day { position: relative; }
   letter-spacing: 0.03em;
   line-height: 1.4;
 }
-.price-tag--free { background: #2a8a38; }
+.price-tag--free { background: #23782f; }
 a.media-card:hover .media-card__title { text-decoration: underline; }
-a.media-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; border-radius: 6px; }
+a.media-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 6px; }
 
 .music-section + .music-section { margin-top: 28px; }
 /* Boxes holding cards (My Music and the home page's boxes, class panel--cards): cards styled
@@ -680,9 +687,9 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 }
 .detail__text { flex: 1 1 280px; }
 /* The small gray "Add or change photos · Request removal" links under the Back link. */
-.detail .detail__extra { margin-top: -4px; color: #888; font-size: 0.85rem; }
-.detail .detail__extra a { color: #777; font-weight: 500; }
-.detail .detail__extra a:hover { color: var(--red); }
+.detail .detail__extra { margin-top: -4px; color: var(--text-soft); font-size: 0.85rem; }
+.detail .detail__extra a { color: var(--text-soft); font-weight: 500; }
+.detail .detail__extra a:hover { color: var(--red-text); }
 .detail__text h2 { margin: 0 0 8px; font-size: 1.6rem; }
 
 /* ---------- Profile ---------- */
@@ -705,8 +712,8 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
   color: var(--text);
   font-size: 1.2rem;  /* 1.5x the old 0.8rem */
 }
-.edit-button:hover { background: #f0f0f0; }
-.edit-button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.edit-button:hover { background: var(--surface-alt); }
+.edit-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The top of the profile: the photo, and a colored card coming out from behind it.
    --photo-size is set in ProfilePage.jsx. The card starts at the middle of the photo (so its
@@ -748,7 +755,6 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 .profile .profile--on-dark .profile__bio,
 .profile .profile--on-dark a,
 .profile--on-dark .contact-link__handle { color: #fff; }
-.profile .profile--on-dark .profile__bio { opacity: 0.9; }
 .profile--on-dark .profile-add { color: #fff; border-color: rgba(255, 255, 255, 0.6); }
 .profile--on-dark .profile-add:hover { color: #fff; border-color: #fff; }
 
@@ -780,15 +786,15 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
   gap: 10px;
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid #aaa;
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.color-picker__button:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+.color-picker__button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .color-picker__button .social-select__arrow { margin-left: auto; }
 .color-picker__swatch {
   flex: none;
@@ -807,8 +813,8 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
   grid-template-columns: repeat(8, 30px);
   gap: 6px;
   padding: 10px;
-  background: #fff;
-  border: 1px solid #aaa;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
@@ -822,9 +828,9 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 }
 .color-grid__swatch:hover { transform: scale(1.12); }
 .color-grid__swatch[aria-pressed='true'] { outline: 3px solid var(--text); outline-offset: 2px; }
-.color-grid__swatch:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.color-grid__swatch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .profile p { margin: 0 0 10px; font-size: 1.575rem; line-height: 1.4; }  /* 1.5x the old 1.05rem */
-.profile a { color: var(--red); font-weight: 600; }
+.profile a { color: var(--red-text); font-weight: 600; }
 
 /* The clickable profile picture (ProfilePhotoPicker.jsx). */
 .profile-photo {
@@ -843,7 +849,7 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
   transition: filter 0.15s;
 }
 .profile-photo:hover .avatar { filter: brightness(0.9); }
-.profile-photo:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; }
+.profile-photo:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 /* The round camera badge in the bottom-right of the picture. */
 .profile-photo__badge {
   position: absolute;
@@ -902,7 +908,7 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 
 /* Username as a big heading, bio under it in a softer gray. */
 .profile__name { margin: 0 0 8px; font-size: 2.6rem; font-weight: 800; line-height: 1.15; }
-.profile .profile__bio { color: #555; }
+.profile .profile__bio { color: inherit; }  /* full text color: a soft gray failed contrast on some favorite colors */
 
 /* The soft "+ Add …" prompts shown for anything not filled in yet. They open the Edit popup. */
 .profile-add {
@@ -913,15 +919,15 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
   margin: 0 0 10px;
   padding: 6px 14px;
   background: none;
-  border: 2px dashed #b5b5b5;
+  border: 2px dashed var(--border);
   border-radius: 999px;
-  color: #6a6a6a;
+  color: var(--text-soft);
   font-size: 1.35rem;
   font-weight: 600;
   cursor: pointer;
 }
-.profile-add:hover { border-color: var(--red-dark); color: var(--red-dark); }
-.profile-add:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.profile-add:hover { border-color: var(--red-dark-text); color: var(--red-dark-text); }
+.profile-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .profile-add.profile__name-add { font-size: 1.6rem; }
 
 /* The two outlined boxes (Band & Venue, Big Two): side by side on wide screens, stacked on narrow. */
@@ -971,36 +977,36 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 }
 a.fav-card:hover .fav-card__image { transform: translateY(-3px); }
 a.fav-card:hover .fav-card__name { text-decoration: underline; }
-a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; border-radius: 10px; }
+a.fav-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 10px; }
 /* A name the app doesn't know: a music-note tile instead of a photo. */
 .fav-card__image--blank {
   display: grid;
   place-items: center;
   background: var(--peach);
-  color: #c46a00;
+  color: var(--orange-text);
   font-size: 3.5rem;
 }
 .fav-card__label {
-  color: #6a6a6a;
+  color: var(--text-soft);
   font-size: 0.95rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-.fav-card__name { font-size: 1.4rem; font-weight: 700; line-height: 1.2; color: var(--red); }
+.fav-card__name { font-size: 1.4rem; font-weight: 700; line-height: 1.2; color: var(--red-text); }
 /* An empty Big Two slot: a dashed "+" card that opens the Edit popup. */
 .fav-card--empty {
   justify-content: center;
   aspect-ratio: 1;
-  border: 2px dashed #b5b5b5;
+  border: 2px dashed var(--border);
   border-radius: 10px;
   cursor: pointer;
 }
-.fav-card--empty .fav-card__plus { font-size: 2.6rem; line-height: 1; color: #9a9a9a; }
-.fav-card--empty:hover { border-color: var(--red-dark); }
+.fav-card--empty .fav-card__plus { font-size: 2.6rem; line-height: 1; color: var(--muted); }
+.fav-card--empty:hover { border-color: var(--red-dark-text); }
 .fav-card--empty:hover .fav-card__plus,
-.fav-card--empty:hover .fav-card__label { color: var(--red-dark); }
-.fav-card--empty:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.fav-card--empty:hover .fav-card__label { color: var(--red-dark-text); }
+.fav-card--empty:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The My Music button: peach with a dark orange border and black text, centered.
    (".profile" in front makes these win over the general .button styles further down.) */
@@ -1013,7 +1019,7 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   text-align: center;
   text-decoration: none;
   font-size: 1.425rem;  /* 1.5x the old 0.95rem */
-  color: #000;
+  color: var(--text);
   border: 3px solid #c46a00;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
@@ -1029,22 +1035,22 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   font-weight: 700;
   cursor: pointer;
 }
-.button:focus-within,
-.button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.button:has(:focus-visible),
+.button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .button:disabled { opacity: 0.5; cursor: not-allowed; }
-.button--primary { background: #2a8a38; color: #fff; }
-.button--primary:hover { background: #226f2d; }
+.button--primary { background: #23782f; color: #fff; }
+.button--primary:hover { background: #1c6326; }
 .button--peach { background: var(--peach); color: var(--text); }
-.button--peach:hover { background: #f2c185; }
-.button--light { background: #fff; border-color: #aaa; color: var(--text); font-weight: 600; }
-.button--light:hover { background: #f4f4f4; }
+.button--peach:hover { background: var(--peach-hover); }
+.button--light { background: var(--surface); border-color: var(--border); color: var(--text); font-weight: 600; }
+.button--light:hover { background: var(--surface-alt); }
 
 /* A button that looks like a plain underlined link (the "Remove" image button). */
 .link-button {
   background: none;
   border: none;
   padding: 4px;
-  color: var(--red);
+  color: var(--red-text);
   text-decoration: underline;
   font-size: 0.9rem;
 }
@@ -1056,7 +1062,7 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   max-width: 640px;
   margin: 0 auto;
   padding: 18px clamp(16px, 4vw, 32px) 28px;
-  background: #d9d9d9;
+  background: var(--gray);
   border-radius: 8px;
 }
 .form-card__header {
@@ -1065,21 +1071,20 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   justify-content: space-between;
   margin-bottom: 18px;
   padding-bottom: 6px;
-  border-bottom: 1px solid #aaa;
+  border-bottom: 1px solid var(--border);
 }
 .form-card__header h2 { margin: 0; font-size: 1.3rem; }
 /* Add Music form popups (FormShell.jsx): a light shade of their section's color instead of
    gray, with a header line in the full color. */
-.form-card--show { --form-accent: var(--red-dark); background: #fbe4e4; }
-.form-card--band { --form-accent: #c46a00; background: #fdebd5; }
-.form-card--venue { --form-accent: #1e3a8a; background: #e1e8f7; }
+.form-card--show { --form-accent: var(--red-dark); --form-accent-text: var(--red-dark-text); background: var(--tint-red); }
+.form-card--band { --form-accent: #c46a00; --form-accent-text: var(--orange-text); background: var(--tint-orange); }
+.form-card--venue { --form-accent: #1e3a8a; --form-accent-text: var(--blue-text); background: var(--tint-blue); }
 .form-card--show .form-card__header,
 .form-card--band .form-card__header,
 .form-card--venue .form-card__header { border-bottom: 2px solid var(--form-accent); }
 .form-card--show h2,
 .form-card--band h2,
-.form-card--venue h2 { color: var(--form-accent); }
-.form-card--band h2 { color: #9a5200; }  /* darker orange so the title reads well on peach */
+.form-card--venue h2 { color: var(--form-accent-text); }  /* band: darker orange so the title reads well on peach */
 .form-card__section { margin: 8px 0 12px; font-weight: 700; }
 /* A problem shown in red inside a form (instead of a browser alert). */
 .form-card__error {
@@ -1087,8 +1092,8 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   padding: 10px 12px;
   border-left: 4px solid var(--red);
   border-radius: 6px;
-  background: #fff;
-  color: var(--red-dark);
+  background: var(--surface);
+  color: var(--red-dark-text);
   font-weight: 600;
 }
 .form-card__submit {
@@ -1116,7 +1121,7 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   line-height: 1;
   text-decoration: none;
 }
-.close-x:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.close-x:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* One labeled form row (label on top, input below). */
 .field {
@@ -1131,16 +1136,16 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
 .field textarea {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #aaa;
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
   font: inherit;
   color: var(--text);
 }
 .field textarea { min-height: 120px; resize: vertical; }
 .field input:focus-visible,
 .field select:focus-visible,
-.field textarea:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+.field textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 
 /* Contact type dropdown and handle box sit side by side. */
 .contact-field { display: grid; grid-template-columns: minmax(150px, 210px) 1fr auto; gap: 8px; align-items: center; }
@@ -1156,17 +1161,17 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   width: 100%;
   height: 100%;
   padding: 10px 12px;
-  border: 1px solid #aaa;
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.social-select__button:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
-.social-select__placeholder { color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.social-select__arrow { width: 12px; height: 12px; margin-left: auto; flex: none; color: #555; }
+.social-select__button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.social-select__placeholder { color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.social-select__arrow { width: 12px; height: 12px; margin-left: auto; flex: none; color: var(--text-soft); }
 .social-logo { flex: none; display: block; }
 .social-select__list {
   position: absolute;
@@ -1177,9 +1182,9 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   margin: 0;
   padding: 4px;
   list-style: none;
-  border: 1px solid #aaa;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
 }
 .social-select__list:focus { outline: none; }
@@ -1191,7 +1196,7 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   border-radius: 4px;
   cursor: pointer;
 }
-.social-select__option--active { background: #f0f0f0; }
+.social-select__option--active { background: var(--surface-alt); }
 .social-select__option[aria-selected='true'] { font-weight: 700; }
 
 .image-upload {
@@ -1221,7 +1226,7 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
 /* The welcome at the top. */
 .add-music__intro { max-width: 760px; margin: 4px auto 28px; text-align: center; }
 .add-music__intro h2 { margin: 0 0 8px; font-size: 1.9rem; font-weight: 800; }
-.add-music__intro p { margin: 0; color: #555; font-size: 1.1rem; line-height: 1.5; }
+.add-music__intro p { margin: 0; color: var(--text-soft); font-size: 1.1rem; line-height: 1.5; }
 
 /* The three tiles: side by side on wide screens, stacked on narrow ones. */
 .add-tiles {
@@ -1235,14 +1240,14 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   align-items: start;
 }
 /* Each tile's color, matching My Music: Show red, Band orange, Venue blue. */
-.add-tile--red { --tile: var(--red-dark); }
-.add-tile--orange { --tile: #c46a00; --tile-text: #9a5200; }  /* darker orange for small text, so it's easy to read */
-.add-tile--blue { --tile: #1e3a8a; }
+.add-tile--red { --tile: var(--red-dark); --tile-text: var(--red-dark-text); }
+.add-tile--orange { --tile: #c46a00; --tile-text: var(--orange-text); }  /* darker orange for small text, so it's easy to read */
+.add-tile--blue { --tile: #1e3a8a; --tile-text: var(--blue-text); }
 .add-tile {
   overflow: hidden;
   border: 3px solid var(--tile);
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
   transition: transform 0.15s, box-shadow 0.15s;
 }
@@ -1296,10 +1301,10 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
 }
 .add-tile__add span { font-size: 1.4rem; line-height: 1; }
 .add-tile__add:hover { filter: brightness(1.12); }
-.add-tile__add:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.add-tile__add:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 /* The other actions: smaller links, a thin line between each. */
 .add-tile__more { list-style: none; margin: 12px 0 0; padding: 0; }
-.add-tile__more li + li { border-top: 1px solid #e4e4e4; }
+.add-tile__more li + li { border-top: 1px solid var(--divider); }
 .add-tile__link {
   display: flex;
   flex-direction: column;
@@ -1310,15 +1315,15 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
   text-decoration: none;
 }
 .add-tile__link-label { font-weight: 700; color: var(--tile-text, var(--tile)); }
-.add-tile__link-hint { font-size: 0.88rem; color: #666; }
-.add-tile__link:hover { background: #f5f5f5; }
+.add-tile__link-hint { font-size: 0.88rem; color: var(--text-soft); }
+.add-tile__link:hover { background: var(--surface-alt); }
 .add-tile__link:hover .add-tile__link-label { text-decoration: underline; }
-.add-tile__link:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.add-tile__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The "what happens next" note at the bottom. */
 .add-music__note {
   margin: 32px auto 8px;
-  color: #555;
+  color: var(--text-soft);
   font-style: italic;
   font-size: 1rem;
   text-align: center;
@@ -1334,7 +1339,7 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
 
 
 /* Links inside the detail pages (band/venue/show) share the app's red. */
-.detail__text a { color: var(--red); font-weight: 600; }
+.detail__text a { color: var(--red-text); font-weight: 600; }
 
 /* =====================================================
    The Back link
@@ -1344,12 +1349,12 @@ a.fav-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px
 .back-link {
   display: inline-block;
   margin-top: 8px;
-  color: var(--red);
+  color: var(--red-text);
   font-weight: 600;
   text-decoration: none;
 }
 .back-link:hover { text-decoration: underline; }
-.back-link:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+.back-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 
 /* The Back link is sometimes a <button>; make it look the same as the link version. */
 button.back-link {
@@ -1387,16 +1392,16 @@ button.back-link {
 .admin__tabs { display: flex; gap: 6px; }
 .admin__tab {
   padding: 8px 18px;
-  border: 2px solid var(--red-dark);
+  border: 2px solid var(--red-dark-text);
   border-radius: 999px;
-  background: #fff;
-  color: var(--red-dark);
+  background: var(--surface);
+  color: var(--red-dark-text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
-.admin__tab[aria-pressed='true'] { background: var(--red-dark); color: #fff; }
-.admin__tab:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.admin__tab[aria-pressed='true'] { background: var(--red-dark); border-color: var(--red-dark); color: #fff; }
+.admin__tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The summary bar: "4 pending · 2 shows · 1 band · 1 venue · Oldest: 3 days ago". */
 .admin__summary {
@@ -1407,15 +1412,15 @@ button.back-link {
   margin: 0 0 14px;
   padding: 12px 16px;
   border-radius: 10px;
-  background: #f4f4f4;
+  background: var(--surface-alt);
   font-size: 0.95rem;
 }
 .admin__dot { display: inline-flex; align-items: center; gap: 6px; }
 .admin__dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
-.admin__dot--show { color: var(--red-dark); }
-.admin__dot--band { color: #9a5200; }
-.admin__dot--venue { color: #1e3a8a; }
-.admin__oldest { margin-left: auto; color: #555; }
+.admin__dot--show { color: var(--red-dark-text); }
+.admin__dot--band { color: var(--orange-text); }
+.admin__dot--venue { color: var(--blue-text); }
+.admin__oldest { margin-left: auto; color: var(--text-soft); }
 
 /* The Filter button, the "Showing: …" line next to it, and the filter popup under it. */
 .admin-filter { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 18px; }
@@ -1424,17 +1429,17 @@ button.back-link {
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  border: 2px solid #333;
+  border: 2px solid var(--text-soft);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 .admin-filter__button:hover,
-.admin-filter__button[aria-expanded='true'] { background: #f2f2f2; }
-.admin-filter__button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.admin-filter__button[aria-expanded='true'] { background: var(--surface-alt); }
+.admin-filter__button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .admin-filter__button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 .admin-filter__badge {
   min-width: 20px;
@@ -1447,7 +1452,7 @@ button.back-link {
   color: #fff;
   font-size: 0.75rem;
 }
-.admin-filter__showing { display: flex; align-items: center; gap: 10px; margin: 0; color: #555; }
+.admin-filter__showing { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text-soft); }
 .admin-filter__popup {
   position: absolute;
   top: calc(100% + 8px);
@@ -1456,22 +1461,22 @@ button.back-link {
   width: min(500px, 92vw);
   padding: 16px 18px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 .admin-filter__section { margin: 0 0 14px; padding: 0; border: none; }
 .admin-filter__section legend { margin-bottom: 8px; padding: 0; font-weight: 800; }
 .admin-filter__options { display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-filter__options .admin-filter__option { flex: none; padding: 6px 14px; }  /* natural width */
-.admin-filter__footer { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid #e4e4e4; }
+.admin-filter__footer { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--divider); }
 
 /* Updates: "Now" next to "Requested", with changed values highlighted. */
 .admin__compare { width: 100%; margin: 0 0 14px; border-collapse: collapse; font-size: 0.95rem; }
 .admin__compare th,
 .admin__compare td { padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-.admin__compare thead th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #555; }
+.admin__compare thead th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-soft); }
 .admin__compare tbody th { width: 1%; white-space: nowrap; overflow-wrap: normal; font-weight: 700; }  /* as wide as its label, never split mid-word */
-.admin__compare tbody tr + tr { border-top: 1px solid rgba(0, 0, 0, 0.1); }
+.admin__compare tbody tr + tr { border-top: 1px solid var(--divider); }
 .admin__changed { background: #fff6bf; border-radius: 6px; font-weight: 600; }
 
 /* Contacts with their logos. */
@@ -1494,8 +1499,8 @@ button.back-link {
   border-radius: 8px;
 }
 .admin__history-name { font-weight: 600; overflow-wrap: anywhere; }
-.admin__history-date { color: #555; font-size: 0.85rem; }
-.admin__history-by { color: #444; font-size: 0.9rem; white-space: nowrap; }
+.admin__history-date { color: var(--text-soft); font-size: 0.85rem; }
+.admin__history-by { color: var(--text-soft); font-size: 0.9rem; white-space: nowrap; }
 .admin__status {
   padding: 2px 10px;
   border-radius: 999px;
@@ -1526,9 +1531,9 @@ button.back-link {
 .admin__card { padding: 16px 20px; background: var(--gray); border-radius: 8px; }
 /* Color-coded by kind, matching the rest of the site: show red, band orange, venue blue.
    A border in the full color, a light fill, and a colored "Show · New" pill. */
-.admin__card--show { --admin-accent: var(--red-dark); background: #fbe4e4; }
-.admin__card--band { --admin-accent: #c46a00; background: #fdebd5; }
-.admin__card--venue { --admin-accent: #1e3a8a; background: #e1e8f7; }
+.admin__card--show { --admin-accent: var(--red-dark); background: var(--tint-red); }
+.admin__card--band { --admin-accent: #c46a00; background: var(--tint-orange); }
+.admin__card--venue { --admin-accent: #1e3a8a; background: var(--tint-blue); }
 .admin__card.admin__card--show,
 .admin__card.admin__card--band,
 .admin__card.admin__card--venue {
@@ -1542,7 +1547,7 @@ button.back-link {
   gap: 10px;
   margin: 0 0 8px;
   font-size: 0.85rem;
-  color: #555;
+  color: var(--text-soft);
 }
 .admin__kind {
   padding: 2px 10px;
@@ -1559,7 +1564,7 @@ button.back-link {
 .admin__data dd { margin: 0; overflow-wrap: anywhere; }
 .admin__image { width: 140px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; }
 .admin__actions { display: flex; gap: 10px; }
-.admin__error { color: var(--red); font-weight: 600; }
+.admin__error { color: var(--red-text); font-weight: 600; }
 
 /* =====================================================
    Photo carousel (Carousel.jsx)
@@ -1626,14 +1631,14 @@ button.back-link {
   bottom: 14px;
   transform: translateX(-50%);
   display: flex;
-  gap: 8px;
+  gap: 10px;
   max-width: 90%;
   flex-wrap: wrap;
   justify-content: center;
 }
 .carousel__dot {
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
   padding: 0;
   border: 2px solid #fff;
   border-radius: 50%;
@@ -1664,7 +1669,7 @@ button.back-link {
 .carousel__count { right: 12px; }
 .carousel__badge { left: 12px; }
 .carousel__arrow:focus-visible,
-.carousel__dot:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.carousel__dot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Full-width banner across the top of band, venue and show pages. */
 .carousel--hero {
@@ -1705,11 +1710,13 @@ button.back-link {
 .browser__search input {
   width: 100%;
   padding: 9px 12px;
-  border: 1px solid #aaa;
+  border: 1px solid var(--border);
   border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
 }
-.browser__search input:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+.browser__search input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* Only the list scrolls, not the whole page. */
 .browser__list ul {
   flex: 1;
@@ -1750,7 +1757,7 @@ button.back-link {
   transition: filter 0.2s ease;
 }
 .browser-row:hover::before { filter: blur(1px) brightness(0.7) saturate(1.2); }
-.browser-row:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.browser-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* The selected band: a red outline drawn ON TOP of the photo (::after), plus a brighter photo. */
 .browser-row[aria-current='true']::after {
   content: '';
@@ -1795,8 +1802,8 @@ button.back-link {
   gap: 12px 20px;
 }
 .browser__name { margin: 0 0 2px; font-size: 1.6rem; }
-.browser__meta { margin: 0; color: #555; }
-.browser__meta a { color: var(--red); font-weight: 600; }
+.browser__meta { margin: 0; color: var(--text-soft); }
+.browser__meta a { color: var(--red-text); font-weight: 600; }
 .browser__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .browser__actions .button { text-decoration: none; }
 
@@ -1843,9 +1850,9 @@ button.back-link {
   align-items: center;
   gap: 6px;
   padding: 7px;
-  border: 1px solid #bbb;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font-weight: 700;
   font-size: 0.9rem;
@@ -1858,10 +1865,10 @@ button.back-link {
   stroke-width: 2;
 }
 .fav-button span { padding-right: 6px; }
-.fav-button:hover { border-color: var(--red); color: var(--red); }
-.fav-button--on { border-color: var(--red); color: var(--red); }
-.fav-button--on svg { fill: var(--red); stroke: var(--red); }
-.fav-button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.fav-button:hover { border-color: var(--red-text); color: var(--red-text); }
+.fav-button--on { border-color: var(--red-text); color: var(--red-text); }
+.fav-button--on svg { fill: var(--red-text); stroke: var(--red-text); }
+.fav-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Short pop-up messages (Toast.jsx), e.g. after tapping a heart, floating at the bottom center. */
 .toast {
   position: fixed;
@@ -1879,7 +1886,7 @@ button.back-link {
   pointer-events: none;
 }
 .toast span { margin-right: 6px; color: #ff6b6b; }
-.toast--success { background: #2a8a38; }
+.toast--success { background: #23782f; }
 .toast--error { background: var(--red-dark); }  /* the red heart in "♥ Saved to My Music" */
 @keyframes toast-in {
   from { opacity: 0; transform: translate(-50%, 10px); }
@@ -1907,8 +1914,8 @@ button.back-link {
 /* The profile's picture cards hold their heart the same way. */
 .fav-card-wrap { position: relative; min-width: 0; }
 .fav-card-wrap .fav-card { width: 100%; }
-.section-count { font-weight: 400; color: #666; }
-.empty-note a { color: var(--red); font-weight: 600; font-style: normal; }
+.section-count { font-weight: 400; color: var(--text-soft); }
+.empty-note a { color: var(--red-text); font-weight: 600; font-style: normal; }
 
 /* =====================================================
    Calendar month / year jump
@@ -1922,9 +1929,9 @@ button.back-link {
 }
 .calendar__select {
   padding: 6px 10px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 1.2rem;
@@ -1951,17 +1958,17 @@ button.back-link {
   cursor: pointer;
 }
 /* Keyboard focus lands on the invisible select, so show the focus ring on the visible box. */
-.calendar__month-pick:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
+.calendar__month-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .calendar__select:hover { border-color: var(--red); }
-.calendar__select:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.calendar__select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* The Today button is NOT inside .calendar__nav's round-button rule because it has a class. */
 .calendar__nav .calendar__today {
   width: auto;
   height: auto;
   padding: 7px 14px;
-  border: 1px solid var(--red);
+  border: 1px solid var(--red-text);
   border-radius: 999px;
-  color: var(--red);
+  color: var(--red-text);
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -1984,7 +1991,7 @@ button.back-link {
   flex-direction: column;
   overflow: hidden;
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 .photo-tile__img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
@@ -1999,7 +2006,7 @@ button.back-link {
   font-size: 0.75rem;
   font-weight: 700;
 }
-.photo-tile__badge--new { left: auto; right: 6px; background: #2a8a38; }
+.photo-tile__badge--new { left: auto; right: 6px; background: #23782f; }
 .photo-tile__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; padding: 6px; }
 .photo-tile__btn {
   padding: 2px 4px;
@@ -2012,10 +2019,10 @@ button.back-link {
   text-decoration: underline;
   cursor: pointer;
 }
-.photo-tile__btn--danger { color: var(--red); }
+.photo-tile__btn--danger { color: var(--red-text); }
 .photo-tile__btn:focus-visible,
 .photo-tile__btn:focus-within,
-.photo-tile--add:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
+.photo-tile--add:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* The "+ Add photos" tile. */
 .photo-tile--add {
   height: 100%;
@@ -2023,15 +2030,15 @@ button.back-link {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border: 2px dashed #888;
-  background: #f4f4f4;
+  border: 2px dashed var(--border);
+  background: var(--surface-alt);
   box-shadow: none;
   font-weight: 700;
   cursor: pointer;
 }
-.photo-tile--add:hover { border-color: var(--red); color: var(--red); }
+.photo-tile--add:hover { border-color: var(--red-text); color: var(--red-text); }
 .photo-tile__plus { font-size: 2rem; line-height: 1; }
-.photo-summary { margin: -4px 0 0; font-size: 0.9rem; color: #444; }
+.photo-summary { margin: -4px 0 0; font-size: 0.9rem; color: var(--text-soft); }
 
 /* Admin: a wrapping row of photo thumbnails. */
 .admin__images { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2047,11 +2054,11 @@ button.back-link {
   top: 50%;
   transform: translateY(-50%);
   font-weight: 700;
-  color: #555;
+  color: var(--text-soft);
   pointer-events: none; /* clicks go through to the input */
 }
 .field .price-input input { padding-left: 26px; }
-.field__hint { font-size: 0.8rem; color: #555; }
+.field__hint { font-size: 0.8rem; color: var(--text-soft); }
 
 /* =====================================================
    Upcoming / Past / All tabs above a slideshow list (MediaBrowser `filters`)
@@ -2060,23 +2067,23 @@ button.back-link {
 .browser__filter {
   flex: 1;
   padding: 7px 4px;
-  border: 1px solid #aaa;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 0.85rem;
   white-space: nowrap; /* keep "Upcoming 2" on one line */
   font-weight: 600;
 }
-.browser__filter:hover { border-color: var(--red); }
+.browser__filter:hover { border-color: var(--red-text); }
 .browser__filter[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: #fff; }
-.browser__filter:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.browser__filter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .browser__filter-count { font-weight: 400; opacity: 0.8; }
 /* Shown on the right when a tab has nothing in it (e.g. no past shows yet). */
 .browser__stage--empty {
   justify-content: center;
-  border: 2px dashed #ccc;
+  border: 2px dashed var(--border-soft);
   border-radius: 10px;
 }
 
@@ -2095,13 +2102,13 @@ button.back-link {
   height: 32px;
   border: none;
   border-radius: 50%;
-  background: #eee;
-  color: var(--red);
+  background: var(--surface-alt);
+  color: var(--red-text);
   font-size: 1.3rem;
   line-height: 1;
   cursor: pointer;
 }
-.band-row__remove:hover { background: #fde3e3; }
+.band-row__remove:hover { background: var(--tint-red); }
 .add-bubble {
   align-self: flex-start;
   display: inline-flex;
@@ -2109,20 +2116,20 @@ button.back-link {
   gap: 6px;
   margin-top: 8px;
   padding: 6px 14px 6px 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-soft);
   border-radius: 999px;
-  background: #f4f4f4;
+  background: var(--surface-alt);
   color: var(--text);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 }
-.add-bubble:hover { border-color: var(--red); color: var(--red); }
+.add-bubble:hover { border-color: var(--red-text); color: var(--red-text); }
 .add-bubble__icon { width: 20px; height: 20px; color: var(--red); }
 .band-row__remove:focus-visible,
-.add-bubble:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
-.field__note { margin: 0 0 4px; font-size: 0.9rem; color: #444; }
+.add-bubble:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.field__note { margin: 0 0 4px; font-size: 0.9rem; color: var(--text-soft); }
 
 /* =====================================================
    The round "+" next to the list search box, and its "Add show?" popup (AddPrompt.jsx)
@@ -2134,17 +2141,17 @@ button.back-link {
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 2px solid #555;
+  border: 2px solid var(--text-soft);
   border-radius: 50%;
-  background: #d9d9d9;
-  color: #333;
+  background: var(--gray);
+  color: var(--text);
   cursor: pointer;
   transition: background-color 0.12s;
 }
 .add-prompt__plus { width: 16px; height: 16px; display: block; }
 .add-prompt__button:hover,
-.add-prompt__button[aria-expanded='true'] { background: #b9b9b9; }
-.add-prompt__button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.add-prompt__button[aria-expanded='true'] { background: var(--border-soft); }
+.add-prompt__button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The gray speech bubble under the button. ::before is its point, aiming up at the "+". */
 .add-prompt__popup {
@@ -2155,9 +2162,9 @@ button.back-link {
   width: max-content;
   min-width: 170px;
   padding: 14px 40px 14px 16px;
-  border: 2px solid #555;
+  border: 2px solid var(--popup-border);
   border-radius: 12px;
-  background: #e6e6e6;
+  background: var(--popup-bg);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
   animation: day-popup-in 0.16s ease-out;
 }
@@ -2168,9 +2175,9 @@ button.back-link {
   right: 15px;
   width: 14px;
   height: 14px;
-  border-top: 2px solid #555;
-  border-left: 2px solid #555;
-  background: #e6e6e6;
+  border-top: 2px solid var(--popup-border);
+  border-left: 2px solid var(--popup-border);
+  background: var(--popup-bg);
   transform: rotate(45deg);
 }
 .add-prompt__close {
@@ -2185,14 +2192,14 @@ button.back-link {
   display: grid;
   place-items: center;
   background: none;
-  color: #333;
+  color: var(--text);
   cursor: pointer;
 }
-.add-prompt__close:hover { background: rgba(0, 0, 0, 0.1); }
+.add-prompt__close:hover { background: var(--surface-alt); }
 .add-prompt__x { width: 14px; height: 14px; display: block; }
 .add-prompt__close:focus-visible,
-.add-prompt__choice:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
-.add-prompt__text { margin: 0 0 10px; font-weight: 700; color: #222; }
+.add-prompt__choice:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.add-prompt__text { margin: 0 0 10px; font-weight: 700; color: var(--text); }
 /* The Yes (green) and No (red) bubbles. */
 .add-prompt__choices { display: flex; gap: 8px; }
 .add-prompt__choice {
@@ -2210,10 +2217,10 @@ button.back-link {
   transition: background-color 0.12s, color 0.12s;
 }
 /* Outlined in dark green / dark red; hovering fills them in with that dark color. */
-.add-prompt__choice--yes { border-color: #1d6327; color: #1d6327; }
-.add-prompt__choice--no { border-color: var(--red-dark); color: var(--red-dark); }
-.add-prompt__choice--yes:hover { background: #1d6327; color: #fff; }
-.add-prompt__choice--no:hover { background: var(--red-dark); color: #fff; }
+.add-prompt__choice--yes { border-color: var(--green-text); color: var(--green-text); }
+.add-prompt__choice--no { border-color: var(--red-dark-text); color: var(--red-dark-text); }
+.add-prompt__choice--yes:hover { background: #1d6327; border-color: #1d6327; color: #fff; }
+.add-prompt__choice--no:hover { background: var(--red-dark); border-color: var(--red-dark); color: #fff; }
 
 /* =====================================================
    Footer "Contact" button and the Contact popup (ContactModal.jsx)
@@ -2227,7 +2234,7 @@ button.back-link {
   cursor: pointer;
 }
 .footer__contact:hover { text-decoration: underline; }
-.footer__contact:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+.footer__contact:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 
 /* Centers the popup on the screen (the shared backdrop otherwise lines popups up at the top). */
 .modal-backdrop--center { align-items: center; }
@@ -2237,9 +2244,10 @@ button.back-link {
   width: min(460px, 100%);
   margin: auto;
   padding: 26px 26px 20px;
-  border: 2px solid #555;
+  border: 2px solid var(--popup-border);
   border-radius: 14px;
-  background: #e6e6e6;
+  background: var(--popup-bg);
+  color: var(--text);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
   font-size: 1rem;
   line-height: 1.45;
@@ -2252,14 +2260,14 @@ button.back-link {
   padding: 0;
   border: none;
   background: none;
-  color: var(--red);
+  color: var(--red-text);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
 }
-.contact-modal__email:hover { color: var(--red-dark); }
-.contact-modal__email:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 3px; }
-.contact-modal__note { margin: 0; font-size: 0.85rem; font-style: italic; color: #444; }
+.contact-modal__email:hover { color: var(--red-dark-text); }
+.contact-modal__email:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+.contact-modal__note { margin: 0; font-size: 0.85rem; font-style: italic; color: var(--text-soft); }
 
 /* The red X in the top-right corner. Hovering shows a red ring around its circle. */
 .contact-modal__close {
@@ -2274,13 +2282,13 @@ button.back-link {
   border: 2px solid transparent;
   border-radius: 50%;
   background: none;
-  color: var(--red);
+  color: var(--red-text);
   cursor: pointer;
   transition: border-color 0.12s;
 }
 .contact-modal__close svg { width: 16px; height: 16px; display: block; }
 .contact-modal__close:hover { border-color: var(--red); }
-.contact-modal__close:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.contact-modal__close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The "Email …?" bubble under a clicked email. ::before is its point, aiming up at the email. */
 .email-prompt {
@@ -2290,9 +2298,9 @@ button.back-link {
   z-index: 1;
   width: max-content;
   padding: 12px 14px;
-  border: 2px solid #555;
+  border: 2px solid var(--popup-border);
   border-radius: 12px;
-  background: #f4f4f4;
+  background: var(--popup-bg-raised);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
   animation: day-popup-in 0.16s ease-out;
 }
@@ -2303,17 +2311,17 @@ button.back-link {
   left: 24px;
   width: 14px;
   height: 14px;
-  border-top: 2px solid #555;
-  border-left: 2px solid #555;
-  background: #f4f4f4;
+  border-top: 2px solid var(--popup-border);
+  border-left: 2px solid var(--popup-border);
+  background: var(--popup-bg-raised);
   transform: rotate(45deg);
 }
-.email-prompt__text { position: relative; margin: 0 0 10px; font-weight: 700; color: #222; }
+.email-prompt__text { position: relative; margin: 0 0 10px; font-weight: 700; color: var(--text); }
 
 /* The Help popup (HelpModal.jsx) uses the Contact popup's box and red X. */
 .help-modal__title { margin: 0 32px 10px 0; font-size: 1.2rem; }
 .help-modal__page { margin: 0 0 12px; }
-.help-modal__nav { margin: 0; font-size: 0.9rem; color: #333; }
+.help-modal__nav { margin: 0; font-size: 0.9rem; color: var(--text); }
 .footer__help { cursor: pointer; }
 .footer__help:hover { background: rgba(255, 255, 255, 0.15); }
 
@@ -2324,14 +2332,138 @@ button.back-link {
   padding: 0;
   border: none;
   background: none;
-  color: var(--red);
+  color: var(--red-text);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }
-.contact-link__handle:hover { color: var(--red-dark); }
-.contact-link__handle:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 3px; }
+.contact-link__handle:hover { color: var(--red-dark-text); }
+.contact-link__handle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
 /* The question bubble reuses the Contact popup's "Email …?" bubble; these make its parts stack. */
 .contact-link .email-prompt__text { display: block; }
 .contact-link .add-prompt__choices { display: flex; }
+
+/* =====================================================
+   Skip link (Layout.jsx): hidden until a keyboard user presses Tab on a new page, then it
+   appears in the top-left corner and jumps straight past the header to the page content.
+   ===================================================== */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 300;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: #1a1a1a;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; outline: 3px solid #b35c00; outline-offset: 2px; }
+.main:focus { outline: none; }  /* the skip link moves focus here; no ring around the whole page */
+
+/* =====================================================
+   Accessibility settings in Edit Profile (EditProfileModal.jsx)
+   ===================================================== */
+.a11y-settings { margin: 0 0 16px; padding: 0; border: none; }
+.a11y-settings legend { padding: 0; margin-bottom: 6px; font-size: 0.9rem; font-weight: 600; }
+/* Theme: three radio buttons drawn as one row of pills. The real radio is visually hidden
+   (still there for the keyboard and screen readers); its label is the pill. */
+.theme-choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-choice__option { position: relative; }
+.theme-choice__option label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.theme-choice__option label svg { width: 18px; height: 18px; flex: none; }
+.theme-choice__option input:checked + label {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+.theme-choice__option input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* A normal checkbox with its label and a hint line. */
+.a11y-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.a11y-check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--red-dark); flex: none; }
+.a11y-check span { display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+.a11y-check small { font-weight: 400; font-size: 0.85rem; color: var(--text-soft); }
+.a11y-settings .field__hint { display: block; margin-top: 6px; }
+
+/* =====================================================
+   Slideshow pause / play button (Carousel.jsx). Auto-sliding content needs a way to stop it.
+   ===================================================== */
+.carousel__pause {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.carousel__pause svg { width: 16px; height: 16px; fill: currentColor; }
+.carousel__pause:hover { background: var(--red); }
+.carousel__pause:focus-visible { outline: 2px solid #ffd27a; outline-offset: 2px; }
+
+/* The small heart on calendar days with something saved, so they differ by more than color. */
+.calendar__heart {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font-size: 0.8rem;
+  line-height: 1;
+  color: var(--cal-saved-border, var(--orange));
+}
+.legend-heart { color: var(--cal-saved-border, var(--orange)); }
+
+/* =====================================================
+   Dark mode touch-ups. Most of dark mode comes from the variables in index.css; these are the
+   few spots where a fixed color or a shadow needed a different answer on a dark page.
+   ===================================================== */
+/* Shadows barely show on black, so boxes get a thin edge instead. */
+:root[data-theme='dark'] .calendar,
+:root[data-theme='dark'] .toast { border: 1px solid #3a3a3a; }
+:root[data-theme='dark'] .day-popup,
+:root[data-theme='dark'] .admin-filter__popup { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px #444; }
+:root[data-theme='dark'] .day-popup::before { box-shadow: -1px -1px 0 #444; }
+/* Show days: a brighter red edge, and hovering lightens instead of darkening. */
+:root[data-theme='dark'] .calendar__day--show,
+:root[data-theme='dark'] .legend-box--show { border-color: #e0393f; }
+@media (hover: hover) {
+  :root[data-theme='dark'] button.calendar__day--show:hover { filter: brightness(1.3); }
+  :root[data-theme='dark'] div.calendar__day:hover { background-color: rgba(255, 255, 255, 0.07); }
+}
+/* Links and "Browse for more" in the colored boxes use a lighter shade of the box's color. */
+:root[data-theme='dark'] .panel--shows .panel__empty a { color: var(--red-dark-text); }
+:root[data-theme='dark'] .panel--today .panel__empty a { color: var(--blue-text); }
+:root[data-theme='dark'] .panel--red { --panel-accent-text: var(--red-dark-text); }
+:root[data-theme='dark'] .panel--orange { --panel-accent-text: var(--orange-text); }
+:root[data-theme='dark'] .panel--blue { --panel-accent-text: var(--blue-text); }
+:root[data-theme='dark'] .browse-card__circle {
+  border-color: var(--panel-accent-text, var(--muted));
+  color: var(--panel-accent-text, var(--muted));
+}
+:root[data-theme='dark'] .browse-card .media-card__title { color: var(--panel-accent-text, inherit); }
+:root[data-theme='dark'] a.browse-card:hover .browse-card__circle { background: rgba(255, 255, 255, 0.06); }
+/* The gray "No image" circle behind the default profile icon. */
+:root[data-theme='dark'] .avatar { background: #3a3a3a; color: #9a9a9a; }
+:root[data-theme='dark'] .profile-photo .avatar { border-color: #555; }
+/* Admin: the yellow "changed" highlight, and the dimmed submit button. */
+:root[data-theme='dark'] .admin__changed { background: #4a4210; }
+:root[data-theme='dark'] .form-card__submit:disabled { background: #2f4a33; color: #9fbfa4; }
