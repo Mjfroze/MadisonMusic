@@ -3,24 +3,125 @@
    Page-specific styles live in App.css.
    ========================================================================== */
 
-/* CSS variables: named values you reuse as var(--name). Change a color here and it changes everywhere. */
+/* CSS variables: named values you reuse as var(--name). Change a color here and it changes everywhere.
+   LIGHT and DARK THEMES: the first block is the normal (light) look. The second block,
+   :root[data-theme='dark'], swaps the same names for dark values. The theme is picked in
+   Edit Profile > Accessibility, and useTheme.js puts data-theme="dark" on <html>.
+   So in App.css, use these variables (not fixed colors like #fff) for anything that
+   should change in dark mode. */
 :root {
+  /* Brand colors (the same in both themes, used as backgrounds behind white text) */
   --red: #c5050c;          /* Badger red - sidebar, show highlights */
   --red-dark: #9b0000;
+  --orange: #f08a00;       /* Liked-band highlight */
+
+  /* Page and boxes */
+  --bg: #ffffff;           /* the page */
+  --surface: #ffffff;      /* cards, popups, inputs */
+  --surface-alt: #f4f4f4;  /* hover / subtle gray areas */
+  --gray: #d9d9d9;         /* form cards, list panel */
   --pink: #f4a5a5;         /* Upcoming shows panel */
   --peach: #f8d0a0;        /* Spotlighted bands panel */
-  --orange: #f08a00;       /* Liked-band highlight */
-  --gray: #d9d9d9;
+  --peach-hover: #f2c185;
+  --tint-red: #fbe4e4;     /* light shades behind show / band / venue forms and admin cards */
+  --tint-orange: #fdebd5;
+  --tint-blue: #e1e8f7;
+  --show-fill: #f8dcdd;    /* calendar days with a show */
+  --popup-bg: #e6e6e6;     /* the gray speech-bubble popups (Add show?, Contact, Help) */
+  --popup-bg-raised: #f4f4f4;
+  --popup-border: #555;
+  --placeholder-bg: #d3d3d3; /* "No image available" box */
+
+  /* Text */
   --text: #1a1a1a;
-  --muted: #9a9a9a;
-  --bg: #ffffff;
+  --text-soft: #555;       /* secondary text (dates, hints). #555 on white = 7.5:1 contrast */
+  --muted: #767676;        /* the lightest gray that still passes 4.5:1 on white */
+  --red-text: var(--red);  /* red LINKS / text (lighter in dark mode so it stays readable) */
+  --red-dark-text: var(--red-dark);
+  --orange-text: #9a5200;
+  --blue-text: #1e3a8a;
+  --green-text: #1d6327;
+
+  /* Lines */
+  --border: #8a8a8a;       /* input and button edges (3:1 against white, as WCAG asks) */
+  --border-soft: #ccc;     /* decorative lines */
+  --divider: #e4e4e4;
+  --ring: #000;            /* the outline around today's date */
+  /* Keyboard focus outline. A dark orange: the old bright orange was too faint on white. */
+  --focus: #b35c00;
+
   --font: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
 
   font-family: var(--font);
   color: var(--text);
   background: var(--bg);
-  color-scheme: light;
+  color-scheme: light;     /* light scrollbars, dropdowns and date pickers */
 }
+
+/* DARK THEME: the same names with dark values. */
+:root[data-theme='dark'] {
+  --bg: #121212;
+  --surface: #1e1e1e;
+  --surface-alt: #2a2a2a;
+  --gray: #262626;
+  --pink: #3b1517;
+  --peach: #3d2812;
+  --peach-hover: #4d3318;
+  --tint-red: #34181a;
+  --tint-orange: #352616;
+  --tint-blue: #18213a;
+  --show-fill: #4a1a1c;
+  --popup-bg: #2a2a2a;
+  --popup-bg-raised: #333;
+  --popup-border: #8a8a8a;
+  --placeholder-bg: #2e2e2e;
+
+  --text: #ececec;
+  --text-soft: #b5b5b5;
+  --muted: #8f8f8f;
+  --red-text: #ff7a7a;
+  --red-dark-text: #ff9a9a;
+  --orange-text: #ffb366;
+  --blue-text: #9fb8ff;
+  --green-text: #6fd17f;
+
+  --border: #6a6a6a;
+  --border-soft: #4a4a4a;
+  --divider: #333;
+  --ring: #fff;
+  --focus: #ffb347;
+
+  color-scheme: dark;      /* dark scrollbars, dropdowns and date pickers */
+}
+
+/* "LIGHT ISLANDS": boxes that keep a light background even in dark mode (the profile boxes in a
+   light favorite color, saved calendar days, saved show cards). They switch the text variables
+   back to the light-theme values so their text stays dark and readable. */
+.theme-light,
+.calendar__day--liked,
+.show-bubble--saved {
+  --surface: #ffffff;
+  --surface-alt: #f4f4f4;
+  --popup-bg: #e6e6e6;
+  --popup-bg-raised: #f4f4f4;
+  --popup-border: #555;
+  --text: #1a1a1a;
+  --text-soft: #555;
+  --muted: #767676;
+  --red-text: #c5050c;
+  --red-dark-text: #9b0000;
+  --orange-text: #9a5200;
+  --blue-text: #1e3a8a;
+  --green-text: #1d6327;
+  --border: #8a8a8a;
+  --focus: #b35c00;
+}
+.theme-light { color: var(--text); color-scheme: light; }
+
+/* The header, footer and sidebar are dark red, so their focus outline is a pale yellow. */
+.header,
+.footer,
+.sidebar { --focus: #ffd27a; }
 
 /* border-box makes padding and borders count INSIDE an element's width, so boxes don't grow unexpectedly. */
 * { box-sizing: border-box; }
@@ -34,8 +135,35 @@ html, body, #root {
 body {
   margin: 0;
   background: var(--bg);
+  color: var(--text);
 }
 
 /* Links take the surrounding text color; buttons use the page font and show a pointer cursor. */
 a { color: inherit; }
 button { font-family: inherit; cursor: pointer; }
+
+/* A visible outline for ANY control reached with the keyboard (Tab). Many controls in App.css
+   set their own; this catches the rest so nothing is ever focused invisibly. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* REDUCED MOTION: turns off animations and slides for people whose device asks for less motion,
+   or who chose "Reduce motion" in Edit Profile > Accessibility (data-motion on <html>). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

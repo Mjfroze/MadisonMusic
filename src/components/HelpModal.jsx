@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { matchPath, useLocation, useSearchParams } from 'react-router-dom'
 import { useData } from '../context/DataContext'
 import { useOverlay } from '../hooks/useOverlay'
@@ -10,7 +10,8 @@ import { bandNamesOf } from '../utils/shows'
 // Props: `onClose` closes it; `onContact` swaps it for the Contact popup.
 function HelpModal({ onClose, onContact }) {
   const titleId = useId()
-  useOverlay(true, onClose)
+  const dialogRef = useRef(null)
+  useOverlay(true, onClose, dialogRef)
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
   const data = useData()
@@ -19,7 +20,7 @@ function HelpModal({ onClose, onContact }) {
   return (
     <div className="modal-backdrop modal-backdrop--center"
       onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="contact-modal help-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={dialogRef} className="contact-modal help-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className="contact-modal__close" aria-label="Close" onClick={onClose}>
           {/* Drawn (not the "×" character) so it sits exactly in the middle of its circle. */}
           <svg viewBox="0 0 16 16" aria-hidden="true">

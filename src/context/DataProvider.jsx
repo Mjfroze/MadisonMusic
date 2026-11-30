@@ -30,6 +30,9 @@ const EMPTY_PROFILE = {
   contacts: [], // socials/contacts, like [{ type: 'Instagram', handle: '@name' }]
   favColor: '#d4d4d4', // username banner color (light gray until picked)
   favColor2: '#ededed', // bio box color (an even lighter gray until picked)
+  // Accessibility settings (Edit Profile > Accessibility; applied by hooks/useTheme.js)
+  theme: 'light', // 'light', 'dark', or 'system' (match the device's setting)
+  reduceMotion: false, // true turns off animations and the automatic photo slideshow
 }
 
 // Fetches all three lists at once. It only RETURNS the data; DataProvider stores it.

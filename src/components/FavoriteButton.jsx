@@ -21,9 +21,11 @@ function FavoriteButton({ kind, id, name, withLabel = false, className = '' }) {
     <button
       type="button"
       className={`fav-button ${saved ? 'fav-button--on' : ''} ${className}`}
-      // aria-pressed tells screen readers this is an on/off button and whether it is on.
+      // aria-pressed tells screen readers this is an on/off button and whether it is on
+      // ("Save X to My Music, toggle button, pressed"). The label stays the same either way:
+      // changing it as well would make "pressed" mean the opposite.
       aria-pressed={saved}
-      aria-label={saved ? `Remove ${name} from My Music` : `Save ${name} to My Music`}
+      aria-label={`Save ${name} to My Music`}
       title={saved ? 'Saved to My Music' : 'Save to My Music'}
       onClick={handleClick}
     >

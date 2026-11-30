@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { PLACEHOLDER_PHOTOS } from '../utils/photos'
+import { prefersReducedMotion } from '../hooks/useTheme'
 
 // A photo slideshow. It moves to the next photo every few seconds, and also has
 // previous/next arrows, dots to jump to a photo, and works with the Left/Right arrow keys.
-// It pauses while the mouse is over it or a button inside it is focused.
+// It pauses while the mouse is over it or a button inside it is focused, and the pause button
+// in the corner stops it for good (moving content must have a way to stop it, for people who
+// find it distracting or need more time). With reduced motion on, it starts stopped.
 // When `photos` is empty it shows `fallbackPhoto` if one is given (for a show: its venue's cover
 // photo), otherwise the placeholder photos. Either way a small badge says there are no photos yet.
 //
@@ -24,21 +27,22 @@ function Carousel({ photos, alt, className = '', interval = 5000, fallbackPhoto 
   const count = slides.length
 
   const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [paused, setPaused] = useState(false) // hovering / focused: a short break
+  // Stopped with the pause button (or from the start, when the user asked for reduced motion).
+  const [stopped, setStopped] = useState(prefersReducedMotion)
   // `% count` keeps the position valid even if the list of photos gets shorter.
   const current = index % count
 
   // Step forward (+1) or back (-1), wrapping around at both ends.
   const go = (delta) => setIndex((i) => ((i % count) + delta + count) % count)
 
-  // Automatic sliding. Skipped when paused, when there is only one photo, or when the
-  // device asks for reduced motion. The cleanup stops the timer.
+  // Automatic sliding. Skipped when paused, stopped, or when there is only one photo.
+  // The cleanup stops the timer.
   useEffect(() => {
-    if (paused || count < 2) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (paused || stopped || count < 2) return
     const timer = setInterval(() => setIndex((i) => (i + 1) % count), interval)
     return () => clearInterval(timer)
-  }, [paused, count, interval])
+  }, [paused, stopped, count, interval])
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowLeft') go(-1)
@@ -88,7 +92,17 @@ function Carousel({ photos, alt, className = '', interval = 5000, fallbackPhoto 
 
       {count > 1 && (
         <>
-          <span className="carousel__count" aria-live="polite">{current + 1} / {count}</span>
+          {/* Announced to screen readers only when the user moves the photos themselves;
+              while it slides on its own, announcing every few seconds would be noise. */}
+          <span className="carousel__count" aria-live={stopped ? 'polite' : 'off'}>{current + 1} / {count}</span>
+          <button type="button" className="carousel__pause" onClick={() => setStopped((s) => !s)}
+            aria-label={stopped ? 'Play slideshow' : 'Pause slideshow'}>
+            {stopped ? (
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg>
+            ) : (
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" /></svg>
+            )}
+          </button>
           <button type="button" className="carousel__arrow carousel__arrow--prev"
             onClick={() => go(-1)} aria-label="Previous photo">‹</button>
           <button type="button" className="carousel__arrow carousel__arrow--next"

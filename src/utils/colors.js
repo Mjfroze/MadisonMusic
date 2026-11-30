@@ -16,11 +16,27 @@ function mix(hex, other, amount) {
   return toHex(a.map((v, i) => v + (b[i] - v) * amount))
 }
 
-// True when a color is dark enough that white text reads better on it than black text.
+// How bright a color looks, from 0 (black) to 1 (white): the "relative luminance" that the
+// WCAG accessibility guidelines use to measure text contrast.
+function luminance(hex) {
+  const [r, g, b] = toRgb(hex).map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+// The contrast ratio between two colors, from 1 (identical) to 21 (black on white).
+// WCAG asks for at least 4.5 for normal text.
+export function contrast(hexA, hexB) {
+  const [hi, lo] = [luminance(hexA), luminance(hexB)].sort((a, b) => b - a)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+// True when white text reads better on a color than black text, i.e. white has the
+// higher contrast. (This always picks whichever of the two is easier to read.)
 export function isDark(hex) {
-  const [r, g, b] = toRgb(hex)
-  // Perceived brightness (0-255): green looks brightest to our eyes, blue the dimmest.
-  return 0.299 * r + 0.587 * g + 0.114 * b < 150
+  return contrast(hex, '#ffffff') > contrast(hex, '#000000')
 }
 
 // True for shades of red (including pinks like blush), which would blend in with the

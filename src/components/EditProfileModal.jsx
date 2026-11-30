@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import ImageUpload from './ImageUpload'
 import ContactField from './ContactField'
 import ColorPicker from './ColorPicker'
@@ -6,6 +6,13 @@ import { useOverlay } from '../hooks/useOverlay'
 import { showToast } from '../utils/toast'
 import { smallPhotoDataUrl } from '../utils/photos'
 import { EMPTY_CONTACT, cleanContacts, contactProblem } from '../utils/contact'
+
+// The three color theme choices in the Accessibility section, each with a small icon.
+const THEMES = [
+  { value: 'light', label: 'Light', icon: <SunIcon /> },
+  { value: 'dark', label: 'Dark', icon: <MoonIcon /> },
+  { value: 'system', label: 'Match my device', icon: <DeviceIcon /> },
+]
 
 // The "Edit Profile" popup that appears on top of the profile page.
 // It edits a DRAFT copy of the profile, so nothing changes until the user presses Save.
@@ -23,10 +30,13 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
     contacts: profile.contacts?.length ? profile.contacts : [EMPTY_CONTACT],
   }))
   const titleId = useId() // a unique id that links the title to the dialog (for screen readers)
+  const themeId = useId() // groups the three theme radio buttons
   // A problem to show in red above Save (instead of a browser alert), or '' for none.
   const [error, setError] = useState('')
-  // The popup is always "active" while it exists: Escape closes it and the page behind can't scroll.
-  useOverlay(true, onClose)
+  // The popup is always "active" while it exists: Escape closes it, the page behind can't scroll,
+  // and keyboard focus stays inside it (see useOverlay.js).
+  const formRef = useRef(null)
+  useOverlay(true, onClose, formRef)
 
   // Returns a change-handler for one field, so we don't repeat the same code for each input.
   // Example: onChange={setField('bio')} updates only draft.bio.
@@ -62,7 +72,7 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
     // Clicking the dark backdrop closes the popup. `e.target === e.currentTarget` makes sure the
     // click was on the backdrop itself and not on something inside the form.
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <form className="modal form-card" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={handleSubmit}>
+      <form ref={formRef} className="modal form-card" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={handleSubmit}>
         <div className="form-card__header">
           <h2 id={titleId}>Edit Profile</h2>
           <button type="button" className="close-x" onClick={onClose} aria-label="Close without saving">×</button>
@@ -111,6 +121,36 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
           <input list="band-options" value={draft.favBand} onChange={setField('favBand')} />
         </label>
 
+        {/* ACCESSIBILITY: dark mode and reduced motion. Like everything else here, they take
+            effect when Save is pressed (useTheme.js applies them to the whole site). */}
+        <p className="form-card__section">Accessibility</p>
+        <fieldset className="a11y-settings">
+          <legend>Color theme</legend>
+          {/* Real radio buttons (arrow keys move between them, screen readers say "1 of 3"),
+              drawn as pills by the CSS. */}
+          <div className="theme-choice">
+            {THEMES.map(({ value, label, icon }) => (
+              <div key={value} className="theme-choice__option">
+                <input type="radio" id={`${themeId}-${value}`} name={themeId} value={value}
+                  className="visually-hidden" checked={(draft.theme ?? 'light') === value}
+                  onChange={() => setDraft((d) => ({ ...d, theme: value }))} />
+                <label htmlFor={`${themeId}-${value}`}>{icon}{label}</label>
+              </div>
+            ))}
+          </div>
+          <span className="field__hint">“Match my device” follows your phone or computer’s light/dark setting.</span>
+        </fieldset>
+        <div className="a11y-settings">
+          <label className="a11y-check">
+            <input type="checkbox" checked={Boolean(draft.reduceMotion)}
+              onChange={(e) => setDraft((d) => ({ ...d, reduceMotion: e.target.checked }))} />
+            <span>
+              Reduce motion
+              <small>Turns off animations and stops photo slideshows from moving on their own.</small>
+            </span>
+          </label>
+        </div>
+
         {/* The suggestion lists: one <option> per existing band / venue name. */}
         <datalist id="band-options">{bands.map((b) => <option key={b.id} value={b.name} />)}</datalist>
         <datalist id="venue-options">{venues.map((v) => <option key={v.id} value={v.name} />)}</datalist>
@@ -119,6 +159,32 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
         <button type="submit" className="button button--primary form-card__submit">Save</button>
       </form>
     </div>
+  )
+}
+
+function SunIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+    </svg>
+  )
+}
+
+function MoonIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+      <path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z" />
+    </svg>
+  )
+}
+
+function DeviceIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="12" rx="1.5" />
+      <path d="M8 20h8M12 16v4" />
+    </svg>
   )
 }
 

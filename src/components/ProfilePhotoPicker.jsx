@@ -49,7 +49,8 @@ function PhotoDialog({ onClose, onPicked }) {
   const titleId = useId()
   const [mode, setMode] = useState('choose') // 'choose' or 'camera'
   const [saving, setSaving] = useState(false)
-  useOverlay(true, onClose) // Escape closes it, and the page behind can't scroll
+  const dialogRef = useRef(null)
+  useOverlay(true, onClose, dialogRef) // Escape closes it, the page behind can't scroll, focus stays inside
 
   // Shrink a picked or captured file and hand it back.
   const savePhoto = async (file) => {
@@ -60,14 +61,14 @@ function PhotoDialog({ onClose, onPicked }) {
 
   return (
     <div className="modal-backdrop modal-backdrop--center" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal form-card photo-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={dialogRef} className="modal form-card photo-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="form-card__header">
           <h2 id={titleId}>{mode === 'camera' ? 'Take a photo' : 'Change profile picture'}</h2>
           <button type="button" className="close-x" onClick={onClose} aria-label="Close">×</button>
         </div>
 
         {saving ? (
-          <p className="photo-dialog__note">Saving…</p>
+          <p className="photo-dialog__note" role="status">Saving…</p>
         ) : mode === 'choose' ? (
           <div className="photo-dialog__choices">
             <button type="button" className="button button--light photo-dialog__choice" onClick={() => setMode('camera')}>
@@ -141,7 +142,7 @@ function CameraView({ onCapture, onBack }) {
   return (
     <div className="photo-dialog__camera">
       {error ? (
-        <p className="photo-dialog__note">{error}</p>
+        <p className="photo-dialog__note" role="alert">{error}</p>
       ) : (
         <video ref={videoRef} className="photo-dialog__video" autoPlay playsInline muted onLoadedMetadata={() => setReady(true)} />
       )}
