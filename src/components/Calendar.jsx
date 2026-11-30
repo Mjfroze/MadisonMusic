@@ -48,7 +48,11 @@ function Calendar({ showsByDate }) {
   useEffect(() => {
     if (!openKey) return
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setOpenKey(null)
+      if (e.key === 'Escape') {
+        // Put keyboard focus back on the day's button, so it isn't lost when the popup closes.
+        gridRef.current?.querySelector(`[data-day="${openKey}"] button`)?.focus()
+        setOpenKey(null)
+      }
     }
     const onPointerDown = (e) => {
       const cell = gridRef.current?.querySelector(`[data-day="${openKey}"]`)
@@ -179,10 +183,12 @@ function Calendar({ showsByDate }) {
         </button>
       </div>
 
-      <div className="calendar__grid" role="grid" ref={gridRef}>
+      {/* Screen readers skip the plain day numbers and weekday labels (the day buttons say
+          their full date), so they hear just the days that have shows. */}
+      <div className="calendar__grid" ref={gridRef}>
         {/* The Sun, Mon, Tue... labels across the top. */}
         {WEEKDAYS.map((d) => (
-          <div key={d} className="calendar__weekday" role="columnheader">{d}</div>
+          <div key={d} className="calendar__weekday" aria-hidden="true">{d}</div>
         ))}
 
         {/* One box for each day. */}
@@ -207,17 +213,26 @@ function Calendar({ showsByDate }) {
           ].filter(Boolean).join(' ')
 
           return (
-            <div key={key} className="calendar__cell" role="gridcell" data-day={key}>
+            <div key={key} className="calendar__cell" data-day={key}>
               {hasShow ? (
                 <button type="button" className={classes} onClick={() => handleDayClick(key)}
                   aria-expanded={isOpen}
-                  aria-label={`${formatLongDate(key)}: ${shows.length} show${shows.length === 1 ? '' : 's'}`}>
+                  aria-label={`${key === todayKey ? 'Today, ' : ''}${formatLongDate(key)}: ${shows.length} show${shows.length === 1 ? '' : 's'}${hasFavorite ? ', including something you saved' : ''}`}>
                   {date.getDate()}
+                  {/* Saved days get a small heart too, so they differ by more than color. */}
+                  {hasFavorite && <span className="calendar__heart" aria-hidden="true">♥</span>}
                   {/* A small dot in the corner with how many shows are on this day. */}
                   <span className="calendar__count" aria-hidden="true">{shows.length}</span>
                 </button>
               ) : (
-                <div className={classes}>{date.getDate()}</div>
+                <div className={classes} aria-hidden={key !== todayKey}>
+                  {key === todayKey ? (
+                    <>
+                      <span aria-hidden="true">{date.getDate()}</span>
+                      <span className="visually-hidden">Today, {formatLongDate(key)}: no shows</span>
+                    </>
+                  ) : date.getDate()}
+                </div>
               )}
 
               {/* The speech-bubble popup. Its little point (CSS ::before) aims up at the day. */}
@@ -251,7 +266,7 @@ function Calendar({ showsByDate }) {
       {/* A small key explaining the colors. */}
       <p className="calendar__legend">
         <span className="legend-box legend-box--show" /> Show
-        <span className="legend-box legend-box--liked" /> Saved show, band or venue
+        <span className="legend-box legend-box--liked" /> <span className="legend-heart" aria-hidden="true">♥</span> Saved show, band or venue
         <span className="legend-box legend-box--today" /> Today
       </p>
     </section>

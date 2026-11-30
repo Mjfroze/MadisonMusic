@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>madisonmusic</title>
+    <meta name="color-scheme" content="light dark" />
+    <title>Madison Music</title>
+    <!-- Applies the saved theme BEFORE the page draws, so dark mode doesn't flash white first.
+         It reads the same saved profile as DataProvider.jsx; useTheme.js takes over after that. -->
+    <script>
+      try {
+        var p = JSON.parse(localStorage.getItem('madisonmusic-profile') || '{}')
+        var dark = p.theme === 'dark'
+          || (p.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (p.reduceMotion) document.documentElement.dataset.motion = 'reduce'
+      } catch (e) { /* no saved profile, or storage is blocked: stay light */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

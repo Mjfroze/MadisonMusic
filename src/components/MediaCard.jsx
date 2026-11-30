@@ -11,7 +11,8 @@ import PriceTag from './PriceTag'
 // corner. If the item isn't saved yet, the heart only appears while hovering over the card
 // (on devices with a mouse); a saved item's filled heart always shows.
 // Pass `oneLine` to keep each line of text on a single line (its font shrinks to fit).
-// `alt` is the image description; it defaults to `title` (pass it when the title isn't plain text).
+// `alt` names the item for the heart button's label; it defaults to `title` (pass it when the title
+// isn't plain text). The picture itself is decorative (alt="") because the title sits right below it.
 // Pass `price` (shows) to put a price tag ("FREE" / "$10") on the image's top-left corner.
 function MediaCard({ to, image, title, subtitle, meta, favorite, oneLine = false, alt, price }) {
   // Each text line, either shrink-to-fit (oneLine) or normal wrapping text.
@@ -22,7 +23,8 @@ function MediaCard({ to, image, title, subtitle, meta, favorite, oneLine = false
   const content = (
     <>
       <span className="media-card__image">
-        <ImageBox src={image} alt={alt ?? title} />
+        {/* alt="": the title is right under the picture, so screen readers would say it twice. */}
+        <ImageBox src={image} alt="" />
         <PriceTag price={price} className="media-card__price" />
       </span>
       {line('media-card__title', title)}

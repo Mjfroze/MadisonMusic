@@ -21,7 +21,7 @@ function ContactModal({ onClose }) {
   const modalRef = useRef(null)
 
   // Escape closes the top layer first. (useOverlay also stops the page behind from scrolling.)
-  useOverlay(true, () => (askEmail ? setAskEmail(null) : onClose()))
+  useOverlay(true, () => (askEmail ? setAskEmail(null) : onClose()), modalRef)
 
   // One click handler for the backdrop and everything on it, so the layers are handled in order.
   const handleClick = (e) => {

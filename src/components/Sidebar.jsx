@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useOverlay } from '../hooks/useOverlay'
 import { useAdmin } from '../hooks/useAdmin'
@@ -20,8 +21,10 @@ const NAV_ITEMS = [
 // or choosing a link closes the menu.
 // Props: `open` (true/false) and `onClose` (function that closes the menu).
 function Sidebar({ open, onClose }) {
-  // Adds the Escape-key handling and stops the page behind from scrolling while open.
-  useOverlay(open, onClose)
+  // Adds the Escape-key handling, stops the page behind from scrolling, moves keyboard focus
+  // into the menu while it's open, and back to the menu button when it closes.
+  const navRef = useRef(null)
+  useOverlay(open, onClose, navRef)
   const { isAdmin } = useAdmin()
   const navItems = isAdmin ? [...NAV_ITEMS, { label: 'Admin', to: '/admin' }] : NAV_ITEMS
 
@@ -36,6 +39,8 @@ function Sidebar({ open, onClose }) {
       {/* The menu panel. The 'sidebar--open' class slides it in from the left. */}
       {/* aria-hidden + tabIndex={-1} (below) keep screen readers and the Tab key out of the menu while it's closed. */}
       <nav
+        ref={navRef}
+        id="site-menu"
         className={`sidebar ${open ? 'sidebar--open' : ''}`}
         aria-label="Main navigation"
         aria-hidden={!open}

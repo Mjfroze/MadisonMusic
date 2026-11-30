@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 // The "Ticket price" box used by the New Show and Update Show Info forms.
 // It only accepts a number: digits plus at most one decimal point and two decimal places
 // (10, 10.5, 12.99). Anything else typed or pasted is dropped as you type. A "$" is shown
@@ -17,6 +19,7 @@ function cleanPrice(text) {
 }
 
 function PriceInput({ value, onChange, placeholder = '0 for free (optional)' }) {
+  const hintId = useId() // links the hint to the box, so screen readers read it too
   return (
     <label className="field">
       <span className="field__label">Ticket price</span>
@@ -27,10 +30,10 @@ function PriceInput({ value, onChange, placeholder = '0 for free (optional)' }) 
           value={value}
           onChange={(e) => onChange(cleanPrice(e.target.value))}
           placeholder={placeholder}
-          aria-describedby="price-hint"
+          aria-describedby={hintId}
         />
       </span>
-      <span id="price-hint" className="field__hint">Numbers only. Enter 0 if the show is free.</span>
+      <span id={hintId} className="field__hint">Numbers only. Enter 0 if the show is free.</span>
     </label>
   )
 }
