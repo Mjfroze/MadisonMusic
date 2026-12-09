@@ -1,0 +1,22 @@
+# Use the official Node image
+image: node:24-alpine
+
+pages:
+  stage: deploy
+  script:
+    # 1. Install dependencies from scratch
+    - npm ci
+
+    # 2. Build the production application
+    - npm run build
+
+    # 3. GitLab Pages requires the folder to be named exactly "public".
+    - rm -rf public
+    - mv dist public
+
+  artifacts:
+    paths:
+      - public
+  rules:
+    # Only run the deployment when pushing to the default branch
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
