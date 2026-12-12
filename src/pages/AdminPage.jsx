@@ -10,13 +10,11 @@
 // ==================================================
 
 import { Navigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
 import { useAdmin } from '../hooks/useAdmin'
 import RequestBoard from '../components/RequestBoard'
 
 function AdminPage() {
   const { session, isAdmin, checking } = useAdmin()
-  const logOut = () => supabase.auth.signOut()
 
   if (checking) {
     return <div className="page"><p className="empty-note">Loading…</p></div>
@@ -29,19 +27,12 @@ function AdminPage() {
     return (
       <div className="page">
         <p className="empty-note">This account isn’t an admin.</p>
-        <p className="empty-note">
-          <button type="button" className="link-button" onClick={logOut}>Log out</button>
-        </p>
       </div>
     )
   }
 
   return (
     <div className="page admin">
-      <div className="admin__top">
-        <span />
-        <button type="button" className="button button--light" onClick={logOut}>Log out</button>
-      </div>
       <RequestBoard mode="admin" />
     </div>
   )

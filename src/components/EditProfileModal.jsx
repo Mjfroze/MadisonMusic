@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import ImageUpload from './ImageUpload'
 import ContactField from './ContactField'
 import ColorPicker from './ColorPicker'
+import OwnershipField from './OwnershipField'
 import { useOverlay } from '../hooks/useOverlay'
 import { showToast } from '../utils/toast'
 import { smallPhotoDataUrl } from '../utils/photos'
@@ -93,8 +94,6 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
         {/* Socials/contacts: a dropdown with logos plus a handle box, as many rows as you like. */}
         <ContactField value={draft.contacts} onChange={(contacts) => setDraft((d) => ({ ...d, contacts }))} />
 
-        {/* Your band / venue isn't edited here: it's added with "+ Add your band" on the profile,
-            which asks the team to verify it's you (ClaimModal.jsx). */}
 
         <p className="form-card__section">Your colors</p>
         {/* Favorite color = the username banner; second favorite = the bio box under it. */}
@@ -114,6 +113,12 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
           <span className="field__label">Favorite local band</span>
           <input list="band-options" value={draft.favBand} onChange={setField('favBand')} />
         </label>
+
+        {/* The band / venue this account runs: add one (the team verifies it's you first) or
+            remove it. These act right away with their own buttons, not with Save. */}
+        <p className="form-card__section">Your band &amp; venue</p>
+        <OwnershipField kind="band" onLeave={onClose} />
+        <OwnershipField kind="venue" onLeave={onClose} />
 
         {/* ACCESSIBILITY: dark mode and reduced motion. Like everything else here, they take
             effect when Save is pressed (useTheme.js applies them to the whole site). */}

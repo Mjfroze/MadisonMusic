@@ -702,27 +702,6 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 .detail__text h2 { margin: 0 0 8px; font-size: 1.6rem; }
 
 /* ---------- Profile ---------- */
-/* Extra top space leaves room for the Edit button under the MM logo. */
-.profile { padding-top: 100px; }  /* room for the Edit button under the MM logo */
-
-/* The pencil + "Edit" button, positioned in the top-right corner of the profile page. */
-.edit-button {
-  position: absolute;
-  top: 10px;
-  right: clamp(16px, 4vw, 48px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 8px;
-  background: none;
-  border: none;
-  border-radius: 6px;
-  color: var(--text);
-  font-size: 1.2rem;  /* 1.5x the old 0.8rem */
-}
-.edit-button:hover { background: var(--surface-alt); }
-.edit-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The top of the profile: the photo, and a colored card coming out from behind it.
    --photo-size is set in ProfilePage.jsx. The card starts at the middle of the photo (so its
@@ -963,6 +942,10 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 
 /* Two picture cards side by side (Band & Venue and Big Two boxes). */
 .bigtwo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }  /* two equal columns */
+/* Only one card (just a band, or just a venue): one card-sized column in the middle. */
+.bigtwo--single { grid-template-columns: minmax(0, calc((100% - 16px) / 2)); justify-content: center; }
+/* Only the Big Two box: about half the page wide, centered. */
+.profile__boxes--single { grid-template-columns: minmax(0, max(340px, calc((100% - 28px) / 2))); justify-content: center; }
 .fav-card {
   display: flex;
   flex-direction: column;
@@ -1377,13 +1360,6 @@ button.back-link {
 }
 
 /* ---------- Admin ---------- */
-.admin__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
 /* Requests as a grid of cards: 2-3 across on a laptop, 1 on a phone. */
 .admin__list {
   list-style: none;
@@ -2534,7 +2510,7 @@ button.back-link {
 .confirm-dialog__message { margin: 4px 32px 18px 0; font-size: 1.1rem; font-weight: 700; }
 .confirm-dialog__actions { display: flex; gap: 10px; }
 
-/* "Add your band / venue" popup (ClaimModal.jsx). */
+/* "Add your band / venue" in the Edit Profile popup (OwnershipField.jsx). */
 .claim__missing { margin: -12px 0 16px; font-size: 11px; }
 .claim__heading { font-size: 15px; font-weight: 700; }
 .claim__why { margin: 0 0 6px; font-size: 10.5px; color: var(--text-soft); line-height: 1.35; }
@@ -2615,6 +2591,8 @@ button.back-link {
   cursor: pointer;
 }
 .profile__follows button:hover { text-decoration: underline; }
+/* The Edit button sits after the counts, with its pencil to the left of the word. */
+.profile__follows .profile__edit { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 .profile__follows button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 640px) {
   .profile__banner { justify-content: center; }
@@ -2733,3 +2711,26 @@ button.back-link {
 .city-picker__note { padding: 8px 12px; color: var(--text-soft); font-style: italic; }
 .city-picker__chosen { display: flex; align-items: center; gap: 10px; }
 .detail__city { color: var(--text-soft); }
+
+/* ---------- Your band & venue (in the Edit Profile popup, OwnershipField.jsx) ---------- */
+.ownership { margin-bottom: 12px; }
+.ownership__row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 8px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+  font-weight: 600;
+}
+.ownership__kind { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-soft); }
+.ownership__waiting { font-size: 0.8rem; font-weight: 500; color: var(--text-soft); }
+.ownership__remove {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  padding: 6px 12px; border: none; border-radius: 6px;
+  background: var(--red); color: #fff; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+}
+.ownership__remove:hover { background: var(--red-dark); }
+.ownership__remove:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ownership__confirm { display: flex; flex-direction: column; gap: 10px; width: 100%; font-weight: 600; }
+.ownership__actions { display: flex; gap: 8px; }
+/* The contact box and switch that open under the dropdown once a band / venue is picked. */
+.ownership__details { padding: 12px; margin-bottom: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.04); }
+:root[data-theme='dark'] .ownership__details { background: rgba(255, 255, 255, 0.06); }

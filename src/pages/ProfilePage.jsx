@@ -1,12 +1,13 @@
 // ---------------------------------------------------------------------------
 // ProfilePage: the Profile screen. It shows the user's photo, username and bio at the top,
 // then two boxes side by side: the band/venue they're part of, and their "Big Two" favorites
-// (shown as small picture cards). The pencil "Edit" button in the top-right opens a popup
+// (shown as small picture cards). The pencil "Edit" button in the username banner opens a popup
 // for changing them. Anything not filled in yet shows a friendly "+ Add …" prompt instead,
 // which opens that same popup.
 //
-// "Band & Venue" shows the band / venue this account RUNS (an admin approves that first).
-// "+ Add your band" opens ClaimModal, which sends that request; while it waits, the card says so.
+// The "Band" / "Venue" / "Band & Venue" box shows what this account RUNS (an admin approves
+// that first). It's only there when they run one; otherwise the Big Two box sits centered alone.
+// Adding or removing a band / venue happens in the Edit Profile popup (OwnershipField.jsx).
 // A gray "Unverified" tag sits next to the username until the account's email is verified.
 //
 // The profile belongs to the user's account. While logged out, the page shows only
@@ -18,7 +19,6 @@ import { Link } from 'react-router-dom'
 import ProfilePhotoPicker from '../components/ProfilePhotoPicker'
 import EditProfileModal from '../components/EditProfileModal'
 import ContactLink from '../components/ContactLink'
-import ClaimModal from '../components/ClaimModal'
 import UnverifiedTag from '../components/UnverifiedTag'
 import FollowListModal from '../components/FollowListModal'
 import { useFollows } from '../hooks/useFollows'
@@ -37,15 +37,13 @@ function findByName(items, name) {
 function ProfilePage() {
   // `updateProfile` is the function (from DataProvider) that saves profile changes.
   const {
-    profile, bands, venues, updateProfile, user, authChecking, refresh,
-    emailVerified, ownedBandIds, ownedVenueIds, pendingClaims, owners,
+    profile, bands, venues, updateProfile, user, authChecking,
+    emailVerified, ownedBandIds, ownedVenueIds, owners,
   } = useData()
 
   // Is the edit popup open? useState remembers this between redraws. It starts as false (closed).
   const [editing, setEditing] = useState(false)
   const openEditor = () => setEditing(true)
-  // Which "Add your band / venue" popup is open: 'band', 'venue', or null.
-  const [claiming, setClaiming] = useState(null)
   // Following / Followers: the lists, and which one's popup is open ('following', 'followers', null).
   const { following, followers } = useFollows(user?.id)
   const [followList, setFollowList] = useState(null)
@@ -55,6 +53,11 @@ function ProfilePage() {
   if (authChecking) {
     return <div className="page"><p className="empty-note">Loading…</p></div>
   }
+
+  // The band and venue this account runs (undefined if none).
+  const myBand = bands.find((b) => ownedBandIds.includes(b.id))
+  const myVenue = venues.find((v) => ownedVenueIds.includes(v.id))
+  const sceneTitle = myBand && myVenue ? 'Band & Venue' : myBand ? 'Band' : 'Venue'
 
   // Logged out: nothing else on the page until they log in.
   if (!user) {
@@ -70,15 +73,6 @@ function ProfilePage() {
 
   return (
     <div className="page profile">
-      {/* The Edit button: a pencil icon (an SVG drawing) with the word "Edit" under it.
-          The CSS places it under the MM logo in the top-right corner. Clicking it opens the popup. */}
-      <button type="button" className="edit-button" onClick={openEditor}>
-        <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor" aria-hidden="true">
-          <path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25Zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z" />
-        </svg>
-        <span>Edit</span>
-      </button>
-
       {/* The top of the page: the photo on the left, sitting on top of a colored card that comes
           out from behind it. The card is a username banner (favorite color, lined up with the
           top of the photo) joined to a bio box (second favorite color) holding the bio and the
@@ -107,6 +101,13 @@ function ProfilePage() {
               <button type="button" onClick={() => setFollowList('followers')}>
                 Followers: <strong>{followers.length}</strong>
               </button>
+              {/* The Edit button: a small pencil and the word "Edit". Opens the edit popup. */}
+              <button type="button" className="profile__edit" onClick={openEditor}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                  <path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25Zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z" />
+                </svg>
+                Edit
+              </button>
             </div>
           </div>
           <div
@@ -133,18 +134,20 @@ function ProfilePage() {
         </div>
       </div>
 
-      {/* The two boxes. They sit side by side on wide screens and stack on narrow ones. */}
-      <div className="profile__boxes">
-        {/* The band the user plays in and the venue they run, as two picture cards (dark red box). */}
-        <section className="panel panel--outline panel--scene" aria-labelledby="scene-heading">
-          <h2 id="scene-heading" className="panel__title">Band &amp; Venue</h2>
-          <div className="bigtwo">
-            <OwnedCard label="My band" kind="band" items={bands} ownedIds={ownedBandIds} owners={owners} userId={user.id}
-              pendingId={pendingClaims.find((c) => c.band_id)?.band_id} onAdd={() => setClaiming('band')} />
-            <OwnedCard label="My venue" kind="venue" items={venues} ownedIds={ownedVenueIds} owners={owners} userId={user.id}
-              pendingId={pendingClaims.find((c) => c.venue_id)?.venue_id} onAdd={() => setClaiming('venue')} />
-          </div>
-        </section>
+      {/* The boxes. They sit side by side on wide screens and stack on narrow ones. With only
+          the Big Two box, "--single" centers it. */}
+      <div className={`profile__boxes ${myBand || myVenue ? '' : 'profile__boxes--single'}`}>
+        {/* The band / venue this account runs, as picture cards (dark red box). Left out when
+            they run neither. With just one card, "--single" centers it. */}
+        {(myBand || myVenue) && (
+          <section className="panel panel--outline panel--scene" aria-labelledby="scene-heading">
+            <h2 id="scene-heading" className="panel__title">{sceneTitle}</h2>
+            <div className={`bigtwo ${myBand && myVenue ? '' : 'bigtwo--single'}`}>
+              {myBand && <OwnedCard label="My band" kind="band" item={myBand} items={bands} owners={owners} userId={user.id} />}
+              {myVenue && <OwnedCard label="My venue" kind="venue" item={myVenue} items={venues} owners={owners} userId={user.id} />}
+            </div>
+          </section>
+        )}
 
         {/* "Big Two": the user's favorite local band and venue, as two picture cards (deep blue box). */}
         <section className="panel panel--outline panel--bigtwo" aria-labelledby="bigtwo-heading">
@@ -166,13 +169,6 @@ function ProfilePage() {
       {followList && (
         <FollowListModal which={followList} people={followList === 'following' ? following : followers}
           onClose={() => setFollowList(null)} />
-      )}
-
-      {claiming && (
-        <ClaimModal kind={claiming} onClose={(sent) => {
-          setClaiming(null)
-          if (sent) refresh() // shows the new "waiting for approval" card (or the approved one)
-        }} />
       )}
 
       {editing && (
@@ -197,35 +193,15 @@ function AddButton({ onClick, className = '', children }) {
   )
 }
 
-// The band / venue this account runs: its picture card once approved, a "waiting for
-// approval" card while the request is pending, or a "+ Add your band" button.
-// Under it: the contact they gave to verify themselves, if they chose not to keep it private.
-function OwnedCard({ label, kind, items, ownedIds, pendingId, onAdd, owners, userId }) {
-  const owned = items.find((x) => ownedIds.includes(x.id))
-  if (owned) {
-    const contact = owners.find((o) => o.user_id === userId && o[`${kind}_id`] === owned.id)?.public_contact
-    return (
-      <div>
-        <FavoriteCard label={label} name={owned.name} items={items} basePath={`/${kind}s`} />
-        {contact && <p className="fav-card__contact">Contact: {contact}</p>}
-      </div>
-    )
-  }
-  const pending = items.find((x) => x.id === pendingId)
-  if (pending) {
-    return (
-      <div className="fav-card fav-card--pending">
-        <span className="fav-card__plus" aria-hidden="true">⏳</span>
-        <span className="fav-card__label">{pending.name}</span>
-        <span className="fav-card__name">Waiting for the team to verify</span>
-      </div>
-    )
-  }
+// The band / venue this account runs, as a picture card. Under it: the contact they gave to
+// verify themselves, if they chose not to keep it private.
+function OwnedCard({ label, kind, item, items, owners, userId }) {
+  const contact = owners.find((o) => o.user_id === userId && o[`${kind}_id`] === item.id)?.public_contact
   return (
-    <button type="button" className="fav-card fav-card--empty" onClick={onAdd}>
-      <span className="fav-card__plus" aria-hidden="true">+</span>
-      <span className="fav-card__label">Add your {kind}</span>
-    </button>
+    <div>
+      <FavoriteCard label={label} name={item.name} items={items} basePath={`/${kind}s`} />
+      {contact && <p className="fav-card__contact">Contact: {contact}</p>}
+    </div>
   )
 }
 
