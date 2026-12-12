@@ -111,15 +111,21 @@ function describePage(pathname, searchParams, { shows, bands, venues }) {
         + picked(venues, (v) => v.name)
     case '/my-music':
       return 'This is My Music: every show, band and venue you’ve saved by tapping its heart. '
-        + 'Your saves are kept in this browser.'
+        + 'When you’re logged in, your saves are kept in your account; otherwise they’re kept in this browser.'
     case '/profile':
       return 'This is your profile: your photo, username, bio, the band you’re in, the venue you '
         + 'run, and your Big Two favorites. Click Edit in the top right corner to change them. '
-        + 'Your profile is kept in this browser.'
+        + 'Your profile is saved to your account, so log in or create an account to see it.'
     case '/add-music':
       return 'This is Add Music, where you can help keep Madison Music up to date. Open Show, Band '
         + 'or Venue to request something new, update info, add photos, or ask for a removal. The '
         + 'team reviews every request before it appears on the site.'
+    case '/login':
+      return 'This is the Login page. Log in with your email and password to see your profile and '
+        + 'keep your My Music saves in your account. New here? Use Create an account.'
+    case '/create-account':
+      return 'This is the Create Account page. Enter your email and a password (at least 7 characters, '
+        + 'with an uppercase letter, a lowercase letter, a number and a symbol) to make an account.'
     case '/admin':
       return 'This is the Admin page for the Madison Music team. Team members log in here to '
         + 'approve or deny the requests people send from Add Music.'

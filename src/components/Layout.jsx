@@ -16,6 +16,8 @@ const TITLES = [
   ['/profile', 'Profile'],
   ['/add-music', 'Add Music'],
   ['/admin', 'Admin'],
+  ['/login', 'Login'],
+  ['/create-account', 'Create Account'],
 ]
 
 // Picks the header title for a path. startsWith lets '/bands/b2' also count as "Bands".

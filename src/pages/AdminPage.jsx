@@ -13,6 +13,7 @@
 // ==================================================
 
 import { useEffect, useRef, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAdmin } from '../hooks/useAdmin'
 import { useData } from '../context/DataContext'
@@ -23,7 +24,6 @@ import { NO_BAND, bandIdsOf, bandNamesOf } from '../utils/shows'
 import { formatShortDate } from '../utils/dates'
 import { showToast } from '../utils/toast'
 import { nameForEmail } from '../utils/team'
-import MMLogo from '../components/MMLogo'
 import SocialLogo from '../components/SocialLogo'
 
 const ACTION_LABELS = { new: 'New', update: 'Update', photo: 'Photo', delete: 'Remove' }
@@ -86,9 +86,6 @@ function AdminPage() {
   // false once we learn the database has no reviewed_by column yet (see
   // supabase/add_request_reviewer.sql); then only the status is saved.
   const [canSaveReviewer, setCanSaveReviewer] = useState(true)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [loginError, setLoginError] = useState('')
 
   // Load the pending requests, and the last 30 days of handled ones, once we know this is an admin.
   useEffect(() => {
@@ -138,13 +135,6 @@ function AdminPage() {
       document.removeEventListener('pointerdown', onPointerDown)
     }
   }, [filterOpen])
-
-  const handleLogin = async (e) => {
-    e.preventDefault()
-    setLoginError('')
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) setLoginError(error.message)
-  }
 
   // A readable name for what a request is about.
   const bandName = (id) => bands.find((b) => b.id === id)?.name ?? NO_BAND
@@ -289,28 +279,8 @@ function AdminPage() {
     return <div className="page"><p className="empty-note">Loading…</p></div>
   }
 
-  // The login: the MM logo above a red-strip box, like the boxes on the rest of the site.
-  if (!session) {
-    return (
-      <div className="page admin-login">
-        <div className="mm-logo admin-login__logo" aria-hidden="true"><MMLogo /></div>
-        <form className="panel panel--outline panel--red admin-login__box" onSubmit={handleLogin}>
-          <h2 className="panel__title">Team Login</h2>
-          <label className="field">
-            <span className="field__label">Email</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </label>
-          <label className="field">
-            <span className="field__label">Password</span>
-            <input type="password" value={password}
-              onChange={(e) => setPassword(e.target.value)} required />
-          </label>
-          {loginError && <p className="admin__error" role="alert">{loginError}</p>}
-          <button type="submit" className="button button--primary form-card__submit">Log in</button>
-        </form>
-      </div>
-    )
-  }
+  // Not logged in: send them to the Login page, which comes back here afterwards.
+  if (!session) return <Navigate to="/login" replace state={{ from: '/admin' }} />
 
   if (!isAdmin) {
     return (

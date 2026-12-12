@@ -4,6 +4,9 @@
 // (shown as small picture cards). The pencil "Edit" button in the top-right opens a popup
 // for changing them. Anything not filled in yet shows a friendly "+ Add …" prompt instead,
 // which opens that same popup.
+//
+// The profile belongs to the user's account. While logged out, the page shows only
+// "Not currently logged in" and a button to the Login page.
 // ---------------------------------------------------------------------------
 
 import { useState } from 'react'
@@ -25,13 +28,29 @@ function findByName(items, name) {
 
 function ProfilePage() {
   // `updateProfile` is the function (from DataProvider) that saves profile changes.
-  const { profile, bands, venues, updateProfile } = useData()
+  const { profile, bands, venues, updateProfile, user, authChecking, signOut } = useData()
 
   // Is the edit popup open? useState remembers this between redraws. It starts as false (closed).
   const [editing, setEditing] = useState(false)
   const openEditor = () => setEditing(true)
   // The saved socials/contacts (rows with no handle are left out).
   const contacts = contactsOf({ contact: profile.contacts })
+
+  if (authChecking) {
+    return <div className="page"><p className="empty-note">Loading…</p></div>
+  }
+
+  // Logged out: nothing else on the page until they log in.
+  if (!user) {
+    return (
+      <div className="page profile-signed-out">
+        <p className="profile-signed-out__note">Not currently logged in</p>
+        <Link to="/login" state={{ from: '/profile' }} className="button button--primary profile-signed-out__button">
+          Register/login
+        </Link>
+      </div>
+    )
+  }
 
   return (
     <div className="page profile">
@@ -113,6 +132,10 @@ function ProfilePage() {
 
       {/* A link that looks like a peach button with a dark orange border. */}
       <Link to="/my-music" className="button button--peach profile__music">My Music</Link>
+      <p className="profile__account">
+        Logged in as {user.email} ·{' '}
+        <button type="button" className="contact-modal__email" onClick={signOut}>Log out</button>
+      </p>
 
       {/* The popup is drawn ONLY while `editing` is true. We pass it the current profile to edit,
           the band/venue lists (for autocomplete), what to do on Save, and what to do on close. */}

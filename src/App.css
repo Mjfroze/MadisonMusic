@@ -450,7 +450,7 @@ button.calendar__day { position: relative; }
 
 /* ---------- Footer ---------- */
 /* The gray bar at the bottom. */
-/* Dark red like the header, in 3 columns: Help + Contact | MM logo (centered) | Team login. */
+/* Dark red like the header, in 3 columns: Help + Contact | MM logo (centered) | Login/Register (or Log out). */
 .footer {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -470,7 +470,16 @@ button.calendar__day { position: relative; }
 /* Just the white music-note MM: no box, fill or border. */
 .footer__logo { display: block; width: 56px; height: 30px; color: #fff; border-radius: 4px; }
 .footer__logo:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.footer__team { justify-self: end; color: rgba(255, 255, 255, 0.85); }
+.footer__account { justify-self: end; display: flex; align-items: center; gap: 14px; }
+/* "Login/Register", "Log out" and "Admin": plain white text (buttons reset to look like the link). */
+.footer__team {
+  padding: 0;
+  border: none;
+  background: none;
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  cursor: pointer;
+}
 .footer__team:hover { color: #fff; text-decoration: underline; }
 .footer__team:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .footer__help {
@@ -1515,9 +1524,9 @@ button.back-link {
   .admin__history-name { grid-column: 1 / -1; }
 }
 
-/* The login: the MM logo above a red-strip box. */
-.admin-login { display: flex; flex-direction: column; align-items: center; }
-.admin-login__logo {
+/* The Login / Create Account page (LoginPage.jsx): the MM logo above a red-strip box. */
+.login-page { display: flex; flex-direction: column; align-items: center; }
+.login-page__logo {
   width: 120px;
   height: 120px;
   margin-bottom: 20px;
@@ -1526,8 +1535,8 @@ button.back-link {
   border-radius: 50%;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
-.admin-login__box { width: min(100%, 440px); }
-.admin-login__box .field { margin-top: 4px; }
+.login-page__box { width: min(100%, 440px); }
+.login-page__box .field { margin-top: 4px; }
 .admin__card { padding: 16px 20px; background: var(--gray); border-radius: 8px; }
 /* Color-coded by kind, matching the rest of the site: show red, band orange, venue blue.
    A border in the full color, a light fill, and a colored "Show · New" pill. */
@@ -2467,3 +2476,22 @@ button.back-link {
 /* Admin: the yellow "changed" highlight, and the dimmed submit button. */
 :root[data-theme='dark'] .admin__changed { background: #4a4210; }
 :root[data-theme='dark'] .form-card__submit:disabled { background: #2f4a33; color: #9fbfa4; }
+
+/* ---------- Login / Create Account page (LoginPage.jsx), continued ---------- */
+.login-page__submit { display: block; width: 100%; text-align: center; text-decoration: none; }
+/* The light gray "Enter email..." / "Enter password..." hint inside empty boxes. */
+.login-page input::placeholder { color: #9a9a9a; opacity: 1; }
+.login-page__hint { margin: 0; font-size: 0.8rem; color: var(--text-soft); }
+.login-page__error { margin: 0 0 12px; color: var(--red-text); font-weight: 600; font-size: 0.9rem; }
+.login-page__error a, .login-page__switch a { color: var(--red-text); }
+.field .login-page__error { margin: 2px 0 0; }
+.login-page__problems { margin: 4px 0 0; padding-left: 20px; font-weight: 500; }
+.login-page__divider { margin: 18px 0; border-top: 1px solid var(--divider); }
+.login-page__switch { margin: 14px 0 0; text-align: center; font-size: 0.9rem; }
+
+/* The Profile page while logged out: a short note and the Register/login button, centered. */
+.profile-signed-out { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 48px; }
+.profile-signed-out__note { margin: 0; font-size: 1.2rem; font-weight: 600; }
+.profile-signed-out__button { text-decoration: none; }
+/* Under the My Music button on the Profile page: who's logged in, and Log out. */
+.profile__account { margin: 12px 0 0; text-align: center; font-size: 0.9rem; color: var(--text-soft); }
