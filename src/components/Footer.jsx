@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import ContactModal from './ContactModal'
 import HelpModal from './HelpModal'
-import { useAdmin } from '../hooks/useAdmin'
 import { useData } from '../context/DataContext'
 import MMLogo from './MMLogo'
 
@@ -10,11 +9,10 @@ import MMLogo from './MMLogo'
 // music-note "MM" in the middle linking home.
 // "?" opens the Help popup (HelpModal.jsx), which explains the page that's open.
 // "Contact" opens the Contact popup (ContactModal.jsx) with the team's emails.
-// "Login/Register" opens the Login page (LoginPage.jsx). Once logged in, it becomes "Log out"
-// (plus a link to the Admin page for admins).
+// "Login/Register" opens the Login page (LoginPage.jsx). Once logged in, it says
+// "Logged in as <username>" with a Log out button. (Admins reach the Admin page from the sidebar.)
 function Footer() {
-  const { isAdmin } = useAdmin()
-  const { user, authChecking, signOut } = useData()
+  const { user, authChecking, signOut, profile } = useData()
   const { pathname } = useLocation()
   // Which footer popup is open: 'help', 'contact', or null for none.
   const [popup, setPopup] = useState(null)
@@ -34,8 +32,8 @@ function Footer() {
         {/* Nothing until we know whether someone's logged in, so the wrong button doesn't flash. */}
         {authChecking && !user ? null : user ? (
           <>
-            {isAdmin && <Link to="/admin" className="footer__team">Admin</Link>}
-            <button type="button" className="footer__team" onClick={signOut}>Log out</button>
+            <span className="footer__who">Logged in as <strong>{profile.username || user.email}</strong></span>
+            <button type="button" className="footer__team footer__logout" onClick={signOut}>Log out</button>
           </>
         ) : (
           // `from`: after logging in, come back to this page (unless it's the login page itself).

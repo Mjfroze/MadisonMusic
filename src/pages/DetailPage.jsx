@@ -9,6 +9,7 @@
 //   id   - which item to show. It comes from the URL: "/bands/b2" gives id "b2".
 // ==================================================
 
+import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import AdminDeleteButton from '../components/AdminDeleteButton'
 import BackLink from '../components/BackLink'
@@ -21,13 +22,17 @@ import { useTodayKey } from '../hooks/useTodayKey'
 import { photosOf } from '../utils/photos'
 import { bandNamesOf, nextShowAtVenue, nextShowForBand } from '../utils/shows'
 import NextShowLine from '../components/NextShowLine'
+import { cityShort } from '../utils/city'
+import OwnerEditModal from '../components/OwnerEditModal'
 
 function DetailPage({ kind }) {
   // Passed to the form links, so their popups open over this page (see App.jsx).
   const location = useLocation()
   const { id } = useParams()
   const navigate = useNavigate()
-  const { bands, venues, shows, loading } = useData()
+  const { bands, venues, shows, loading, ownedBandIds, ownedVenueIds } = useData()
+  // Is the owner's Edit popup open?
+  const [editing, setEditing] = useState(false)
   const todayKey = useTodayKey() // today as "YYYY-MM-DD"; updates at midnight
 
   // true when we're showing a band, false for a venue.
@@ -72,6 +77,8 @@ function DetailPage({ kind }) {
           </div>
           {/* Bands have a genre; venues have tags. Show whichever applies. */}
           <p>{isBand ? item.genre : (item.tags ?? []).join(', ')}</p>
+          {/* Their city, like "Madison, WI" (see utils/city.js). */}
+          {item.city?.name && <p className="detail__city">{cityShort(item.city)}</p>}
           {/* The next show, linking to that show's page. Bands: "date | venue | price";
               venues: "date | bands | price" (see NextShowLine.jsx). */}
           <p className="detail__next">
@@ -81,6 +88,14 @@ function DetailPage({ kind }) {
           <p>{item.description}</p>
           {/* One clickable line per contact (see ContactLink.jsx); nothing when there are none. */}
           {contactsOf(item).map((c, i) => <ContactLink key={`${c.type}-${i}`} contact={c} />)}
+          {/* The account that runs this band / venue can edit it directly (no request to wait on). */}
+          {(isBand ? ownedBandIds : ownedVenueIds).includes(item.id) && (
+            <p>
+              <button type="button" className="button button--light" onClick={() => setEditing(true)}>
+                Edit your {kind}
+              </button>
+            </p>
+          )}
           {/* Only admins see this. After deleting, go back to the list. */}
           <p>
             <AdminDeleteButton kind={kind} id={item.id} name={item.name}
@@ -96,6 +111,7 @@ function DetailPage({ kind }) {
           </p>
         </div>
       </div>
+      {editing && <OwnerEditModal kind={kind} item={item} onClose={() => setEditing(false)} />}
     </>
   )
 }

@@ -13,7 +13,7 @@ import { showToast } from '../utils/toast'
 import ItemSelect from '../components/ItemSelect'
 import PhotoManager from '../components/PhotoManager'
 import { useEditableItems } from '../hooks/useEditableItems'
-import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
+import { errorMessage, sentMessage, submitRequest, uploadPhotos } from '../lib/requests'
 import { photosOf } from '../utils/photos'
 import { useGoBack } from '../hooks/useGoBack'
 
@@ -54,10 +54,10 @@ function AddPhotosPage({ kind }) {
     try {
       const urls = await uploadPhotos(photos)
       // `image` (the cover) is kept in step with `images` for anything that still reads it.
-      await submitRequest({
+      const result = await submitRequest({
         kind, action: 'photo', targetId: id, data: { images: urls, image: urls[0] ?? null },
       })
-      showToast('Thanks! Your photo changes were sent to the team for review.', 'success')
+      showToast(sentMessage(result, 'photo changes'), 'success')
       goBack()
     } catch (err) {
       console.error(err)

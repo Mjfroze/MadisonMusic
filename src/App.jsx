@@ -23,6 +23,7 @@ import AddPhotosPage from './pages/AddPhotosPage'
 import RemoveRequestPage from './pages/RemoveRequestPage'
 import AdminPage from './pages/AdminPage'
 import LoginPage from './pages/LoginPage'
+import MyRequestsPage from './pages/MyRequestsPage'
 import NotFoundPage from './pages/NotFoundPage'
 import './App.css'
 
@@ -73,6 +74,7 @@ function App() {
             {FORM_ROUTES.map(([path, element]) => <Route key={path} path={path} element={element} />)}
           </Route>
           <Route path="admin" element={<AdminPage />} />
+          <Route path="my-requests" element={<MyRequestsPage />} />
           <Route path="login" element={<LoginPage key="login" mode="login" />} />
           <Route path="create-account" element={<LoginPage key="create" mode="create" />} />
           {/* "*" matches any URL not listed above. */}

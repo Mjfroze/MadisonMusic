@@ -66,3 +66,33 @@ export function formatLongDate(key) {
     day: 'numeric',
   })
 }
+
+// ---------- Show times ----------
+// A show's `date` can carry its time too: "2026-11-05T19:30" (24-hour clock), or just
+// "2026-11-05" when no time is set. DataProvider splits it up, so every show has:
+//   date      "2026-11-05"        (the day: compare and group by this, as before)
+//   time      "19:30" or null
+//   dateTime  "2026-11-05T19:30"  (what's saved)
+
+// splitDateTime("2026-11-05T19:30") -> { date: "2026-11-05", time: "19:30" }
+export function splitDateTime(value) {
+  const [date = '', time = ''] = (value ?? '').split('T')
+  return { date, time: time.slice(0, 5) || null }
+}
+
+// joinDateTime("2026-11-05", "19:30") -> "2026-11-05T19:30"; with no time, just the day.
+export function joinDateTime(date, time) {
+  return time ? `${date}T${time}` : date
+}
+
+// formatTime("19:30") -> "7:30 PM"; formatTime("09:05") -> "9:05 AM".
+export function formatTime(time) {
+  if (!time) return ''
+  const [h, m] = time.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+// The show's day with its time when it has one: "Thursday, 11/5/2026 · 7:30 PM".
+export function formatDayDateTime(date, time) {
+  return time ? `${formatDayDate(date)} · ${formatTime(time)}` : formatDayDate(date)
+}

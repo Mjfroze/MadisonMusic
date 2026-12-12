@@ -115,7 +115,9 @@ function describePage(pathname, searchParams, { shows, bands, venues }) {
     case '/profile':
       return 'This is your profile: your photo, username, bio, the band you’re in, the venue you '
         + 'run, and your Big Two favorites. Click Edit in the top right corner to change them. '
-        + 'Your profile is saved to your account, so log in or create an account to see it.'
+        + 'To add your band or venue, click its + card: the team checks the contact you give, then '
+        + 'you can edit it and its shows yourself. Your profile is saved to your account, so log in '
+        + 'or create an account to see it.'
     case '/add-music':
       return 'This is Add Music, where you can help keep Madison Music up to date. Open Show, Band '
         + 'or Venue to request something new, update info, add photos, or ask for a removal. The '
@@ -127,8 +129,14 @@ function describePage(pathname, searchParams, { shows, bands, venues }) {
       return 'This is the Create Account page. Enter your email and a password (at least 7 characters, '
         + 'with an uppercase letter, a lowercase letter, a number and a symbol) to make an account.'
     case '/admin':
-      return 'This is the Admin page for the Madison Music team. Team members log in here to '
-        + 'approve or deny the requests people send from Add Music.'
+      return 'This is the Admin page for the Madison Music team. Pending lists the requests people '
+        + 'send from Add Music and the Profile page (gray Account cards are people asking to run a '
+        + 'band or venue). History shows what was approved or denied, and the Band and Venue request '
+        + 'history tabs show the changes bands and venues made themselves.'
+    case '/my-requests':
+      return 'This is My Requests, for accounts that run a band or venue. Pending lists requests '
+        + 'other people made about your band, venue or its shows, for you to approve or deny. '
+        + 'History shows what happened to them, and lets you undo a band’s removal from a show.'
     default:
       return 'This page doesn’t exist. The link may be mistyped or out of date.'
   }

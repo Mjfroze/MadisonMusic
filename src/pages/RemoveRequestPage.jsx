@@ -12,7 +12,7 @@ import FormShell from '../components/FormShell'
 import { showToast } from '../utils/toast'
 import ItemSelect from '../components/ItemSelect'
 import { useEditableItems } from '../hooks/useEditableItems'
-import { errorMessage, submitRequest } from '../lib/requests'
+import { errorMessage, sentMessage, submitRequest } from '../lib/requests'
 import { useGoBack } from '../hooks/useGoBack'
 
 function RemoveRequestPage({ kind }) {
@@ -31,8 +31,8 @@ function RemoveRequestPage({ kind }) {
     setError('')
     setSubmitting(true)
     try {
-      await submitRequest({ kind, action: 'delete', targetId: id, data: { reason: reason.trim() } })
-      showToast('Thanks! Your removal request was sent to the team for review.', 'success')
+      const result = await submitRequest({ kind, action: 'delete', targetId: id, data: { reason: reason.trim() } })
+      showToast(sentMessage(result, 'removal request', 'Done! It’s been removed.'), 'success')
       goBack()
     } catch (err) {
       console.error(err)

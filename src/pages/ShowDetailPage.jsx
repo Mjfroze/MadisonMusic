@@ -3,26 +3,39 @@
 // It opens when you click a show in Upcoming Shows, on the Shows page, or on My Music.
 // URL: /#/shows/<show id>, e.g. /#/shows/s1. The `id` comes from that URL (see App.jsx).
 // A full-width photo carousel runs across the top; the details sit underneath.
+//
+// Owners get extra buttons (supabase/user_accounts.sql decides what they may change):
+//   a band on the show    - "Drop from show" (asks "Are you sure…?" first)
+//   the show's venue      - "Edit show" (date, price, description, photos) and "Edit bill"
+//                           (take bands off the show)
 // ==================================================
 
+import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import AdminDeleteButton from '../components/AdminDeleteButton'
 import BackLink from '../components/BackLink'
 import Carousel from '../components/Carousel'
 import EntityLink from '../components/EntityLink'
 import FavoriteButton from '../components/FavoriteButton'
+import ConfirmDialog from '../components/ConfirmDialog'
+import ShowEditModal from '../components/ShowEditModal'
+import EditBillModal from '../components/EditBillModal'
 import { useData } from '../context/DataContext'
-import { formatDayDate } from '../utils/dates'
+import { formatDayDateTime } from '../utils/dates'
 import PriceTag from '../components/PriceTag'
 import { photosOf } from '../utils/photos'
 import { NO_BAND, bandNamesOf, bandsOf, venuePhotoFor } from '../utils/shows'
+import { errorMessage, submitRequest } from '../lib/requests'
+import { showToast } from '../utils/toast'
 
 function ShowDetailPage() {
   // Passed to the form links, so their popups open over this page (see App.jsx).
   const location = useLocation()
   const { id } = useParams()
   const navigate = useNavigate()
-  const { shows, bands, venues, loading } = useData()
+  const { shows, bands, venues, loading, ownedBandIds, ownedVenueIds } = useData()
+  // Which owner popup is open: 'edit', 'bill', a band (the "Drop from show?" question), or null.
+  const [popup, setPopup] = useState(null)
 
   // Find the show with this id (undefined if there isn't one).
   const show = shows.find((s) => s.id === id)
@@ -42,6 +55,22 @@ function ShowDetailPage() {
   // A show only stores its bands' ids, so look the bands up to get their names.
   const showBands = bandsOf(show, bands)
   const title = `${bandNamesOf(show, bands)} @ ${show.venue}`
+  // The bands on this show that this account runs, and whether it runs the venue.
+  const myBands = showBands.filter((b) => ownedBandIds.includes(b.id))
+  const runsVenue = Boolean(show.venue_id) && ownedVenueIds.includes(show.venue_id)
+
+  // A band takes itself off the show (a request approved on the spot, so it's in the history).
+  const dropOut = async (band) => {
+    try {
+      const { autoApproved } = await submitRequest({
+        kind: 'show', action: 'remove_band', targetId: show.id, data: { band_id: band.id },
+      })
+      showToast(autoApproved ? `${band.name} dropped from this show` : 'Sent to the team for review', 'success')
+      setPopup(null)
+    } catch (err) {
+      showToast(`Couldn’t drop from the show. ${errorMessage(err)}`, 'error')
+    }
+  }
 
   return (
     <>
@@ -55,7 +84,7 @@ function ShowDetailPage() {
             <h2>{title}</h2>
             <FavoriteButton kind="show" id={show.id} name={title} withLabel />
           </div>
-          <p>{formatDayDate(show.date)}</p>
+          <p>{formatDayDateTime(show.date, show.time)}</p>
           {show.price && <p><PriceTag price={show.price} /></p>}
           {/* `a || b` uses b when a is empty. Shows added without a description get this text. */}
           <p>{show.description || 'No description yet.'}</p>
@@ -75,6 +104,21 @@ function ShowDetailPage() {
           </p>
           {/* A show stores the venue's NAME; EntityLink finds the matching venue and links to it. */}
           <p>Venue: <EntityLink name={show.venue} items={venues} basePath="/venues" /></p>
+          {(runsVenue || myBands.length > 0) && (
+            <p className="detail__owner">
+              {runsVenue && (
+                <>
+                  <button type="button" className="button button--light" onClick={() => setPopup('edit')}>Edit show</button>
+                  <button type="button" className="button button--light" onClick={() => setPopup('bill')}>Edit bill</button>
+                </>
+              )}
+              {myBands.map((band) => (
+                <button key={band.id} type="button" className="button button--danger" onClick={() => setPopup(band)}>
+                  {myBands.length > 1 ? `Drop ${band.name} from show` : 'Drop from show'}
+                </button>
+              ))}
+            </p>
+          )}
           {/* Only admins see this. After deleting, go back to the Shows list. */}
           <p>
             <AdminDeleteButton kind="show" id={show.id} name={title} onDeleted={() => navigate('/shows')} />
@@ -88,6 +132,17 @@ function ShowDetailPage() {
           </p>
         </div>
       </div>
+
+      {popup === 'edit' && <ShowEditModal show={show} onClose={() => setPopup(null)} />}
+      {popup === 'bill' && <EditBillModal show={show} onClose={() => setPopup(null)} />}
+      {popup?.id && (
+        <ConfirmDialog danger
+          message={myBands.length > 1
+            ? `Are you sure you want to drop ${popup.name} from this show?`
+            : 'Are you sure you want to drop from this show?'}
+          onConfirm={() => dropOut(popup)}
+          onCancel={() => setPopup(null)} />
+      )}
     </>
   )
 }

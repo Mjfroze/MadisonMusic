@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { approveRequest } from './reviews'
 
 // Photos are shrunk to at most this many pixels wide/tall before uploading. Phone photos are
 // often 4000px+ and several MB, which is slow to load and can go over the storage bucket's
@@ -54,17 +55,51 @@ export async function uploadPhotos(photos) {
   return urls
 }
 
-// Saves a request for an admin to review.
-//   kind     - 'show', 'band' or 'venue'
-//   action   - 'new', 'update' or 'photo'
-//   targetId - the id of the existing item (leave out for 'new')
+// DataProvider registers its refresh() here, so a request approved on the spot (below) shows
+// up everywhere straight away.
+let refreshData = null
+export function setDataRefresher(fn) {
+  refreshData = fn
+}
+
+// Saves a request for review.
+//   kind     - 'show', 'band', 'venue', or 'account' (asking to own a band / venue)
+//   action   - 'new', 'update', 'photo', 'delete', 'remove_band' (one band off a show) or 'claim'
+//   targetId - the id of the existing item (leave out for 'new' and 'claim')
 //   data     - the submitted fields, using the DATABASE column names
-// The database sets status to 'pending' by itself.
+// The database fills in who sent it, and sets status to 'pending' (see supabase/user_accounts.sql).
+//
+// When the sender is allowed to approve it themselves (an admin, or the owner of that band /
+// venue), it's approved right away, so the change happens now and the request goes to history.
+// Returns { autoApproved: true / false }.
 export async function submitRequest({ kind, action, targetId = null, data }) {
-  const { error } = await supabase
-    .from('requests')
-    .insert({ kind, action, target_id: targetId, data })
+  const row = { kind, action, target_id: targetId, data }
+  // Logged-out visitors can't read requests back (asking for the saved row would fail), and
+  // can never approve one, so theirs is just saved.
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) {
+    const { error } = await supabase.from('requests').insert(row)
+    if (error) throw error
+    return { autoApproved: false }
+  }
+
+  const { data: saved, error } = await supabase.from('requests').insert(row).select().single()
   if (error) throw error
+
+  const { data: canReview } = await supabase.rpc('can_review_request_id', { request_id: `${saved.id}` })
+  if (!canReview) return { autoApproved: false }
+  await approveRequest(saved)
+  await refreshData?.()
+  return { autoApproved: true }
+}
+
+// The thank-you message after sending a form: says whether it went live or went for review.
+//   what     - like 'update' or 'photo changes'
+//   doneText - optional message for when it went live (default "Done! Your … is live.")
+export function sentMessage({ autoApproved }, what, doneText) {
+  const plural = what.endsWith('s')
+  if (autoApproved) return doneText ?? `Done! Your ${what} ${plural ? 'are' : 'is'} live.`
+  return `Thanks! Your ${what} ${plural ? 'were' : 'was'} sent to the team for review.`
 }
 
 // Turns an error from Supabase (or the browser) into a sentence for the "went wrong" alert,

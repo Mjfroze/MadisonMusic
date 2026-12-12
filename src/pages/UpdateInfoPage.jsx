@@ -13,11 +13,14 @@ import { showToast } from '../utils/toast'
 import ItemSelect from '../components/ItemSelect'
 import PriceInput from '../components/PriceInput'
 import ContactField from '../components/ContactField'
+import CityPicker from '../components/CityPicker'
+import DateTimeField from '../components/DateTimeField'
 import { EMPTY_CONTACT, cleanContacts, contactProblem, contactsOf } from '../utils/contact'
 import { useData } from '../context/DataContext'
 import { useEditableItems } from '../hooks/useEditableItems'
-import { errorMessage, submitRequest } from '../lib/requests'
+import { errorMessage, sentMessage, submitRequest } from '../lib/requests'
 import { formatPrice } from '../utils/price'
+import { joinDateTime } from '../utils/dates'
 import { bandNamesOf, bandsOf } from '../utils/shows'
 import { useGoBack } from '../hooks/useGoBack'
 
@@ -29,7 +32,8 @@ function UpdateInfoPage({ kind }) {
   const { bands } = useData()
 
   const [form, setForm] = useState({
-    id: '', description: '', price: '', contacts: [EMPTY_CONTACT],
+    id: '', description: '', price: '', contacts: [EMPTY_CONTACT], city: null,
+    date: '', time: null, // shows only: starts as the show's current date and time
   })
   // Bands to add to the chosen show, one entry per dropdown ('' = not picked yet).
   const [addedBands, setAddedBands] = useState([])
@@ -56,6 +60,9 @@ function UpdateInfoPage({ kind }) {
       id: e.target.value,
       description: item?.description ?? '',
       contacts: current.length ? current : [EMPTY_CONTACT],
+      city: item?.city ?? null,
+      date: item?.date ?? '',
+      time: item?.time ?? null,
     }))
     setAddedBands([])
   }
@@ -73,6 +80,10 @@ function UpdateInfoPage({ kind }) {
       changes.description = newDescription
     }
     if (isShow && form.price.trim()) changes.price = formatPrice(form.price)
+    // Date & time: the time is saved inside the date ("2026-12-20T19:30"); only if it changed.
+    if (isShow && currentItem && form.date && joinDateTime(form.date, form.time) !== currentItem.dateTime) {
+      changes.date = joinDateTime(form.date, form.time)
+    }
     // New bands: send the show's WHOLE band list (current bands first, then the new ones), so
     // approving the request can copy it straight onto the show.
     const newBands = [...new Set(addedBands.filter(Boolean))]
@@ -81,6 +92,10 @@ function UpdateInfoPage({ kind }) {
       changes.band_ids = allBands
       // A show with no band yet (its bands were deleted) gets the first new band as headliner.
       if (selectedShow?.bandId !== allBands[0]) changes.band_id = allBands[0]
+    }
+    // City: only if a different one was picked.
+    if (!isShow && form.id && JSON.stringify(form.city ?? null) !== JSON.stringify(currentItem?.city ?? null)) {
+      changes.city = form.city
     }
     // Contacts: send the whole new list, but only if it differs from what the item has now.
     if (!isShow) {
@@ -106,8 +121,8 @@ function UpdateInfoPage({ kind }) {
     }
     setSubmitting(true)
     try {
-      await submitRequest({ kind, action: 'update', targetId: form.id, data: changes })
-      showToast('Thanks! Your update was sent to the team for review.', 'success')
+      const result = await submitRequest({ kind, action: 'update', targetId: form.id, data: changes })
+      showToast(sentMessage(result, 'update'), 'success')
       goBack()
     } catch (err) {
       console.error(err)
@@ -153,12 +168,19 @@ function UpdateInfoPage({ kind }) {
         <textarea value={form.description} onChange={setField('description')}
           placeholder="Change description… (optional)" />
       </label>
+      {isShow && form.id && (
+        <DateTimeField date={form.date} time={form.time}
+          onChange={({ date, time }) => setForm((f) => ({ ...f, date, time }))} />
+      )}
       {isShow ? (
         <PriceInput value={form.price} placeholder="New price… (optional)"
           onChange={(price) => setForm((f) => ({ ...f, price }))} />
       ) : (
-        <ContactField value={form.contacts}
-          onChange={(contacts) => setForm((f) => ({ ...f, contacts }))} />
+        <>
+          {form.id && <CityPicker value={form.city} onChange={(city) => setForm((f) => ({ ...f, city }))} />}
+          <ContactField value={form.contacts}
+            onChange={(contacts) => setForm((f) => ({ ...f, contacts }))} />
+        </>
       )}
     </FormShell>
   )

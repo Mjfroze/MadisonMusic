@@ -93,14 +93,8 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
         {/* Socials/contacts: a dropdown with logos plus a handle box, as many rows as you like. */}
         <ContactField value={draft.contacts} onChange={(contacts) => setDraft((d) => ({ ...d, contacts }))} />
 
-        <label className="field">
-          <span className="field__label">Band</span>
-          <input list="band-options" value={draft.band} onChange={setField('band')} placeholder="Your band (optional)" />
-        </label>
-        <label className="field">
-          <span className="field__label">Venue</span>
-          <input list="venue-options" value={draft.venue} onChange={setField('venue')} placeholder="A venue you run (optional)" />
-        </label>
+        {/* Your band / venue isn't edited here: it's added with "+ Add your band" on the profile,
+            which asks the team to verify it's you (ClaimModal.jsx). */}
 
         <p className="form-card__section">Your colors</p>
         {/* Favorite color = the username banner; second favorite = the bio box under it. */}

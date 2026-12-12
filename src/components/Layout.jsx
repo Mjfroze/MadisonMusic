@@ -16,6 +16,7 @@ const TITLES = [
   ['/profile', 'Profile'],
   ['/add-music', 'Add Music'],
   ['/admin', 'Admin'],
+  ['/my-requests', 'My Requests'],
   ['/login', 'Login'],
   ['/create-account', 'Create Account'],
 ]

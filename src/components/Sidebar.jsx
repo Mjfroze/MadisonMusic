@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useOverlay } from '../hooks/useOverlay'
 import { useAdmin } from '../hooks/useAdmin'
+import { useData } from '../context/DataContext'
 import MMLogo from './MMLogo'
 
 // The links shown in the menu: `label` is the text, `to` is the page it goes to.
@@ -26,7 +27,14 @@ function Sidebar({ open, onClose }) {
   const navRef = useRef(null)
   useOverlay(open, onClose, navRef)
   const { isAdmin } = useAdmin()
-  const navItems = isAdmin ? [...NAV_ITEMS, { label: 'Admin', to: '/admin' }] : NAV_ITEMS
+  const { ownedBandIds, ownedVenueIds } = useData()
+  // Band / venue owners get My Requests; admins get the Admin page.
+  const isOwner = ownedBandIds.length > 0 || ownedVenueIds.length > 0
+  const navItems = [
+    ...NAV_ITEMS,
+    ...(isOwner ? [{ label: 'My Requests', to: '/my-requests' }] : []),
+    ...(isAdmin ? [{ label: 'Admin', to: '/admin' }] : []),
+  ]
 
   return (
     <>

@@ -1,17 +1,16 @@
 import { useState } from 'react'
-import { useData } from '../context/DataContext'
 import { useAdmin } from '../hooks/useAdmin'
-import { deleteItem } from '../lib/admin'
-import { errorMessage } from '../lib/requests'
+import { errorMessage, submitRequest } from '../lib/requests'
 import { showToast } from '../utils/toast'
 
 // A red "Delete" button that ONLY admins see (everyone else gets nothing). It asks for
-// confirmation, deletes the item right away (no request needed), and reloads the lists.
+// confirmation, then deletes the item right away. It does this by sending a removal request
+// that's approved on the spot (admins' requests always are), so the delete is listed in the
+// request history like any other.
 // Props: `kind` ('show', 'band' or 'venue'), `id`, `name` (shown in the confirmation),
 // `onDeleted` (optional: what to do afterwards, e.g. leave the page).
 function AdminDeleteButton({ kind, id, name, onDeleted }) {
   const { isAdmin } = useAdmin()
-  const { refresh } = useData()
   const [busy, setBusy] = useState(false)
 
   if (!isAdmin) return null
@@ -23,8 +22,11 @@ function AdminDeleteButton({ kind, id, name, onDeleted }) {
 
     setBusy(true)
     try {
-      await deleteItem(kind, id)
-      await refresh()
+      // submitRequest approves it at once (the deleting happens in lib/reviews.js) and reloads the lists.
+      const { autoApproved } = await submitRequest({
+        kind, action: 'delete', targetId: id, data: { reason: 'Deleted by an admin' },
+      })
+      if (!autoApproved) throw new Error('The removal was saved as a request but not approved.')
       onDeleted?.()
     } catch (err) {
       console.error(err)

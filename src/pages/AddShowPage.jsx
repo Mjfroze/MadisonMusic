@@ -9,9 +9,11 @@ import FormShell from '../components/FormShell'
 import { showToast } from '../utils/toast'
 import PhotoManager from '../components/PhotoManager'
 import PriceInput from '../components/PriceInput'
+import DateTimeField from '../components/DateTimeField'
 import { useData } from '../context/DataContext'
-import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
+import { errorMessage, sentMessage, submitRequest, uploadPhotos } from '../lib/requests'
 import { formatPrice } from '../utils/price'
+import { joinDateTime } from '../utils/dates'
 import { useGoBack } from '../hooks/useGoBack'
 
 function AddShowPage() {
@@ -21,7 +23,7 @@ function AddShowPage() {
   const { bands, venues } = useData()
 
   const [form, setForm] = useState({
-    venue: '', date: '', price: '', description: '',
+    venue: '', date: '', time: null, price: '', description: '',
   })
   // One entry per band dropdown. The first band is the headliner. '' means "not picked yet".
   const [bandIds, setBandIds] = useState([''])
@@ -47,7 +49,7 @@ function AddShowPage() {
     try {
       // Upload the photos first so the request can store their addresses.
       const images = await uploadPhotos(photos)
-      await submitRequest({
+      const result = await submitRequest({
         kind: 'show',
         action: 'new',
         // DATABASE column names, so approving can copy this straight into the table.
@@ -56,14 +58,14 @@ function AddShowPage() {
           // Only shows with several bands use band_ids (see src/utils/shows.js).
           ...(chosenBands.length > 1 && { band_ids: chosenBands }),
           venue: form.venue,
-          date: form.date,
+          date: joinDateTime(form.date, form.time), // the time rides along: "2026-12-20T19:30"
           price: formatPrice(form.price) || 'Price unknown',
           description: form.description.trim(),
           images,
           image: images[0] ?? null, // the cover, for anything that still reads `image`
         },
       })
-      showToast('Thanks! Your show was sent to the team for review.', 'success')
+      showToast(sentMessage(result, 'show'), 'success')
       goBack()
     } catch (err) {
       console.error(err)
@@ -106,10 +108,8 @@ function AddShowPage() {
           {venues.map((v) => <option key={v.id} value={v.name}>{v.name}</option>)}
         </select>
       </label>
-      <label className="field">
-        <span className="field__label">Date</span>
-        <input type="date" value={form.date} onChange={setField('date')} required />
-      </label>
+      <DateTimeField date={form.date} time={form.time}
+        onChange={({ date, time }) => setForm((f) => ({ ...f, date, time }))} />
       <PriceInput value={form.price} onChange={(price) => setForm((f) => ({ ...f, price }))} />
       <label className="field">
         <span className="field__label">Description</span>
