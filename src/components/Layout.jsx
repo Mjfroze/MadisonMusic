@@ -13,6 +13,8 @@ const TITLES = [
   ['/bands', 'Bands'],
   ['/venues', 'Venues'],
   ['/profile', 'Profile'],
+  ['/u', 'Profile'],
+  ['/community', 'Community'],
   ['/add-music', 'Add Music'],
   ['/admin', 'Admin'],
   ['/my-requests', 'My Requests'],

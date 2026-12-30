@@ -11,6 +11,7 @@ import { useSearchParams } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import { showToast } from '../utils/toast'
 import ItemSelect from '../components/ItemSelect'
+import SectionedForm from '../components/SectionedForm'
 import { useEditableItems } from '../hooks/useEditableItems'
 import { errorMessage, sentMessage, submitRequest } from '../lib/requests'
 import { useGoBack } from '../hooks/useGoBack'
@@ -43,17 +44,26 @@ function RemoveRequestPage({ kind }) {
 
   return (
     <FormShell error={error} kind={kind} title={`Remove a ${label}`} onSubmit={handleSubmit} submitLabel="Request Removal"
-      submitDisabled={!id || !reason.trim() || submitting}>
-      <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
-        onChange={(e) => setId(e.target.value)} />
-      <label className="field">
-        <span className="field__label">Why should it be removed? (required)</span>
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} required
-          placeholder={kind === 'show'
-            ? 'e.g. The show was cancelled, or it’s listed twice'
-            : `e.g. The ${kind} closed, broke up, or is listed twice`} />
-      </label>
-      <p className="photo-summary">An admin will review this before anything is removed.</p>
+      className="settings add-show" submitDisabled={!id || !reason.trim() || submitting}>
+      {/* A left column of links to each section, like the Add forms. */}
+      <SectionedForm ariaLabel={`Remove a ${label} sections`} sections={[
+        { id: 'item', label, single: true, content: (
+          <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
+            onChange={(e) => setId(e.target.value)} />
+        ) },
+        { id: 'reason', label: 'Reason', content: (
+          <>
+            <label className="field">
+              <span className="field__label">Why should it be removed? (required)</span>
+              <textarea value={reason} onChange={(e) => setReason(e.target.value)} required
+                placeholder={kind === 'show'
+                  ? 'e.g. The show was cancelled, or it’s listed twice'
+                  : `e.g. The ${kind} closed, broke up, or is listed twice`} />
+            </label>
+            <p className="photo-summary">An admin will review this before anything is removed.</p>
+          </>
+        ) },
+      ]} />
     </FormShell>
   )
 }

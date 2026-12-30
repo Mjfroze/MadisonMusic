@@ -1,19 +1,24 @@
 import { useId, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useOverlay } from '../hooks/useOverlay'
 import Avatar from './Avatar'
 
 // The popup behind "Following: X" / "Followers: X" on the profile: one row per account, its
-// picture on the left and username on the right. It closes with the X, Escape or a click outside.
+// picture on the left and username on the right (each opens that account's profile). It closes
+// with the X, Escape or a click outside.
 // Props:
-//   which    - 'following' or 'followers'
-//   people   - the accounts: [{ id, username, photo }]
+//   which      - 'following' or 'followers'
+//   people     - the accounts: [{ id, username, photo }]
 //   onClose
-function FollowListModal({ which, people, onClose }) {
+//   onUnfollow - (your own Following list) called with an account's id from its Unfollow button
+//   showSearch - true on your own profile: an empty Following list offers "search here"
+function FollowListModal({ which, people, onClose, onUnfollow = null, showSearch = true }) {
+  const navigate = useNavigate()
   const titleId = useId()
   const ref = useRef(null)
   useOverlay(true, onClose, ref)
-  // "Search here" will find accounts to follow later; for now it shows a placeholder.
-  const [searching, setSearching] = useState(false)
+  // Which row's Unfollow is in progress (its button is disabled meanwhile).
+  const [busyId, setBusyId] = useState(null)
   const isFollowing = which === 'following'
 
   const emptyIcon = (
@@ -38,25 +43,33 @@ function FollowListModal({ which, people, onClose }) {
           </button>
         </div>
 
-        {searching ? (
-          <div className="follow-list__empty">{emptyIcon}<p>Placeholder</p></div>
-        ) : people.length === 0 ? (
+        {people.length === 0 ? (
           <div className="follow-list__empty">
             {emptyIcon}
             <p>
-              {isFollowing ? (
+              {isFollowing && showSearch ? (
+                // "search here" opens the Community page's search, to find accounts to follow.
                 <>Following no accounts,{' '}
-                  <button type="button" className="follow-list__link" onClick={() => setSearching(true)}>search here</button>
+                  <button type="button" className="follow-list__link"
+                    onClick={() => { onClose(); navigate('/community') }}>search here</button>
                 </>
-              ) : 'No followers'}
+              ) : isFollowing ? 'Not following anyone yet' : 'No followers'}
             </p>
           </div>
         ) : (
           <ul className="follow-list__list">
             {people.map((p) => (
               <li key={p.id} className="follow-list__row">
-                <Avatar src={p.photo} size={44} />
-                <span className="follow-list__name">{p.username}</span>
+                <Link to={`/u/${p.id}`} className="follow-list__person" onClick={onClose}>
+                  <Avatar src={p.photo} size={44} />
+                  <span className="follow-list__name">{p.username}</span>
+                </Link>
+                {onUnfollow && (
+                  <button type="button" className="follow-list__unfollow" disabled={busyId === p.id}
+                    onClick={async () => { setBusyId(p.id); await onUnfollow(p.id); setBusyId(null) }}>
+                    Unfollow
+                  </button>
+                )}
               </li>
             ))}
           </ul>

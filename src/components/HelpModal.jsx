@@ -89,6 +89,13 @@ function describePage(pathname, searchParams, { shows, bands, venues }) {
     if (!action) return `This is the form for adding a new ${kind} to Madison Music. Fill in the details and add photos if you have them.${end}`
   }
 
+  // ----- Someone else's profile -----
+  if (pathname.startsWith('/u/')) {
+    return 'This is someone else’s profile. You see what they’ve chosen to share: their photo, bio, '
+      + 'Big Two, and (unless they keep them private) the bands and venues they run and their music. '
+      + 'Click + Follow under their Following and Followers counts to follow them.'
+  }
+
   // ----- Everything else -----
   switch (pathname) {
     case '/':
@@ -115,7 +122,12 @@ function describePage(pathname, searchParams, { shows, bands, venues }) {
         + 'To add your band or venue, click its + card: the team checks the contact you give, then '
         + 'you can edit it and its shows yourself. At the bottom, My Music shows every show, band '
         + 'and venue you’ve saved by tapping its heart. Your profile is saved to your account, so '
-        + 'log in or create an account to see it.'
+        + 'log in or create an account to see it. Click Following or Followers to see those '
+        + 'accounts; your Following list lets you unfollow.'
+    case '/community':
+      return 'This is Community. Type in the search box to find people, bands, venues and shows; '
+        + 'suggestions appear as you type (part of a name is enough, like “club” for Bug Club). '
+        + 'Pick one to open its page. Your feed of posts and reviews is coming soon.'
     case '/add-music':
       return 'This is Add Music, where you can help keep Madison Music up to date. Open Show, Band '
         + 'or Venue to request something new, update info, add photos, or ask for a removal. The '

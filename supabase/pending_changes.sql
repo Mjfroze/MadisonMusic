@@ -447,3 +447,153 @@ $$;
 grant execute on function public.trending_items() to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+
+-- =============================================================================================
+-- PART 7: a primary band / venue
+-- =============================================================================================
+-- An account can run any number of bands and venues. The star in Edit Profile marks one band
+-- and one venue as primary: it comes first ("the cover") in the profile's carousel. With none
+-- starred, the oldest comes first.
+-- Owners can't change the owners table themselves, so set_primary_owner() does it for them,
+-- and only for their own rows.
+-- To undo: drop function public.set_primary_owner(text, uuid);
+--   alter table public.owners drop column if exists is_primary;
+
+alter table public.owners add column if not exists is_primary boolean not null default false;
+-- At most one primary band and one primary venue per account.
+create unique index if not exists owners_one_primary_band
+  on public.owners (user_id) where is_primary and band_id is not null;
+create unique index if not exists owners_one_primary_venue
+  on public.owners (user_id) where is_primary and venue_id is not null;
+
+-- Stars the given band / venue (p_kind 'band' | 'venue') for the logged-in account, unstarring
+-- its other one.
+create or replace function public.set_primary_owner(p_kind text, p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_kind not in ('band', 'venue') then raise exception 'Unknown kind %', p_kind; end if;
+  if not exists (
+    select 1 from public.owners
+     where user_id = auth.uid()
+       and (case when p_kind = 'band' then band_id else venue_id end) = p_id
+  ) then
+    raise exception 'You don’t run that %.', p_kind;
+  end if;
+  update public.owners set is_primary = false
+   where user_id = auth.uid() and is_primary
+     and (case when p_kind = 'band' then band_id else venue_id end) is not null;
+  update public.owners set is_primary = true
+   where user_id = auth.uid()
+     and (case when p_kind = 'band' then band_id else venue_id end) = p_id;
+end;
+$$;
+
+revoke execute on function public.set_primary_owner(text, uuid) from public, anon;
+grant execute on function public.set_primary_owner(text, uuid) to authenticated;
+
+notify pgrst, 'reload schema';
+
+
+-- =============================================================================================
+-- PART 8: an optional reason on photo requests
+-- =============================================================================================
+-- The Add / remove photos form can now include an optional "reason" in a photo request's data.
+-- It's a note for the reviewer, not a change to make, so two photo requests asking for the same
+-- photos still count as "the same thing" whatever reasons they give (like removals already do).
+-- This replaces approve_matching_requests() from supabase/user_accounts.sql; the only change is
+-- ignoring `reason` when comparing update / photo requests.
+-- To undo: run the original approve_matching_requests() from supabase/user_accounts.sql again.
+
+create or replace function public.approve_matching_requests()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status <> 'approved' or old.status = 'approved' or new.same_as is not null
+     or new.kind = 'account' then
+    return null;
+  end if;
+  update public.requests p
+     set status = 'approved', same_as = new.id::text
+   where p.status = 'pending'
+     and p.id <> new.id
+     and p.kind = new.kind
+     and p.target_id is not distinct from new.target_id
+     and (
+       (new.action = 'delete' and p.action = 'delete')
+       or (new.action = 'remove_band' and p.action = 'remove_band'
+           and p.data->>'band_id' = new.data->>'band_id')
+       or (((new.action in ('update', 'photo') and p.action in ('update', 'photo'))
+            or (new.action = 'new' and p.action = 'new'))
+           and (p.data - 'reason') <> '{}'::jsonb
+           and not exists (select 1 from jsonb_each(p.data - 'reason') as e
+                           where (new.data -> e.key) is distinct from e.value))
+     );
+  return null;
+end $$;
+
+
+-- =============================================================================================
+-- PART 9: what other people see of your music (for viewing profiles)
+-- =============================================================================================
+-- Profiles can now be viewed by others (the Community page). Their music follows each of the
+-- Settings > Privacy switches:
+--   Hide My Music  - the whole section is hidden (as before)
+--   Hide My Likes  - the shows, bands and venues they saved (hearted) are left out
+--   Hide My RSVPs  - the shows they RSVP'd to are left out
+-- This replaces visible_favorites() from part 2.
+-- To undo: run part 2's visible_favorites() again.
+
+create or replace function public.visible_favorites(account uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path to ''
+as $$
+  select case when public.can_view(account, 'music') then (
+    select f
+      - (case when public.can_view(account, 'likes') then array[]::text[] else array['show', 'band', 'venue'] end)
+      - (case when public.can_view(account, 'rsvps') then array[]::text[] else array['rsvp'] end)
+      from (select coalesce(a.favorites, '{}'::jsonb) as f
+              from public.account_private a where a.user_id = account) x
+  ) end;
+$$;
+
+grant execute on function public.visible_favorites(uuid) to anon, authenticated;
+
+
+-- =============================================================================================
+-- PART 10: admins respect people's music privacy too
+-- =============================================================================================
+-- Admins could see everything, including a private account's music, likes and RSVPs. Now they
+-- only skip privacy for who runs which band / venue (the Admin page needs that). Everything
+-- else follows the account's Settings > Privacy choices for admins like anyone else.
+-- This replaces can_view() from part 2.
+-- To undo: run part 2's can_view() again.
+
+create or replace function public.can_view(account uuid, item text)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $$
+  select case
+    when account = (select auth.uid()) then true
+    when item in ('band', 'venue') and public.is_admin() then true
+    else coalesce((
+      select
+        -- Shown to everyone?
+        not (coalesce((p.privacy->>'private')::boolean, false)
+             or coalesce((p.privacy->'public'->>item)::boolean, false))
+        -- Or shown to followers, and the viewer follows them?
+        or (not coalesce((p.privacy->'followers'->>item)::boolean, false)
+            and exists (select 1 from public.follows f
+                         where f.follower_id = (select auth.uid()) and f.followee_id = account))
+      from public.profiles p
+      where p.user_id = account
+    ), true)
+  end;
+$$;
+
+grant execute on function public.can_view(uuid, text) to anon, authenticated;

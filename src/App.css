@@ -953,6 +953,8 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
   border-radius: 50%;
   cursor: pointer;
 }
+/* Someone else's profile: the same photo, but not a button. */
+.profile-photo--static { cursor: default; }
 .profile-photo .avatar {
   box-sizing: border-box;
   border: 2px solid #000;                      /* thin black border */
@@ -1100,6 +1102,45 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 /* Only one card (just a band, or just a venue): one card-sized column in the middle. */
 /* "Only you can see this" under a hidden band / venue card. */
 .profile .profile__hidden-note { margin: 6px 0 0; font-size: 0.85rem; color: var(--text-soft); text-align: center; }
+/* The profile's bands / venues carousel (CardCarousel.jsx): one full-size card, with arrows
+   over the picture's left and right edges and dots under it. */
+.card-carousel__row { position: relative; }
+.card-carousel__card { min-width: 0; }
+.card-carousel__arrow {
+  position: absolute;
+  z-index: 1;
+  top: 38%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0 0 3px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: #1f1f1f;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+.card-carousel__arrow:first-child { left: 6px; }
+.card-carousel__arrow:last-child { right: 6px; }
+.card-carousel__arrow:hover { background: #fff; }
+.card-carousel__dots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.card-carousel__dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+.card-carousel__dot[aria-current='true'] { background: #1f1f1f; border-color: #1f1f1f; }
+.card-carousel__arrow:focus-visible,
+.card-carousel__dot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .bigtwo--single { grid-template-columns: minmax(0, calc((100% - 16px) / 2)); justify-content: center; }
 /* Only the Big Two box: about half the page wide, centered. */
 .profile__boxes--single { grid-template-columns: minmax(0, max(340px, calc((100% - 28px) / 2))); justify-content: center; }
@@ -1154,6 +1195,9 @@ a.fav-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px;
 }
 .fav-card--empty .fav-card__plus { font-size: 2.6rem; line-height: 1; color: var(--muted); }
 .fav-card--empty:hover { border-color: var(--red-dark-text); }
+/* Someone else's profile with nothing picked: not clickable. */
+.fav-card--none { cursor: default; }
+.fav-card--none:hover { border-color: var(--border); }
 .fav-card--empty:hover .fav-card__plus,
 .fav-card--empty:hover .fav-card__label { color: var(--red-dark-text); }
 .fav-card--empty:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -2826,9 +2870,34 @@ button.back-link {
 .profile__follows .profile__edit { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 .profile__follows .profile__settings { display: inline-flex; align-items: center; padding: 4px; }
 .profile__follows button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The counts (and, on someone else's profile, "+ Follow" under them) on the banner's right. */
+.profile__follow-area { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.profile__follow-area .profile__follows { margin-left: 0; }
+/* "+ Follow" (a dark red pill) / "Following ✓" (outlined, click to unfollow). */
+.follow-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border: 2px solid var(--red-dark);
+  border-radius: 999px;
+  background: var(--red-dark);
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.follow-button:hover { background: var(--red); border-color: var(--red); }
+.follow-button--on { background: #fff; color: var(--red-dark); }
+.follow-button--on:hover { background: #f3f3f3; color: var(--red-dark); border-color: var(--red-dark); }
+.follow-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.follow-button:disabled { opacity: 0.6; cursor: default; }
 @media (max-width: 640px) {
   .profile__banner { justify-content: center; }
   .profile__follows { margin-left: 0; flex-basis: 100%; justify-content: center; }
+  .profile__follow-area { margin-left: 0; flex-basis: 100%; align-items: center; }
 }
 
 /* The Following / Followers popup (FollowListModal.jsx), laid out like Instagram's: a centered
@@ -2877,6 +2946,26 @@ button.back-link {
 .follow-list__row { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
 .follow-list__row .avatar { flex: none; }
 .follow-list__name { font-weight: 600; overflow-wrap: anywhere; }
+/* The picture and name open that account's profile; Unfollow sits on the right. */
+.follow-list__person { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; color: inherit; text-decoration: none; }
+.follow-list__person:hover .follow-list__name { text-decoration: underline; }
+.follow-list__person:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.follow-list__unfollow {
+  flex: none;
+  padding: 5px 14px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.follow-list__unfollow:hover { background: rgba(0, 0, 0, 0.14); }
+.follow-list__unfollow:disabled { opacity: 0.5; cursor: default; }
+.follow-list__unfollow:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:root[data-theme='dark'] .follow-list__unfollow { background: rgba(255, 255, 255, 0.12); }
 /* No accounts yet: a thin outlined person icon over small gray text, centered. */
 .follow-list__empty {
   display: flex;
@@ -2955,7 +3044,32 @@ button.back-link {
   border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
   font-weight: 600;
 }
-.ownership__kind { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-soft); }
+/* "Your band" / "Your bands": above the boxes. */
+.ownership__heading { margin: 0 0 8px; font-size: 1rem; font-weight: 700; color: var(--text); }
+/* "Add another band": small and quiet under the "Your band" heading. */
+/* …and the "Add another band" button before it: smaller than the usual Add another bubble. */
+.ownership .add-bubble { margin-top: 0; padding: 3px 10px 3px 6px; font-size: 0.8rem; font-weight: 500; }
+.ownership .add-bubble__icon { width: 16px; height: 16px; }
+.ownership .field__label--minor { font-size: 0.78rem; font-weight: 500; color: var(--text-soft); }
+.ownership__name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
+/* The primary star: an outline that fills yellow when this is the primary band / venue. */
+.ownership__star {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.ownership__star svg { width: 22px; height: 22px; fill: none; stroke: var(--text-soft); stroke-width: 1.6; stroke-linejoin: round; transition: fill 0.15s, stroke 0.15s; }
+.ownership__star:hover svg { stroke: #d4a017; }
+.ownership__star[aria-pressed='true'] svg { fill: #f5c518; stroke: #c99a06; }
+.ownership__star:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ownership__star:disabled { cursor: default; }
 .ownership__waiting { font-size: 0.8rem; font-weight: 500; color: var(--text-soft); }
 .ownership__remove {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
@@ -2996,7 +3110,9 @@ button.back-link {
 .settings__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* The right column: the sections, scrolling on their own. Extra space at the bottom lets the
    last section scroll up to the top when its link is clicked. */
-.settings__content { position: relative; overflow-y: auto; padding: 0 4px 60% 0; }
+/* Room on the right so boxes and lines stop short of the scroll bar, and a little on the left
+   and top so a focused box's outline isn't cut off. */
+.settings__content { position: relative; overflow-y: auto; padding: 4px 18px 60% 6px; }
 .settings__section + .settings__section { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
 /* Section headings in Settings and Edit Profile: the header/footer's dark red (a lighter red
    in dark mode, so it stays readable on the dark popup). */
@@ -3112,3 +3228,70 @@ button.back-link {
 /* Log out / Log in to a different account: red text. */
 .account-settings__actions .button { color: var(--red-text); }
 .login-page__note { margin: 0 0 14px; font-size: 0.9rem; color: var(--text-soft); overflow-wrap: anywhere; }
+
+/* =====================================================
+   Community (CommunityPage.jsx): the search box with its suggestions, and the feed to come
+   ===================================================== */
+.community { max-width: 760px; margin-inline: auto; }
+.community__search { position: relative; margin-bottom: 28px; }
+.community__search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+}
+.community__search input:focus { outline: none; border-color: var(--red-dark-text); }
+/* The suggestions drop down under the box, over the page. */
+.community__suggestions {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  max-height: min(460px, 65vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+.community__group {
+  display: block;
+  padding: 10px 16px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.community__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 16px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.community__option[aria-selected='true'] { background: var(--surface-alt); }
+.community__option .avatar { flex: none; }
+.community__thumb { flex: none; width: 36px; height: 36px; border-radius: 6px; object-fit: cover; }
+.community__text { display: flex; flex-direction: column; min-width: 0; }
+.community__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community__sub { font-size: 0.8rem; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community__none { padding: 12px 16px; color: var(--text-soft); font-size: 0.9rem; }
+.community__feed .empty-note { margin: 16px; }
+/* Someone else's music, kept private. */
+.my-music__private { text-align: center; }

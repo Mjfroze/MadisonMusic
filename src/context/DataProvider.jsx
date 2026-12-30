@@ -28,6 +28,7 @@ import { setDataRefresher } from '../lib/requests'
 import { showToast } from '../utils/toast'
 import { splitDateTime } from '../utils/dates'
 import { NO_VENUE } from '../utils/shows'
+import { ownedIdsOf } from '../utils/owners'
 
 const FAVORITES_KEY = 'madisonmusic-favorites'
 // Holds the Accessibility settings. (Before accounts existed it held the whole profile; an
@@ -60,19 +61,22 @@ const PROFILE_FIELDS = Object.keys(EMPTY_PROFILE)
 
 // Fetches the lists at once. It only RETURNS the data; DataProvider stores it.
 async function fetchAll() {
-  const [showsRes, bandsRes, venuesRes, ownersRes, countsRes, trendingRes] = await Promise.all([
+  let [showsRes, bandsRes, venuesRes, ownersRes, countsRes, trendingRes] = await Promise.all([
     // 'bandId:band_id' renames the database column band_id to bandId,
     // the name the rest of the app already uses.
     supabase.from('shows').select('*, bandId:band_id').order('date'),
     supabase.from('bands').select('*').order('name'),
     supabase.from('venues').select('*').order('name'),
-    supabase.from('owners').select('user_id, band_id, venue_id'),
+    // is_primary (the starred band / venue) comes from part 7 of supabase/pending_changes.sql.
+    supabase.from('owners').select('user_id, band_id, venue_id, is_primary, created_at'),
     // How many accounts saved / RSVP'd to each show, band and venue (part 5 of
     // supabase/pending_changes.sql). Hidden counts come back empty.
     supabase.rpc('item_counts'),
     // Which shows / bands / venues are trending this week (part 6 of pending_changes.sql).
     supabase.rpc('trending_items'),
   ])
+  // Before part 7 is run there's no is_primary column: load the owners without it.
+  if (ownersRes.error) ownersRes = await supabase.from('owners').select('user_id, band_id, venue_id')
   const error = showsRes.error || bandsRes.error || venuesRes.error
   if (error) console.error('Could not load data from Supabase:', error.message)
   // (No owners table yet means supabase/user_accounts.sql hasn't been run: nobody owns anything.)
@@ -344,15 +348,13 @@ function DataProvider({ children }) {
     [account, accountReady, settings],
   )
 
-  // The bands and venues this account owns (ids), from the owners table.
-  const ownedBandIds = useMemo(
-    () => owners.filter((o) => o.user_id === userId && o.band_id).map((o) => o.band_id),
-    [owners, userId],
-  )
-  const ownedVenueIds = useMemo(
-    () => owners.filter((o) => o.user_id === userId && o.venue_id).map((o) => o.venue_id),
-    [owners, userId],
-  )
+  // The bands and venues this account owns (ids), from the owners table: the starred (primary)
+  // one first, then oldest first.
+  const ownedBandIds = useMemo(() => ownedIdsOf(owners, userId, 'band_id'), [owners, userId])
+  const ownedVenueIds = useMemo(() => ownedIdsOf(owners, userId, 'venue_id'), [owners, userId])
+  // The starred band / venue's id, or null when none is starred.
+  const primaryBandId = owners.find((o) => o.user_id === userId && o.band_id && o.is_primary)?.band_id ?? null
+  const primaryVenueId = owners.find((o) => o.user_id === userId && o.venue_id && o.is_primary)?.venue_id ?? null
 
   // Copies of the lists with `liked` / `saved` set from the favorites.
   const bands = useMemo(
@@ -406,10 +408,12 @@ function DataProvider({ children }) {
       owners,
       ownedBandIds,
       ownedVenueIds,
+      primaryBandId,
+      primaryVenueId,
       signOut,
     }),
     [shows, bands, venues, profile, loading, refresh, toggleFavorite, favoriteIds, counts, trending, updateProfile,
-      session, userId, accountReady, account, owners, ownedBandIds, ownedVenueIds, signOut, updatePrivacy],
+      session, userId, accountReady, account, owners, ownedBandIds, ownedVenueIds, primaryBandId, primaryVenueId, signOut, updatePrivacy],
   )
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>

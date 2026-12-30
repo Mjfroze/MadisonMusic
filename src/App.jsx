@@ -13,6 +13,7 @@ import VenuesPage from './pages/VenuesPage'
 import DetailPage from './pages/DetailPage'
 import ShowDetailPage from './pages/ShowDetailPage'
 import ProfilePage from './pages/ProfilePage'
+import CommunityPage from './pages/CommunityPage'
 import AddMusicPage from './pages/AddMusicPage'
 import AddShowPage from './pages/AddShowPage'
 import AddBandPage from './pages/AddBandPage'
@@ -66,6 +67,9 @@ function App() {
           {/* My Music is now part of the Profile page: the old address scrolls down to it. */}
           <Route path="my-music" element={<Navigate to="/profile" replace state={{ scrollTo: 'my-music' }} />} />
           <Route path="profile" element={<ProfilePage />} />
+          {/* Someone else's profile (read-only), from Community or a follower list. */}
+          <Route path="u/:userId" element={<ProfilePage />} />
+          <Route path="community" element={<CommunityPage />} />
           {/* The Add Music page. The forms below are "child" routes: they open as a popup on
               top of it (AddMusicPage draws them where its <Outlet /> is). */}
           {/* The Add Music page. The forms are "child" routes: they open as a popup on top of

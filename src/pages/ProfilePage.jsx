@@ -5,17 +5,23 @@
 // for changing them. Anything not filled in yet shows a friendly "+ Add …" prompt instead,
 // which opens that same popup.
 //
-// The "Band" / "Venue" / "Band & Venue" box shows what this account RUNS (an admin approves
-// that first). It's only there when they run one; otherwise the Big Two box sits centered alone.
+// The "Band(s)" / "Venue(s)" / "Band & Venue" box shows what this account RUNS (an admin approves
+// that first), as a carousel when there are several, the starred one first. It's only there when they run one; otherwise the Big Two box sits centered alone.
 // Adding or removing a band / venue happens in the Edit Profile popup (OwnershipField.jsx).
 // A gray "Unverified" tag sits next to the username until the account's email is verified.
 //
 // The profile belongs to the user's account. While logged out, the page shows only
 // "Not currently logged in" and a button to the Login page.
+//
+// The same page shows OTHER people's profiles too, at /u/<their id> (from the Community search
+// or a follower list), read-only: no Edit, Settings or "+ Add" prompts, and a "+ Follow" button
+// under their Following / Followers counts. What shows follows their Settings > Privacy choices,
+// which the database enforces: bands / venues they hide aren't sent, and neither is their My
+// Music when they hide it.
 // ---------------------------------------------------------------------------
 
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import MyMusic from '../components/MyMusic'
 import ProfilePhotoPicker from '../components/ProfilePhotoPicker'
 import EditProfileModal from '../components/EditProfileModal'
@@ -23,12 +29,18 @@ import SettingsModal from '../components/SettingsModal'
 import ContactLink from '../components/ContactLink'
 import UnverifiedTag from '../components/UnverifiedTag'
 import FollowListModal from '../components/FollowListModal'
-import { useFollows } from '../hooks/useFollows'
+import { follow, unfollow, useFollows } from '../hooks/useFollows'
+import { usePublicProfile } from '../hooks/usePublicProfile'
+import Avatar from '../components/Avatar'
+import { ownedIdsOf } from '../utils/owners'
+import { showToast } from '../utils/toast'
+import { errorMessage } from '../lib/requests'
 import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
 import { coverOf } from '../utils/photos'
 import { contactsOf } from '../utils/contact'
-import { baseColor, fillStyle, isDark, isPattern, patternImage } from '../utils/colors'
+import { UNPICKED_FAV_COLOR, UNPICKED_FAV_COLOR2, baseColor, fillStyle, isDark, isPattern, patternImage } from '../utils/colors'
+import CardCarousel from '../components/CardCarousel'
 
 // The colors for a box drawn in a favorite color: its border and heading strip use the color
 // (a pattern's base color), and a pattern is also drawn on the heading strip.
@@ -53,9 +65,22 @@ function findByName(items, name) {
 function ProfilePage() {
   // `updateProfile` is the function (from DataProvider) that saves profile changes.
   const {
-    profile, bands, venues, updateProfile, user, authChecking,
-    emailVerified, ownedBandIds, ownedVenueIds, privacy,
+    profile: myProfile, bands, venues, updateProfile, user, authChecking,
+    emailVerified: myEmailVerified, ownedBandIds: myBandIds, ownedVenueIds: myVenueIds, privacy, owners, refresh,
   } = useData()
+  // /u/<id>: someone else's profile (your own id there just shows your own profile).
+  const { userId: routeId } = useParams()
+  const viewedId = routeId && routeId !== user?.id ? routeId : null
+  const isOwn = !viewedId
+  // Bumped after following / unfollowing: what they share with followers may change.
+  const [followVersion, setFollowVersion] = useState(0)
+  const other = usePublicProfile(viewedId, followVersion)
+  // Whose profile is showing. (Someone else's starts from the same light grays as a new profile.)
+  const profile = isOwn ? myProfile
+    : { favColor: UNPICKED_FAV_COLOR, favColor2: UNPICKED_FAV_COLOR2, ...other.profile }
+  const emailVerified = isOwn ? myEmailVerified : other.emailVerified
+  const ownedBandIds = isOwn ? myBandIds : ownedIdsOf(owners, viewedId, 'band_id')
+  const ownedVenueIds = isOwn ? myVenueIds : ownedIdsOf(owners, viewedId, 'venue_id')
 
   // Is the edit popup open? useState remembers this between redraws. It starts as false (closed).
   // `editing` is false (closed), true (open), or the name of the box to start in, like
@@ -65,30 +90,71 @@ function ProfilePage() {
   // Is the Settings popup (the gear) open?
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Following / Followers: the lists, and which one's popup is open ('following', 'followers', null).
-  const { following, followers } = useFollows(user?.id)
+  const { following, followers, reload: reloadFollows } = useFollows(isOwn ? user?.id : viewedId)
   const [followList, setFollowList] = useState(null)
+  // Someone else's profile: do you follow them? (You're in their followers list.)
+  const amFollowing = Boolean(user) && followers.some((p) => p.id === user.id)
+  const [followBusy, setFollowBusy] = useState(false)
+  const toggleFollow = async () => {
+    setFollowBusy(true)
+    try {
+      if (amFollowing) await unfollow(user.id, viewedId)
+      else await follow(user.id, viewedId)
+      reloadFollows()
+      // Load their music and the band / venue owners again, which may now show more (or less).
+      setFollowVersion((v) => v + 1)
+      await refresh()
+    } catch (err) {
+      showToast(`Sorry, that didn’t go through. ${errorMessage(err)}`, 'error')
+    }
+    setFollowBusy(false)
+  }
+  // Unfollow from your own Following list.
+  const unfollowFromList = async (personId) => {
+    try {
+      await unfollow(user.id, personId)
+      reloadFollows()
+    } catch (err) {
+      showToast(`Sorry, that didn’t go through. ${errorMessage(err)}`, 'error')
+    }
+  }
   // Links to My Music (the old /my-music address, the home page's "Spotlighted Bands" title)
   // open this page with { scrollTo: 'my-music' }: once the profile is showing, scroll down to it.
   const location = useLocation()
   const scrollTarget = location.state?.scrollTo
-  const ready = !authChecking && Boolean(user)
+  const ready = isOwn ? !authChecking && Boolean(user) : !other.loading
   useEffect(() => {
     if (ready && scrollTarget) document.getElementById(scrollTarget)?.scrollIntoView()
   }, [ready, scrollTarget])
   // The saved socials/contacts (rows with no handle are left out).
   const contacts = contactsOf({ contact: profile.contacts })
 
-  if (authChecking) {
+  if (isOwn ? authChecking : other.loading) {
     return <div className="page"><p className="empty-note">Loading…</p></div>
   }
+  if (!isOwn && other.notFound) {
+    return <div className="page"><p className="empty-note">We couldn’t find that account.</p></div>
+  }
 
-  // The band and venue this account runs (undefined if none).
-  const myBand = bands.find((b) => ownedBandIds.includes(b.id))
-  const myVenue = venues.find((v) => ownedVenueIds.includes(v.id))
-  const sceneTitle = myBand && myVenue ? 'Band & Venue' : myBand ? 'Band' : 'Venue'
+  // The bands and venues this account runs, the starred (primary) one first.
+  const myBands = ownedBandIds.map((id) => bands.find((b) => b.id === id)).filter(Boolean)
+  const myVenues = ownedVenueIds.map((id) => venues.find((v) => v.id === id)).filter(Boolean)
+  const myBand = myBands[0]
+  const myVenue = myVenues[0]
+  const bandWord = myBands.length > 1 ? 'Bands' : 'Band'
+  const venueWord = myVenues.length > 1 ? 'Venues' : 'Venue'
+  const sceneTitle = myBand && myVenue ? `${bandWord} & ${venueWord}` : myBand ? bandWord : venueWord
+  // One card, or a carousel when there's more than one (the primary is the first, the "cover").
+  const ownedCards = (list, kind) => {
+    const cards = list.map((x) => (
+      <FavoriteCard key={x.id} label={`${isOwn ? 'My ' : ''}${kind}${list.length > 1 ? 's' : ''}`} name={x.name}
+        items={kind === 'band' ? bands : venues} basePath={kind === 'band' ? '/bands' : '/venues'} />
+    ))
+    return cards.length > 1 ? <CardCarousel cards={cards} label={`${isOwn ? 'Your' : 'Their'} ${kind}s`} /> : cards[0]
+  }
 
-  // Logged out: nothing else on the page until they log in.
-  if (!user) {
+  // Logged out: nothing else on your own profile until you log in.
+  if (isOwn && !user) {
     return (
       <div className="page profile-signed-out">
         <p className="profile-signed-out__note">Not currently logged in</p>
@@ -112,19 +178,25 @@ function ProfilePage() {
       <div className="profile__top" style={{ '--photo-size': '240px' }}>
         {/* The round photo (or a gray person icon if there's none). Clicking it asks whether to
             take a new picture with the camera or upload one. */}
-        <ProfilePhotoPicker photo={profile.photo} size={240} onChange={(photo) => updateProfile({ photo })} />
+        {isOwn ? (
+          <ProfilePhotoPicker photo={profile.photo} size={240} onChange={(photo) => updateProfile({ photo })} />
+        ) : (
+          <div className="profile-photo profile-photo--static"><Avatar src={profile.photo} size={240} /></div>
+        )}
         <div className="profile__card">
           <div
             className={`profile__banner ${isDark(profile.favColor) ? 'profile--on-dark' : 'theme-light'} ${isPattern(profile.favColor) ? 'is-patterned' : ''}`}
             style={fillStyle(profile.favColor)}
           >
-            {profile.username ? (
-              <h2 className="profile__name">{profile.username}</h2>
+            {profile.username || !isOwn ? (
+              <h2 className="profile__name">{profile.username || 'Unnamed account'}</h2>
             ) : (
               <AddButton onClick={openEditor} className="profile__name-add">Add a username</AddButton>
             )}
             {!emailVerified && <UnverifiedTag />}
-            {/* On the right of the banner: click either to see the accounts. */}
+            {/* On the right of the banner: click either to see the accounts. On someone else's
+                profile the "+ Follow" button sits under them. */}
+            <div className="profile__follow-area">
             <div className="profile__follows">
               <button type="button" onClick={() => setFollowList('following')}>
                 Following: <strong>{following.length}</strong>
@@ -133,6 +205,7 @@ function ProfilePage() {
                 Followers: <strong>{followers.length}</strong>
               </button>
               {/* The Edit button: a small pencil and the word "Edit". Opens the edit popup. */}
+              {isOwn && <>
               <button type="button" className="profile__edit" onClick={openEditor}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                   <path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25Zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z" />
@@ -146,6 +219,19 @@ function ProfilePage() {
                   <path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.05.7 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7 7 0 0 0 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" />
                 </svg>
               </button>
+              </>}
+            </div>
+            {!isOwn && (user ? (
+              <button type="button" className={`follow-button ${amFollowing ? 'follow-button--on' : ''}`}
+                disabled={followBusy} onClick={toggleFollow} aria-pressed={amFollowing}>
+                {amFollowing ? <>Following <span aria-hidden="true">✓</span></> : <><PlusIcon /> Follow</>}
+              </button>
+            ) : (
+              // Logged out: following needs an account.
+              <Link to="/login" state={{ from: location.pathname }} className="follow-button">
+                <PlusIcon /> Follow
+              </Link>
+            ))}
             </div>
           </div>
           <div
@@ -154,7 +240,7 @@ function ProfilePage() {
           >
             {profile.bio ? (
               <p className="profile__bio">{profile.bio}</p>
-            ) : (
+            ) : isOwn && (
               <AddButton onClick={openEditor}>Add a bio</AddButton>
             )}
             {/* Socials/contacts in a row under the bio (wrapping to a new row when out of space):
@@ -183,14 +269,14 @@ function ProfilePage() {
             <div className={`bigtwo ${myBand && myVenue ? '' : 'bigtwo--single'}`}>
               {myBand && (
                 <div>
-                  <FavoriteCard label="My band" name={myBand.name} items={bands} basePath="/bands" />
-                  <HiddenNote privacy={privacy} item="band" />
+                  {ownedCards(myBands, 'band')}
+                  {isOwn && <HiddenNote privacy={privacy} item="band" />}
                 </div>
               )}
               {myVenue && (
                 <div>
-                  <FavoriteCard label="My venue" name={myVenue.name} items={venues} basePath="/venues" />
-                  <HiddenNote privacy={privacy} item="venue" />
+                  {ownedCards(myVenues, 'venue')}
+                  {isOwn && <HiddenNote privacy={privacy} item="venue" />}
                 </div>
               )}
             </div>
@@ -204,8 +290,10 @@ function ProfilePage() {
             {profile.username ? `${profile.username}’s Big Two` : 'Big Two'}
           </h2>
           <div className="bigtwo">
-            <FavoriteCard label="Favorite band" addLabel="Add a favorite band" name={profile.favBand} items={bands} basePath="/bands" onAdd={() => setEditing('favBand')} />
-            <FavoriteCard label="Favorite venue" addLabel="Add a favorite venue" name={profile.favVenue} items={venues} basePath="/venues" onAdd={() => setEditing('favVenue')} />
+            <FavoriteCard label="Favorite band" addLabel="Add a favorite band" emptyLabel="No favorite band yet"
+              name={profile.favBand} items={bands} basePath="/bands" onAdd={isOwn ? () => setEditing('favBand') : null} />
+            <FavoriteCard label="Favorite venue" addLabel="Add a favorite venue" emptyLabel="No favorite venue yet"
+              name={profile.favVenue} items={venues} basePath="/venues" onAdd={isOwn ? () => setEditing('favVenue') : null} />
           </div>
         </section>
       </div>
@@ -214,14 +302,17 @@ function ProfilePage() {
           the band/venue lists (for autocomplete), what to do on Save, and what to do on close. */}
       {followList && (
         <FollowListModal which={followList} people={followList === 'following' ? following : followers}
-          onClose={() => setFollowList(null)} />
+          onClose={() => setFollowList(null)}
+          // Your own Following list gets an Unfollow button on each row.
+          onUnfollow={isOwn && followList === 'following' ? unfollowFromList : null}
+          showSearch={isOwn} />
       )}
 
-      {settingsOpen && (
+      {isOwn && settingsOpen && (
         <SettingsModal profile={profile} onChange={updateProfile} onClose={() => setSettingsOpen(false)} />
       )}
 
-      {editing && (
+      {isOwn && editing && (
         <EditProfileModal
           profile={profile}
           bands={bands}
@@ -233,8 +324,19 @@ function ProfilePage() {
       )}
     </div>
 
-    <MyMusic id="my-music" />
+    {isOwn ? <MyMusic id="my-music" /> : (
+      <MyMusic id="my-music" viewing favorites={other.favorites} username={profile.username} />
+    )}
     </>
+  )
+}
+
+// The "+" on the Follow button.
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
   )
 }
 
@@ -264,7 +366,15 @@ function HiddenNote({ privacy, item }) {
 // cover photo with a small label and its name under it.
 // It links to that band's/venue's page when the name matches one in the app.
 // With no favorite picked yet, it shows a dashed "+ Add" card that opens the Edit popup.
-function FavoriteCard({ label, addLabel, name, items, basePath, onAdd }) {
+function FavoriteCard({ label, addLabel, emptyLabel, name, items, basePath, onAdd }) {
+  // Someone else's profile with nothing picked: a plain dashed card (nothing to click).
+  if (!name && !onAdd) {
+    return (
+      <div className="fav-card fav-card--empty fav-card--none">
+        <span className="fav-card__label">{emptyLabel}</span>
+      </div>
+    )
+  }
   if (!name) {
     return (
       <button type="button" className="fav-card fav-card--empty" onClick={onAdd}>

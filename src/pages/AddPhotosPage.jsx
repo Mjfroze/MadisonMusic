@@ -11,6 +11,7 @@ import { useSearchParams } from 'react-router-dom'
 import FormShell from '../components/FormShell'
 import { showToast } from '../utils/toast'
 import ItemSelect from '../components/ItemSelect'
+import SectionedForm from '../components/SectionedForm'
 import PhotoManager from '../components/PhotoManager'
 import { useEditableItems } from '../hooks/useEditableItems'
 import { errorMessage, sentMessage, submitRequest, uploadPhotos } from '../lib/requests'
@@ -25,6 +26,8 @@ function AddPhotosPage({ kind }) {
   const [id, setId] = useState(searchParams.get('id') ?? '')
   // The user's edits, remembered together with the item they belong to.
   const [edits, setEdits] = useState({ id: null, photos: [] })
+  // Optional: why they're adding / removing photos (shown to whoever reviews the request).
+  const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
   // A problem to show in red in the form (instead of a browser alert), or '' for none.
   const [error, setError] = useState('')
@@ -55,7 +58,8 @@ function AddPhotosPage({ kind }) {
       const urls = await uploadPhotos(photos)
       // `image` (the cover) is kept in step with `images` for anything that still reads it.
       const result = await submitRequest({
-        kind, action: 'photo', targetId: id, data: { images: urls, image: urls[0] ?? null },
+        kind, action: 'photo', targetId: id,
+        data: { images: urls, image: urls[0] ?? null, ...(reason.trim() && { reason: reason.trim() }) },
       })
       showToast(sentMessage(result, 'photo changes'), 'success')
       goBack()
@@ -68,18 +72,29 @@ function AddPhotosPage({ kind }) {
 
   return (
     <FormShell error={error} kind={kind} title={`${label} Photos`} onSubmit={handleSubmit}
-      submitLabel="Request Photo Changes" submitDisabled={!item || !changed || submitting}>
-      <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
-        onChange={(e) => setId(e.target.value)} />
-
-      {item ? (
-        <>
-          <PhotoManager label={`Photos (${photos.length})`} photos={photos} onChange={setPhotos} />
-          <p className="photo-summary" aria-live="polite">{summary}</p>
-        </>
-      ) : (
-        <p className="photo-summary">Choose a {label.toLowerCase()} to see its current photos.</p>
-      )}
+      submitLabel="Request Photo Changes" className="settings add-show" submitDisabled={!item || !changed || submitting}>
+      {/* A left column of links to each section, like the Add forms. */}
+      <SectionedForm ariaLabel={`${label} Photos sections`} sections={[
+        { id: 'item', label, single: true, content: (
+          <ItemSelect label={label} items={items} nameOf={nameOf} value={id}
+            onChange={(e) => setId(e.target.value)} />
+        ) },
+        { id: 'photos', label: 'Pictures', content: item ? (
+          <>
+            <PhotoManager label={`Photos (${photos.length})`} photos={photos} onChange={setPhotos} />
+            <p className="photo-summary" aria-live="polite">{summary}</p>
+          </>
+        ) : (
+          <p className="photo-summary">Choose a {label.toLowerCase()} to see its current photos.</p>
+        ) },
+        { id: 'reason', label: 'Reason (Optional)', navLabel: 'Reason', single: true, content: (
+          <label className="field">
+            <span className="field__label">Reason (Optional)</span>
+            <textarea value={reason} onChange={(e) => setReason(e.target.value)}
+              placeholder="Reason for photo addition/removal" />
+          </label>
+        ) },
+      ]} />
     </FormShell>
   )
 }

@@ -24,18 +24,20 @@ import { bandNamesOf, venuePhotoFor } from '../utils/shows'
 //   browseTo  - the page to find more (the "Browse for more" card at the end links to it)
 //   count     - how many items there are
 //   children  - the cards to place inside the grid
-function Section({ title, tone, emptyText, browseTo, children, count }) {
+//   viewing   - someone else's My Music: no "Tap the ♡" hint and no "Browse for more" card
+function Section({ title, tone, emptyText, browseTo, children, count, viewing = false }) {
   return (
     // "--empty" (nothing saved yet) raises the "Browse for more" circle up beside the message.
     <section className={`panel panel--outline panel--${tone} panel--cards music-section ${count === 0 ? 'music-section--empty' : ''}`}>
       <h2 className="panel__title">{title} {count > 0 && <span className="section-count">({count})</span>}</h2>
       {count === 0 && (
-        <p className="empty-note">{emptyText} Tap the ♡ on any one to save it here.</p>
+        <p className="empty-note">{emptyText}{!viewing && ' Tap the ♡ on any one to save it here.'}</p>
       )}
       <ul className="card-grid">
         {children}
         {/* The last "card": a big + circle (the size of a card's picture) with
             "Browse for more" under it, linking to the Shows / Bands / Venues page. */}
+        {!viewing && (
         <li className="media-card-wrap">
           <Link to={browseTo} className="media-card browse-card">
             {/* A drawn plus (not the "+" character) so it sits exactly in the middle of the circle. */}
@@ -45,14 +47,36 @@ function Section({ title, tone, emptyText, browseTo, children, count }) {
             <span className="media-card__title">Browse for more</span>
           </Link>
         </li>
+        )}
       </ul>
     </section>
   )
 }
 
 // Props: `id` - put on the heading's box, so links can scroll straight to My Music.
-function MyMusic({ id }) {
-  const { bands, venues, shows, profile } = useData()
+// Someone else's profile passes `viewing`, their `username`, and `favorites` (their lists of
+// ids: { show, band, venue, rsvp }, or null when their privacy settings hide it). The hearts on
+// their cards are still YOUR hearts (tapping one saves it to your own My Music).
+function MyMusic({ id, viewing = false, favorites = null, username }) {
+  const { bands: allBands, venues: allVenues, shows: allShows, profile } = useData()
+  const name = viewing ? username : profile?.username
+  const heading = name ? `${name}’s Music` : viewing ? 'Their Music' : 'My Music'
+
+  // Hidden by their privacy settings: just the heading and a short note.
+  if (viewing && !favorites) {
+    return (
+      <section id={id} className="page my-music" aria-labelledby="my-music-heading">
+        <h2 id="my-music-heading" className="my-music__heading">{heading}</h2>
+        <p className="empty-note my-music__private"><span aria-hidden="true">🔒</span> {name || 'This account'} keeps their music private.</p>
+      </section>
+    )
+  }
+
+  // Someone else's: mark what's on THEIR lists, the same way your own lists mark yours.
+  const has = (list, itemId) => (favorites?.[list] ?? []).includes(itemId)
+  const bands = viewing ? allBands.map((b) => ({ ...b, liked: has('band', b.id) })) : allBands
+  const venues = viewing ? allVenues.map((v) => ({ ...v, saved: has('venue', v.id) })) : allVenues
+  const shows = viewing ? allShows.map((s) => ({ ...s, saved: has('show', s.id), rsvp: has('rsvp', s.id) })) : allShows
 
   // .filter(...) keeps only the items where the test is true.
   // "Saved" bands are the ones with liked = true; venues and shows use saved = true.
@@ -68,11 +92,11 @@ function MyMusic({ id }) {
     <section id={id} className="page my-music" aria-labelledby="my-music-heading">
       {/* The heading: dark red text with a dark red line under it, marking the new section. */}
       <h2 id="my-music-heading" className="my-music__heading">
-        {profile?.username ? `${profile.username}’s Music` : 'My Music'}
+        {heading}
       </h2>
 
       {/* Same order as the sidebar: Shows, Bands, Venues. */}
-      <Section title="Saved Shows" tone="red" emptyText="No saved shows yet." browseTo="/shows" count={savedShows.length}>
+      <Section title="Saved Shows" tone="red" emptyText="No saved shows yet." browseTo="/shows" count={savedShows.length} viewing={viewing}>
         {savedShows.map((s) => (
           <MediaCard
             key={s.id}
@@ -86,14 +110,14 @@ function MyMusic({ id }) {
         ))}
       </Section>
 
-      <Section title="Saved Bands" tone="orange" emptyText="No saved bands yet." browseTo="/bands" count={savedBands.length}>
+      <Section title="Saved Bands" tone="orange" emptyText="No saved bands yet." browseTo="/bands" count={savedBands.length} viewing={viewing}>
         {savedBands.map((b) => (
           <MediaCard key={b.id} to={`/bands/${b.id}`} image={coverOf(b)} title={b.name}
             subtitle={b.genre} favorite={{ kind: 'band', id: b.id }} />
         ))}
       </Section>
 
-      <Section title="Saved Venues" tone="blue" emptyText="No saved venues yet." browseTo="/venues" count={savedVenues.length}>
+      <Section title="Saved Venues" tone="blue" emptyText="No saved venues yet." browseTo="/venues" count={savedVenues.length} viewing={viewing}>
         {savedVenues.map((v) => (
           <MediaCard key={v.id} to={`/venues/${v.id}`} image={coverOf(v)} title={v.name}
             subtitle={(v.tags ?? []).join(', ')} favorite={{ kind: 'venue', id: v.id }} />

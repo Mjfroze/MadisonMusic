@@ -1,9 +1,10 @@
 // ---------------------------------------------------------------------------
 // useFollows: who an account follows and who follows it, from the `follows` table
-// (supabase/user_accounts.sql). There's no Follow button yet; this already reads the lists.
+// (supabase/user_accounts.sql), plus follow() / unfollow() for the logged-in account.
 //
-// Usage:  const { following, followers, loading } = useFollows(userId)
+// Usage:  const { following, followers, loading, reload } = useFollows(userId)
 //   following / followers - lists of { id, username, photo }
+//   reload()              - loads the lists again (after following / unfollowing)
 // ---------------------------------------------------------------------------
 
 import { useEffect, useState } from 'react'
@@ -19,6 +20,8 @@ async function accountsFor(ids) {
 
 export function useFollows(userId) {
   const [lists, setLists] = useState({ userId: null, following: [], followers: [] })
+  // Bumped by reload() to load the lists again.
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     if (!userId) return undefined
@@ -37,12 +40,24 @@ export function useFollows(userId) {
     return () => {
       ignore = true
     }
-  }, [userId])
+  }, [userId, version])
 
   const ready = lists.userId === userId
   return {
     following: ready ? lists.following : [],
     followers: ready ? lists.followers : [],
     loading: !ready,
+    reload: () => setVersion((v) => v + 1),
   }
+}
+
+// The logged-in account (`me`) follows / stops following `otherId`. Throws on failure.
+export async function follow(me, otherId) {
+  const { error } = await supabase.from('follows').insert({ follower_id: me, followee_id: otherId })
+  // Already following (the row exists): nothing to do.
+  if (error && error.code !== '23505') throw error
+}
+export async function unfollow(me, otherId) {
+  const { error } = await supabase.from('follows').delete().eq('follower_id', me).eq('followee_id', otherId)
+  if (error) throw error
 }

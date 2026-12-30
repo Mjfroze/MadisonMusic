@@ -70,7 +70,10 @@ export async function approveRequest(req) {
   } else {
     // .select('id') returns the rows that changed. The database's rules may quietly change
     // nothing (no error!) when someone isn't allowed to, so check.
-    const { data, error } = await supabase.from(table).update(req.data).eq('id', req.target_id).select('id')
+    // `reason` (an optional note on photo requests) is for the reviewer, not a column to change.
+    const changes = { ...req.data }
+    delete changes.reason
+    const { data, error } = await supabase.from(table).update(changes).eq('id', req.target_id).select('id')
     if (error) throw error
     if (!data?.length) throw new Error(`That ${req.kind} couldn’t be changed. It may have been removed.`)
   }

@@ -4,12 +4,16 @@ import { supabase } from '../lib/supabase'
 import { useData } from '../context/DataContext'
 import { errorMessage, submitRequest } from '../lib/requests'
 import { showToast } from '../utils/toast'
+import AddBubble from './AddBubble'
 
-// One "Your band" or "Your venue" row inside the Edit Profile popup. It shows one of three things:
-//   - the band / venue this account runs, with a Remove button (asks "are you sure?" first);
-//   - the one it asked for, while the team checks it's really them;
-//   - an "Add your band" dropdown. Picking one opens the rest underneath: a contact to verify
-//     it's you, the "Keep this private?" switch, and a Send request button.
+// The "Your band" or "Your venue" part of the Edit Profile popup. Under that heading:
+//   - each band / venue this account runs, with a Remove button (asks "are you sure?" first) and,
+//     when there's more than one, a star to make it the primary one (first in the profile's
+//     carousel; only one can be starred);
+//   - each one it asked for, while the team checks it's really them;
+//   - an "Add your band" (or "Add another band") dropdown, always there, with no limit. Picking
+//     one opens the rest underneath: a contact to verify it's you, the "Keep this private?"
+//     switch, and a Send request button.
 // "Keep this private?" hides the fact that they run it: once approved, the database turns on
 // Hide My Band / Hide My Venue in Settings > Privacy (part 3 of supabase/pending_changes.sql).
 // The contact they give is only ever seen by admins.
@@ -19,14 +23,17 @@ import { showToast } from '../utils/toast'
 // Props: `kind` ('band' or 'venue'), `onLeave` (closes the Edit Profile popup when following the
 // "Not listed?" link, which opens the Add Band / Add Venue form as a popup over the Profile page).
 function OwnershipField({ kind, onLeave }) {
-  const { user, bands, venues, ownedBandIds, ownedVenueIds, pendingClaims, refresh } = useData()
+  const { user, bands, venues, ownedBandIds, ownedVenueIds, primaryBandId, primaryVenueId, pendingClaims, refresh } = useData()
   const isBand = kind === 'band'
   const location = useLocation() // the page behind: the Add form opens as a popup over it
   const all = isBand ? bands : venues
   const ownedIds = isBand ? ownedBandIds : ownedVenueIds
   const pendingIds = pendingClaims.map((c) => (isBand ? c.band_id : c.venue_id)).filter(Boolean)
 
-  const owned = all.filter((x) => ownedIds.includes(x.id))
+  // In the order the profile shows them: the starred one first.
+  const owned = ownedIds.map((id) => all.find((x) => x.id === id)).filter(Boolean)
+  // The starred one: the one they picked, or (if none) the first, which is the cover anyway.
+  const primaryId = (isBand ? primaryBandId : primaryVenueId) ?? owned[0]?.id
   const pending = all.filter((x) => pendingIds.includes(x.id))
   // The dropdown leaves out ones they already run or already asked for.
   const choices = all.filter((x) => !ownedIds.includes(x.id) && !pendingIds.includes(x.id))
@@ -39,6 +46,11 @@ function OwnershipField({ kind, onLeave }) {
   // The id of the band / venue whose "Remove" was pressed, waiting for Yes or Cancel.
   const [removing, setRemoving] = useState(null)
   const ids = useId()
+  const hasAny = owned.length > 0 || pending.length > 0
+  // Once they run (or asked for) one, an "Add another" button stands in for the dropdown until
+  // it's clicked, like "Add another band" in Add Show.
+  const [adding, setAdding] = useState(false)
+  const showPicker = !hasAny || adding
 
   const sendRequest = async () => {
     if (!contact.trim()) return setError('Add a contact so we can verify it’s you.')
@@ -57,9 +69,25 @@ function OwnershipField({ kind, onLeave }) {
       setTargetId('')
       setContact('')
       setKeepPrivate(false)
+      setAdding(false)
       await refresh() // shows it as "waiting" (or as yours, if it was approved on the spot)
     } catch (err) {
       setError(`Sorry, that didn’t go through. ${errorMessage(err)}`)
+    }
+    setBusy(false)
+  }
+
+  // Star a band / venue as the primary one (part 7 of supabase/pending_changes.sql).
+  const makePrimary = async (item) => {
+    if (item.id === primaryId) return
+    setBusy(true)
+    setError('')
+    const { error: err } = await supabase.rpc('set_primary_owner', { p_kind: kind, p_id: item.id })
+    if (err) {
+      setError(`Sorry, that didn’t go through. ${/function|schema cache/i.test(err.message) ? 'Primary bands and venues aren’t set up yet (run supabase/pending_changes.sql).' : errorMessage(err)}`)
+    } else {
+      showToast(`${item.name} is now your primary ${kind}.`, 'success')
+      await refresh()
     }
     setBusy(false)
   }
@@ -82,6 +110,9 @@ function OwnershipField({ kind, onLeave }) {
 
   return (
     <div className="ownership">
+      {hasAny && (
+        <h4 className="ownership__heading">Your {kind}{owned.length + pending.length > 1 ? 's' : ''}</h4>
+      )}
       {owned.map((item) => (
         <div key={item.id} className="ownership__owned">
           <div className="ownership__row">
@@ -98,7 +129,21 @@ function OwnershipField({ kind, onLeave }) {
               </div>
             ) : (
               <>
-                <span><span className="ownership__kind">Your {kind}</span>{item.name}</span>
+                <span className="ownership__name">
+                  {/* The primary star: only when there's more than one to choose from. */}
+                  {owned.length > 1 && (
+                    <button type="button" className="ownership__star" disabled={busy}
+                      aria-pressed={item.id === primaryId}
+                      aria-label={item.id === primaryId ? `${item.name} is your primary ${kind}` : `Make ${item.name} your primary ${kind}`}
+                      title={item.id === primaryId ? `Primary ${kind}` : `Make primary ${kind}`}
+                      onClick={() => makePrimary(item)}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9L12 2.8Z" />
+                      </svg>
+                    </button>
+                  )}
+                  {item.name}
+                </span>
                 <button type="button" className="ownership__remove" onClick={() => setRemoving(item.id)}>
                   Remove <span aria-hidden="true">✕</span>
                 </button>
@@ -110,18 +155,19 @@ function OwnershipField({ kind, onLeave }) {
 
       {pending.map((item) => (
         <div key={item.id} className="ownership__row ownership__row--pending">
-          <span><span className="ownership__kind">Your {kind}</span>{item.name}</span>
+          <span className="ownership__name">{item.name}</span>
           <span className="ownership__waiting">Waiting for the team to verify</span>
         </div>
       ))}
 
-      {/* Nothing yet: the dropdown. Choosing one opens the rest underneath. */}
-      {owned.length === 0 && pending.length === 0 && (
-        <>
+      {/* "Add another …" (no limit): a button first, then the dropdown. Choosing one opens the
+          rest underneath. */}
+      {!showPicker && <AddBubble onClick={() => setAdding(true)}>Add another {kind}</AddBubble>}
+      {showPicker && <>
           <label className="field">
-            <span className="field__label">Add your {kind}</span>
-            <select value={targetId} onChange={(e) => { setTargetId(e.target.value); setError('') }}>
-              <option value="">{`I don’t run a ${kind}`}</option>
+            <span className={`field__label ${hasAny ? 'field__label--minor' : ''}`}>{hasAny ? `Add another ${kind}` : `Add your ${kind}`}</span>
+            <select autoFocus={adding} value={targetId} onChange={(e) => { setTargetId(e.target.value); setError('') }}>
+              <option value="">{hasAny ? `Choose a ${kind}` : `I don’t run a ${kind}`}</option>
               {choices.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </label>
@@ -164,8 +210,7 @@ function OwnershipField({ kind, onLeave }) {
               </button>
             </div>
           )}
-        </>
-      )}
+      </>}
 
       {error && <p className="form-card__error" role="alert">{error}</p>}
     </div>
