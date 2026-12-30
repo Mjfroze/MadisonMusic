@@ -3,7 +3,7 @@
 // <Outlet /> shows whichever child page matches the URL.
 // TO ADD A PAGE: create it in src/pages, import it below, and add a <Route>.
 
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import DataProvider from './context/DataProvider'
 import Layout from './components/Layout'
 import HomePage from './pages/HomePage'
@@ -12,7 +12,6 @@ import BandsPage from './pages/BandsPage'
 import VenuesPage from './pages/VenuesPage'
 import DetailPage from './pages/DetailPage'
 import ShowDetailPage from './pages/ShowDetailPage'
-import MyMusicPage from './pages/MyMusicPage'
 import ProfilePage from './pages/ProfilePage'
 import AddMusicPage from './pages/AddMusicPage'
 import AddShowPage from './pages/AddShowPage'
@@ -64,7 +63,8 @@ function App() {
           <Route path="bands/:id" element={<DetailPage kind="band" />} />
           <Route path="venues" element={<VenuesPage />} />
           <Route path="venues/:id" element={<DetailPage kind="venue" />} />
-          <Route path="my-music" element={<MyMusicPage />} />
+          {/* My Music is now part of the Profile page: the old address scrolls down to it. */}
+          <Route path="my-music" element={<Navigate to="/profile" replace state={{ scrollTo: 'my-music' }} />} />
           <Route path="profile" element={<ProfilePage />} />
           {/* The Add Music page. The forms below are "child" routes: they open as a popup on
               top of it (AddMusicPage draws them where its <Outlet /> is). */}

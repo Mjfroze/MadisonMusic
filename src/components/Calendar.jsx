@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../context/DataContext'
-import { isReddish, shadesFor } from '../utils/colors'
+import { isReddish, patternImage, shadesFor } from '../utils/colors'
 import { formatDayDate, formatLongDate, toKey } from '../utils/dates'
 import { coverOf } from '../utils/photos'
 import { venuePhotoFor } from '../utils/shows'
@@ -31,8 +31,11 @@ function Calendar({ showsByDate }) {
   // The color becomes a dark border + light fill (see shadesFor); text always stays black.
   const savedHex = [profile.favColor, profile.favColor2].find((c) => c && !isReddish(c))
   const savedColors = savedHex ? shadesFor(savedHex) : null
+  // A favorite PATTERN is drawn on those days too, but faint (20% strength), so the
+  // calendar doesn't get cluttered.
   const colorVars = savedColors
-    ? { '--cal-saved-border': savedColors.border, '--cal-saved-fill': savedColors.fill }
+    ? { '--cal-saved-border': savedColors.border, '--cal-saved-fill': savedColors.fill,
+      '--cal-saved-pattern': patternImage(savedHex, 0.2) }
     : {}
 
   const today = new Date()

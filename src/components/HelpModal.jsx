@@ -109,15 +109,13 @@ function describePage(pathname, searchParams, { shows, bands, venues }) {
       return 'This page lists every venue. Use the search box to find a venue and the + button to '
         + 'add a new one. Pick a venue on the left to see its photos and next show on the right.'
         + picked(venues, (v) => v.name)
-    case '/my-music':
-      return 'This is My Music: every show, band and venue you’ve saved by tapping its heart. '
-        + 'When you’re logged in, your saves are kept in your account; otherwise they’re kept in this browser.'
     case '/profile':
       return 'This is your profile: your photo, username, bio, the band you’re in, the venue you '
         + 'run, and your Big Two favorites. Click Edit in the top right corner to change them. '
         + 'To add your band or venue, click its + card: the team checks the contact you give, then '
-        + 'you can edit it and its shows yourself. Your profile is saved to your account, so log in '
-        + 'or create an account to see it.'
+        + 'you can edit it and its shows yourself. At the bottom, My Music shows every show, band '
+        + 'and venue you’ve saved by tapping its heart. Your profile is saved to your account, so '
+        + 'log in or create an account to see it.'
     case '/add-music':
       return 'This is Add Music, where you can help keep Madison Music up to date. Open Show, Band '
         + 'or Venue to request something new, update info, add photos, or ask for a removal. The '

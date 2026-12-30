@@ -167,7 +167,6 @@ function DataProvider({ children }) {
   const [owners, setOwners] = useState([])
   const [loading, setLoading] = useState(true)
   // This browser's own hearts, used while logged out.
-  const [localFavorites, setLocalFavorites] = useState(loadFavorites)
   // This device's Accessibility settings.
   const [settings, setSettings] = useState(loadSettings)
   // The login: undefined while checking, null when logged out, an object when logged in.
@@ -231,17 +230,19 @@ function DataProvider({ children }) {
     return () => setDataRefresher(null)
   }, [refresh])
 
-  // The favorites in use: the account's when logged in, otherwise this browser's.
-  const favorites = userId ? (accountReady ? account.favorites : null) : localFavorites
-  // ...or, if there are none yet, the database flags.
+  // The favorites in use: the account's. Saving is only for logged-in accounts, so logged out
+  // there are none (and the hearts aren't shown at all; see FavoriteButton).
+  const favorites = userId && accountReady ? account.favorites : null
+  // ...or, for an account with none yet, the database flags.
   const favoriteIds = useMemo(
     () =>
-      favorites ?? {
-        band: rawBands.filter((b) => b.liked).map((b) => b.id),
-        venue: rawVenues.filter((v) => v.saved).map((v) => v.id),
-        show: rawShows.filter((s) => s.saved).map((s) => s.id),
-      },
-    [favorites, rawBands, rawVenues, rawShows],
+      !userId ? { band: [], venue: [], show: [] }
+        : favorites ?? {
+          band: rawBands.filter((b) => b.liked).map((b) => b.id),
+          venue: rawVenues.filter((v) => v.saved).map((v) => v.id),
+          show: rawShows.filter((s) => s.saved).map((s) => s.id),
+        },
+    [userId, favorites, rawBands, rawVenues, rawShows],
   )
 
   // Adds the item if it isn't a favorite yet, removes it if it is.
@@ -252,14 +253,10 @@ function DataProvider({ children }) {
         ...favoriteIds,
         [kind]: current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
       }
-      if (userId) {
-        if (!accountReady) return // still loading the account's hearts
-        setAccount((prev) => ({ ...prev, favorites: next }))
-        saveToAccount('account_private', userId, { favorites: next })
-      } else {
-        setLocalFavorites(next)
-        writeLocal(FAVORITES_KEY, next)
-      }
+      // Only logged-in accounts can save (and only once their hearts have loaded).
+      if (!userId || !accountReady) return
+      setAccount((prev) => ({ ...prev, favorites: next }))
+      saveToAccount('account_private', userId, { favorites: next })
     },
     [favoriteIds, userId, accountReady],
   )

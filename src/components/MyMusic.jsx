@@ -1,14 +1,15 @@
 // ---------------------------------------------------------------------------
-// MyMusicPage: the user's favorites, in three sections: Saved Shows, Saved Bands,
-// Saved Venues. Reached from the sidebar, from the "Spotlighted Bands" title on the home
-// screen, or from the "My Music" button on the profile. Sections follow the sidebar's order.
+// MyMusic: the user's favorites, shown at the bottom of the Profile page under a dark red
+// "My Music" heading, in three sections: Saved Shows, Saved Bands, Saved Venues (the
+// sidebar's order). (It used to be its own page; /my-music now opens the Profile and
+// scrolls down to it.)
 //
 // Anything gets added here by tapping its heart (on the Shows, Bands and Venues pages or
 // on an item's own page). Tapping the heart on a card here removes it again.
 // ---------------------------------------------------------------------------
 
 import { Link } from 'react-router-dom'
-import MediaCard from '../components/MediaCard'
+import MediaCard from './MediaCard'
 import { useData } from '../context/DataContext'
 import { formatShortDate } from '../utils/dates'
 import { coverOf } from '../utils/photos'
@@ -25,7 +26,8 @@ import { bandNamesOf, venuePhotoFor } from '../utils/shows'
 //   children  - the cards to place inside the grid
 function Section({ title, tone, emptyText, browseTo, children, count }) {
   return (
-    <section className={`panel panel--outline panel--${tone} panel--cards music-section`}>
+    // "--empty" (nothing saved yet) raises the "Browse for more" circle up beside the message.
+    <section className={`panel panel--outline panel--${tone} panel--cards music-section ${count === 0 ? 'music-section--empty' : ''}`}>
       <h2 className="panel__title">{title} {count > 0 && <span className="section-count">({count})</span>}</h2>
       {count === 0 && (
         <p className="empty-note">{emptyText} Tap the ♡ on any one to save it here.</p>
@@ -48,7 +50,8 @@ function Section({ title, tone, emptyText, browseTo, children, count }) {
   )
 }
 
-function MyMusicPage() {
+// Props: `id` - put on the heading's box, so links can scroll straight to My Music.
+function MyMusic({ id }) {
   const { bands, venues, shows } = useData()
 
   // .filter(...) keeps only the items where the test is true.
@@ -58,10 +61,13 @@ function MyMusicPage() {
   // Saved shows are also sorted by date (soonest first).
   const savedShows = shows.filter((s) => s.saved).sort((a, b) => a.date.localeCompare(b.date))
 
-  // Looks up a band's name from its id (shows only store the id).
-
   return (
-    <div className="page">
+    // Drawn OUTSIDE the profile's own box (see ProfilePage), so the profile's bigger text
+    // sizes don't change how these cards look.
+    <section id={id} className="page my-music" aria-labelledby="my-music-heading">
+      {/* The heading: dark red text with a dark red line under it, marking the new section. */}
+      <h2 id="my-music-heading" className="my-music__heading">My Music</h2>
+
       {/* Same order as the sidebar: Shows, Bands, Venues. */}
       <Section title="Saved Shows" tone="red" emptyText="No saved shows yet." browseTo="/shows" count={savedShows.length}>
         {savedShows.map((s) => (
@@ -90,8 +96,8 @@ function MyMusicPage() {
             subtitle={(v.tags ?? []).join(', ')} favorite={{ kind: 'venue', id: v.id }} />
         ))}
       </Section>
-    </div>
+    </section>
   )
 }
 
-export default MyMusicPage
+export default MyMusic

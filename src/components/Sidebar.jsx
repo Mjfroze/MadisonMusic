@@ -12,7 +12,6 @@ const NAV_ITEMS = [
   { label: 'Shows', to: '/shows' },
   { label: 'Bands', to: '/bands' },
   { label: 'Venues', to: '/venues' },
-  { label: 'My Music', to: '/my-music' },
   { label: 'Add Music', to: '/add-music' },
   { label: 'Profile', to: '/profile' },
 ]

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 // useSectionNav: the left-column links in the Settings and Edit Profile popups.
 //
 // The popup's right column scrolls on its own and holds several sections. This hook:
-//   - goTo(id): scrolls that section to the top of the column (a link was clicked);
+//   - goTo(id): scrolls that section to the top of the column (a link was clicked).
+//               goTo(id, true) jumps there instantly instead of scrolling smoothly;
 //   - current:  the section being looked at, so its link can be highlighted. It updates
 //               as the person scrolls, not just when they click.
 //
@@ -46,9 +47,9 @@ export function useSectionNav(ids, reduceMotion = false) {
     return () => box.removeEventListener('scroll', update)
   }, [ids, topOf])
 
-  const goTo = (id) => {
+  const goTo = (id, instant = false) => {
     setCurrent(id)
-    scrollRef.current?.scrollTo({ top: topOf(id), behavior: reduceMotion ? 'auto' : 'smooth' })
+    scrollRef.current?.scrollTo({ top: topOf(id), behavior: reduceMotion || instant ? 'auto' : 'smooth' })
   }
 
   return { scrollRef, sectionId, current, goTo }

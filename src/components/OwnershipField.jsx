@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useData } from '../context/DataContext'
 import { errorMessage, submitRequest } from '../lib/requests'
@@ -16,10 +16,12 @@ import { showToast } from '../utils/toast'
 // Sending makes an "account" request (gray on the Admin page). Once an admin approves it, this
 // account can edit that band / venue and its shows without sending requests.
 // These act right away with their own buttons; the popup's Save button doesn't change them.
-// Props: `kind` ('band' or 'venue'), `onLeave` (closes the popup when following the "Not listed?" link).
+// Props: `kind` ('band' or 'venue'), `onLeave` (closes the Edit Profile popup when following the
+// "Not listed?" link, which opens the Add Band / Add Venue form as a popup over the Profile page).
 function OwnershipField({ kind, onLeave }) {
   const { user, bands, venues, ownedBandIds, ownedVenueIds, pendingClaims, refresh } = useData()
   const isBand = kind === 'band'
+  const location = useLocation() // the page behind: the Add form opens as a popup over it
   const all = isBand ? bands : venues
   const ownedIds = isBand ? ownedBandIds : ownedVenueIds
   const pendingIds = pendingClaims.map((c) => (isBand ? c.band_id : c.venue_id)).filter(Boolean)
@@ -124,7 +126,13 @@ function OwnershipField({ kind, onLeave }) {
             </select>
           </label>
           <p className="field__hint claim__missing">
-            Not listed? <Link to={`/add-music/${kind}`} onClick={onLeave}>Add your {kind} to Madison Music</Link> first.
+            Not listed?{' '}
+            {/* `background` keeps the Profile page showing behind the form's popup (see App.jsx),
+                instead of going to the Add Music page. */}
+            <Link to={`/add-music/${kind}`} state={{ background: location }} onClick={onLeave}>
+              Add your {kind} to Madison Music
+            </Link>{' '}
+            first.
           </p>
 
           {targetId && (

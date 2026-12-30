@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useSectionNav } from '../hooks/useSectionNav'
 import ImageUpload from './ImageUpload'
 import ContactField from './ContactField'
@@ -26,7 +26,7 @@ const SECTION_IDS = SECTIONS.map((s) => s.id)
 //   bands, venues  - used for autocomplete suggestions
 //   onSave         - function called with the new profile when Save is pressed
 //   onClose        - function that closes the popup
-function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
+function EditProfileModal({ profile, bands, venues, onSave, onClose, focusField = null }) {
   // The draft starts as a copy of the real profile. Contacts start with one blank row
   // ("Select social media") when there are none yet, like the band and venue forms.
   const [draft, setDraft] = useState(() => ({
@@ -42,6 +42,11 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
   useOverlay(true, onClose, formRef)
   // The left-column links: which section is on screen (highlighted), and scrolling to one.
   const { scrollRef, sectionId, current, goTo } = useSectionNav(SECTION_IDS, profile.reduceMotion)
+  // Opened from "+ Add a favorite band / venue": start at the Big Two section. (The box itself
+  // gets the cursor through data-autofocus below; useOverlay puts focus there.)
+  useEffect(() => {
+    if (focusField === 'favBand' || focusField === 'favVenue') goTo('bigtwo', true)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- only when the popup first opens
 
   // Returns a change-handler for one field, so we don't repeat the same code for each input.
   // Example: onChange={setField('bio')} updates only draft.bio.
@@ -79,7 +84,7 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
     // Laid out like Settings: section links on the left, the sections scrolling on the right,
     // and Save in the footer.
     <div className="modal-backdrop modal-backdrop--center" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <form ref={formRef} className="modal form-card settings" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={handleSubmit}>
+      <form ref={formRef} className="modal form-card settings edit-profile" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={handleSubmit}>
         <div className="form-card__header">
           <h2 id={titleId}>Edit Profile</h2>
           <button type="button" className="close-x" onClick={onClose} aria-label="Close without saving">×</button>
@@ -127,14 +132,16 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
 
             <section id={sectionId('bigtwo')} className="settings__section" aria-labelledby={`${titleId}-bigtwo`}>
               <h3 id={`${titleId}-bigtwo`} className="settings__title">Your Big Two</h3>
-              {/* `list="venue-options"` connects the box to the <datalist> below, which gives autocomplete suggestions. */}
-              <label className="field">
-                <span className="field__label">Favorite local venue</span>
-                <input list="venue-options" value={draft.favVenue} onChange={setField('favVenue')} />
-              </label>
+              {/* `list="band-options"` connects the box to the <datalist> below, which gives autocomplete suggestions. */}
               <label className="field">
                 <span className="field__label">Favorite local band</span>
-                <input list="band-options" value={draft.favBand} onChange={setField('favBand')} />
+                <input list="band-options" value={draft.favBand} onChange={setField('favBand')}
+                  placeholder="Enter your favorite band" data-autofocus={focusField === 'favBand' || undefined} />
+              </label>
+              <label className="field">
+                <span className="field__label">Favorite local venue</span>
+                <input list="venue-options" value={draft.favVenue} onChange={setField('favVenue')}
+                  placeholder="Enter your favorite venue" data-autofocus={focusField === 'favVenue' || undefined} />
               </label>
             </section>
 

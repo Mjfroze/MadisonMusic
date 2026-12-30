@@ -14,8 +14,9 @@
 // "Not currently logged in" and a button to the Login page.
 // ---------------------------------------------------------------------------
 
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import MyMusic from '../components/MyMusic'
 import ProfilePhotoPicker from '../components/ProfilePhotoPicker'
 import EditProfileModal from '../components/EditProfileModal'
 import SettingsModal from '../components/SettingsModal'
@@ -27,7 +28,11 @@ import FavoriteButton from '../components/FavoriteButton'
 import { useData } from '../context/DataContext'
 import { coverOf } from '../utils/photos'
 import { contactsOf } from '../utils/contact'
-import { isDark } from '../utils/colors'
+import { baseColor, fillStyle, isDark, isPattern, patternImage } from '../utils/colors'
+
+// The colors for a box drawn in a favorite color: its border and heading strip use the color
+// (a pattern's base color), and a pattern is also drawn on the heading strip.
+const panelColors = (value) => ({ '--panel-accent': baseColor(value), '--panel-pattern': patternImage(value), '--fill-base': baseColor(value) })
 
 // Finds the band/venue whose name matches (ignoring capitals and extra spaces), or undefined.
 function findByName(items, name) {
@@ -43,6 +48,8 @@ function ProfilePage() {
   } = useData()
 
   // Is the edit popup open? useState remembers this between redraws. It starts as false (closed).
+  // `editing` is false (closed), true (open), or the name of the box to start in, like
+  // 'favBand' ("+ Add a favorite band" opens the popup at Big Two, typing in that box).
   const [editing, setEditing] = useState(false)
   const openEditor = () => setEditing(true)
   // Is the Settings popup (the gear) open?
@@ -50,6 +57,14 @@ function ProfilePage() {
   // Following / Followers: the lists, and which one's popup is open ('following', 'followers', null).
   const { following, followers } = useFollows(user?.id)
   const [followList, setFollowList] = useState(null)
+  // Links to My Music (the old /my-music address, the home page's "Spotlighted Bands" title)
+  // open this page with { scrollTo: 'my-music' }: once the profile is showing, scroll down to it.
+  const location = useLocation()
+  const scrollTarget = location.state?.scrollTo
+  const ready = !authChecking && Boolean(user)
+  useEffect(() => {
+    if (ready && scrollTarget) document.getElementById(scrollTarget)?.scrollIntoView()
+  }, [ready, scrollTarget])
   // The saved socials/contacts (rows with no handle are left out).
   const contacts = contactsOf({ contact: profile.contacts })
 
@@ -75,6 +90,9 @@ function ProfilePage() {
   }
 
   return (
+    // Two parts: the profile itself, then My Music under it (kept outside the profile's box so
+    // the profile's bigger text sizes don't apply to the My Music cards).
+    <>
     <div className="page profile">
       {/* The top of the page: the photo on the left, sitting on top of a colored card that comes
           out from behind it. The card is a username banner (favorite color, lined up with the
@@ -87,8 +105,8 @@ function ProfilePage() {
         <ProfilePhotoPicker photo={profile.photo} size={240} onChange={(photo) => updateProfile({ photo })} />
         <div className="profile__card">
           <div
-            className={`profile__banner ${isDark(profile.favColor) ? 'profile--on-dark' : 'theme-light'}`}
-            style={{ background: profile.favColor }}
+            className={`profile__banner ${isDark(profile.favColor) ? 'profile--on-dark' : 'theme-light'} ${isPattern(profile.favColor) ? 'is-patterned' : ''}`}
+            style={fillStyle(profile.favColor)}
           >
             {profile.username ? (
               <h2 className="profile__name">{profile.username}</h2>
@@ -121,8 +139,8 @@ function ProfilePage() {
             </div>
           </div>
           <div
-            className={`profile__text ${isDark(profile.favColor2) ? 'profile--on-dark' : 'theme-light'}`}
-            style={{ background: profile.favColor2 }}
+            className={`profile__text ${isDark(profile.favColor2) ? 'profile--on-dark' : 'theme-light'} ${isPattern(profile.favColor2) ? 'is-patterned' : ''}`}
+            style={fillStyle(profile.favColor2)}
           >
             {profile.bio ? (
               <p className="profile__bio">{profile.bio}</p>
@@ -149,7 +167,8 @@ function ProfilePage() {
         {/* The band / venue this account runs, as picture cards (dark red box). Left out when
             they run neither. With just one card, "--single" centers it. */}
         {(myBand || myVenue) && (
-          <section className="panel panel--outline panel--scene" aria-labelledby="scene-heading">
+          <section className={`panel panel--outline panel--scene ${isDark(profile.favColor) ? '' : 'panel--light-accent'} ${isPattern(profile.favColor) ? 'is-patterned' : ''}`}
+            style={panelColors(profile.favColor)} aria-labelledby="scene-heading">
             <h2 id="scene-heading" className="panel__title">{sceneTitle}</h2>
             <div className={`bigtwo ${myBand && myVenue ? '' : 'bigtwo--single'}`}>
               {myBand && (
@@ -169,19 +188,17 @@ function ProfilePage() {
         )}
 
         {/* "Big Two": the user's favorite local band and venue, as two picture cards (deep blue box). */}
-        <section className="panel panel--outline panel--bigtwo" aria-labelledby="bigtwo-heading">
+        <section className={`panel panel--outline panel--bigtwo ${isDark(profile.favColor) ? '' : 'panel--light-accent'} ${isPattern(profile.favColor) ? 'is-patterned' : ''}`}
+          style={panelColors(profile.favColor)} aria-labelledby="bigtwo-heading">
           <h2 id="bigtwo-heading" className="panel__title">
             {profile.username ? `${profile.username}’s Big Two` : 'Big Two'}
           </h2>
           <div className="bigtwo">
-            <FavoriteCard label="Favorite band" addLabel="Add a favorite band" name={profile.favBand} items={bands} basePath="/bands" onAdd={openEditor} />
-            <FavoriteCard label="Favorite venue" addLabel="Add a favorite venue" name={profile.favVenue} items={venues} basePath="/venues" onAdd={openEditor} />
+            <FavoriteCard label="Favorite band" addLabel="Add a favorite band" name={profile.favBand} items={bands} basePath="/bands" onAdd={() => setEditing('favBand')} />
+            <FavoriteCard label="Favorite venue" addLabel="Add a favorite venue" name={profile.favVenue} items={venues} basePath="/venues" onAdd={() => setEditing('favVenue')} />
           </div>
         </section>
       </div>
-
-      {/* A link that looks like a peach button with a dark orange border. */}
-      <Link to="/my-music" className="button button--peach profile__music">My Music</Link>
 
       {/* The popup is drawn ONLY while `editing` is true. We pass it the current profile to edit,
           the band/venue lists (for autocomplete), what to do on Save, and what to do on close. */}
@@ -201,9 +218,13 @@ function ProfilePage() {
           venues={venues}
           onSave={updateProfile}
           onClose={() => setEditing(false)}
+          focusField={typeof editing === 'string' ? editing : null}
         />
       )}
     </div>
+
+    <MyMusic id="my-music" />
+    </>
   )
 }
 

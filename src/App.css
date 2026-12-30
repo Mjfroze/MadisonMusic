@@ -300,6 +300,7 @@
 .calendar__day--liked {
   border-color: var(--cal-saved-border, var(--orange));
   background: var(--cal-saved-fill, #fde9cf);
+  background-image: var(--cal-saved-pattern, none);  /* a favorite pattern, drawn faintly */
   color: var(--text);
 }
 /* Today WITH a show keeps its red/orange border and gets the black outline around it. */
@@ -390,8 +391,8 @@ button.calendar__day.calendar__day--liked { color: var(--text); }
 }
 .show-bubble:hover { background: rgba(197, 5, 12, 0.07); transform: translateY(-1px); }
 /* Saved shows' mini cards match their calendar day: the saved color's border and fill. */
-.show-bubble--saved { border-color: var(--cal-saved-border, var(--orange)); background: var(--cal-saved-fill, #fde9cf); }
-.show-bubble--saved:hover { background: var(--cal-saved-fill, #fde9cf); filter: brightness(0.96); }
+.show-bubble--saved { border-color: var(--cal-saved-border, var(--orange)); background: var(--cal-saved-fill, #fde9cf); background-image: var(--cal-saved-pattern, none); }
+.show-bubble--saved:hover { background: var(--cal-saved-fill, #fde9cf); background-image: var(--cal-saved-pattern, none); filter: brightness(0.96); }
 .show-bubble:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* The mini card's photo: a small rounded square on the left. */
 .show-bubble__image {
@@ -445,7 +446,7 @@ button.calendar__day { position: relative; }
   border-radius: 3px;
 }
 .legend-box--show { border-color: var(--red); background: var(--show-fill); }
-.legend-box--liked { border-color: var(--cal-saved-border, var(--orange)); background: var(--cal-saved-fill, #fde9cf); margin-left: 12px; }
+.legend-box--liked { border-color: var(--cal-saved-border, var(--orange)); background: var(--cal-saved-fill, #fde9cf); background-image: var(--cal-saved-pattern, none); margin-left: 12px; }
 .legend-box--today { border-color: var(--ring); margin-left: 12px; }
 
 /* ---------- Footer ---------- */
@@ -536,10 +537,13 @@ button.calendar__day { position: relative; }
 }
 
 /* Hides something from view but keeps it available to screen readers (used for the real file input). */
+/* (!important on the size: form styles like ".field input { width: 100% }" would otherwise
+   make a hidden input full-width, and its invisible box could stick out and cause sideways
+   scrolling.) */
 .visually-hidden {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: 1px !important;
+  height: 1px !important;
   margin: -1px;
   padding: 0;
   border: 0;
@@ -685,6 +689,16 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 .home .panel--cards .media-card { font-size: 1.05rem; }
 .home .panel--cards .media-card__title { font-size: 1.15rem; }
 .music-section .empty-note { margin: 4px 0 0; text-align: center; }
+/* Nothing saved yet: the message and the "Browse for more" circle share the white space. The
+   message stays centered along the top; the circle stays at the left, centered top-to-bottom
+   (so it rises up beside the message instead of sitting below it). */
+.music-section--empty { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+.music-section--empty > .empty-note { grid-row: 2; grid-column: 1; align-self: start; }
+.music-section--empty > .card-grid { grid-row: 2; grid-column: 1; align-self: center; }
+/* Phones: not enough room side by side, so the circle goes back under the message. */
+@media (max-width: 640px) {
+  .music-section--empty > .card-grid { grid-row: 3; margin-top: 12px; }
+}
 
 /* ---------- Detail placeholder ---------- */
 /* The placeholder band/venue detail page: image and text side by side, wrapping on narrow screens. */
@@ -767,6 +781,8 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 
 /* The color fields in Edit Profile (ColorPicker.jsx): a swatch button that opens a color grid. */
 .color-picker__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
+/* The second picker's grid opens toward the left, so it never runs off the popup's right edge. */
+.color-picker__pair > .color-picker:last-child .color-grid { left: auto; right: 0; }
 .color-picker { position: relative; }
 .color-picker__button {
   display: flex;
@@ -932,8 +948,41 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
   background: none;
   border: 3px solid var(--panel-accent);
 }
-.panel--scene { --panel-accent: var(--red-dark); }  /* Band & Venue: dark Madison red */
-.panel--bigtwo { --panel-accent: #1e3a8a; }         /* Big Two: deep blue */
+.panel--scene { --panel-accent: var(--red-dark); }  /* Band & Venue: the user's favorite color (set in ProfilePage) */
+.panel--bigtwo { --panel-accent: #1e3a8a; }         /* Big Two: the user's favorite color (set in ProfilePage) */
+/* A favorite PATTERN is drawn on the heading strip (over its base color). */
+.panel--scene .panel__title, .panel--bigtwo .panel__title { background-image: var(--panel-pattern, none); }
+/* Text over a favorite PATTERN gets a soft outline in the pattern's base color, so it stays
+   readable over dots, stripes and stars. */
+.profile__banner.is-patterned :is(.profile__name, .profile__name-add),
+.profile__text.is-patterned :is(p, a, span, button),
+.panel.is-patterned > .panel__title {
+  /* Several stacked glows: tight ones keep the letter edges clean, wide ones fade the
+     pattern out over a larger area around the words. */
+  text-shadow:
+    0 0 3px var(--fill-base), 0 0 3px var(--fill-base), 0 0 6px var(--fill-base),
+    0 0 12px var(--fill-base), 0 0 18px var(--fill-base), 0 0 26px var(--fill-base),
+    0 0 36px var(--fill-base), 0 0 36px var(--fill-base);
+}
+/* On a pattern, the Following / Followers / Edit / Settings buttons sit together on a
+   60% see-through box in the Unverified tag's gray, instead of getting the outline. (The
+   Unverified tag has its own gray bubble, so it's left as it is.) */
+.profile__banner.is-patterned .profile__follows {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgb(226 226 226 / 60%);
+  /* Softens the pattern seen through the box a little: still recognizable, but quieter
+     behind the words. (A stronger blur smears it into a flat color.) */
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+}
+/* Dark text on the light gray box, whatever the banner's text color is. */
+.profile__banner.is-patterned .profile__follows button { color: #1a1a1a; }
+/* Keep the wide glow inside the banner, bio box and heading strip (it would otherwise spill
+   out onto the page around them). */
+.profile__banner.is-patterned, .profile__text.is-patterned, .panel.is-patterned > .panel__title { overflow: hidden; }
+/* A light favorite color: dark heading text (white wouldn't be readable on it). */
+.panel--light-accent .panel__title { color: #1a1a1a; text-shadow: none; }
 /* Box colors used on the My Music page (Saved Shows / Bands / Venues). */
 .panel--red { --panel-accent: var(--red-dark); }
 .panel--orange { --panel-accent: #c46a00; }   /* the My Music button's dark orange */
@@ -1003,21 +1052,6 @@ a.fav-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px;
 .fav-card--empty:hover .fav-card__label { color: var(--red-dark-text); }
 .fav-card--empty:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-/* The My Music button: peach with a dark orange border and black text, centered.
-   (".profile" in front makes these win over the general .button styles further down.) */
-.profile .profile__music {
-  display: block;
-  width: fit-content;
-  margin: 40px auto 0;
-  min-width: 200px;
-  padding: 12px 28px;
-  text-align: center;
-  text-decoration: none;
-  font-size: 1.425rem;  /* 1.5x the old 0.95rem */
-  color: var(--text);
-  border: 3px solid #c46a00;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
 
 /* ---------- Buttons ---------- */
 /* Shared button look; the --primary (green), --peach, and --light modifiers change the color. */
@@ -1853,9 +1887,13 @@ button.back-link {
   stroke-width: 2;
 }
 .fav-button span { padding-right: 6px; }
-.fav-button:hover { border-color: var(--red-text); color: var(--red-text); }
-.fav-button--on { border-color: var(--red-text); color: var(--red-text); }
-.fav-button--on svg { fill: var(--red-text); stroke: var(--red-text); }
+/* The heart uses the user's favorite color (--heart, set in FavoriteButton.jsx), or red until
+   they pick one. Dark mode uses --heart-on-dark, a lighter shade that shows on dark cards. */
+.fav-button { --heart-now: var(--heart, var(--red-text)); }
+:root[data-theme='dark'] .fav-button { --heart-now: var(--heart-on-dark, var(--red-text)); }
+.fav-button:hover { border-color: var(--heart-now); color: var(--heart-now); }
+.fav-button--on { border-color: var(--heart-now); color: var(--heart-now); }
+.fav-button--on svg { fill: var(--heart-now); stroke: var(--heart-now); }
 .fav-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Short pop-up messages (Toast.jsx), e.g. after tapping a heart, floating at the bottom center. */
 .toast {
@@ -2746,6 +2784,11 @@ button.back-link {
 /* ---------- Settings popup (SettingsModal.jsx) ---------- */
 /* Wider than the other popups, with a fixed height so the right column scrolls inside it. */
 .settings { width: min(720px, 100%); max-width: 720px; display: flex; flex-direction: column; height: min(600px, calc(100vh - 48px)); padding-bottom: 0; overflow: hidden; }
+/* Edit Profile is wider than Settings, so its forms (two color pickers side by side) fit
+   without scrolling sideways. */
+.settings.edit-profile { width: min(880px, 100%); max-width: 880px; }
+/* The sections only ever scroll up and down. */
+.settings__content { overflow-x: hidden; }
 .settings__body { flex: 1; min-height: 0; display: grid; grid-template-columns: 130px 1fr; gap: 20px; }
 /* The skinny left column of section links. */
 .settings__nav { display: flex; flex-direction: column; gap: 2px; padding-right: 12px; border-right: 1px solid var(--border); }
@@ -2802,3 +2845,20 @@ button.back-link {
 .settings__save:hover { background: #a6e0aa; }
 .settings__save:disabled { opacity: 0.7; cursor: wait; }
 .settings__save:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- My Music, at the bottom of the Profile page (MyMusic.jsx) ---------- */
+/* No top padding and no stretching: it sits right under the profile. */
+.page.my-music { flex: none; padding-top: 0; }
+/* The heading: bold dark red text with a dark red line under it. */
+.my-music__heading {
+  margin: 0 0 24px;
+  padding-bottom: 10px;
+  /* The line under it marks where My Music starts: it runs the full width of the boxes above
+     (from the left edge of Band & Venue to the right edge of Big Two). */
+  border-bottom: 3px solid var(--red-dark-text);
+  color: var(--red-dark-text);  /* the header's dark red (a lighter red in dark mode) */
+  text-align: center;
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}

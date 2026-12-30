@@ -2,13 +2,15 @@ import { useState } from 'react'
 import ModalCard from './ModalCard'
 import ContactField from './ContactField'
 import CityPicker from './CityPicker'
-import { errorMessage, submitRequest } from '../lib/requests'
+import PhotoManager from './PhotoManager'
+import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
+import { photosOf } from '../utils/photos'
 import { EMPTY_CONTACT, cleanContacts, contactProblem, contactsOf } from '../utils/contact'
 import { showToast } from '../utils/toast'
 
 // The band's / venue's own "Edit" popup, for the account that runs it (DetailPage.jsx).
-// It changes the name, bio (description), genre (bands) or tags (venues), city, and socials straight
-// away, with no waiting for review. It still goes through a request (approved on the spot), so
+// It changes the name, bio (description), genre (bands) or tags (venues), city, socials and
+// photos (add, remove, replace, reorder, pick the cover) straight away, with no waiting for review. It still goes through a request (approved on the spot), so
 // the change is listed in the history on the Admin and My Requests pages.
 // Props: `kind` ('band' or 'venue'), `item` (the band / venue), `onClose`.
 function OwnerEditModal({ kind, item, onClose }) {
@@ -21,6 +23,11 @@ function OwnerEditModal({ kind, item, onClose }) {
     city: item.city ?? null,
     contacts: contactsOf(item).length ? contactsOf(item) : [EMPTY_CONTACT],
   })
+  // The photos being edited: each is { url, file } (file = a newly picked photo, still to upload).
+  const original = photosOf(item)
+  const [photos, setPhotos] = useState(() => original.map((url) => ({ url, file: null })))
+  const photosChanged = photos.some((p) => p.file)
+    || photos.length !== original.length || photos.some((p, i) => p.url !== original[i])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
@@ -47,11 +54,22 @@ function OwnerEditModal({ kind, item, onClose }) {
     const problem = contactProblem(form.contacts)
     if (problem) return setError(problem)
     const data = changes()
-    if (Object.keys(data).length === 0) return onClose()
+    if (Object.keys(data).length === 0 && !photosChanged) return onClose()
     setBusy(true)
     setError('')
     try {
-      const { autoApproved } = await submitRequest({ kind, action: 'update', targetId: item.id, data })
+      // Info and photos are two separate requests (each shows in the request history).
+      let autoApproved = true
+      if (Object.keys(data).length > 0) {
+        autoApproved = (await submitRequest({ kind, action: 'update', targetId: item.id, data })).autoApproved && autoApproved
+      }
+      if (photosChanged) {
+        const urls = await uploadPhotos(photos)
+        // `image` (the cover) is kept in step with `images` for anything that still reads it.
+        autoApproved = (await submitRequest({
+          kind, action: 'photo', targetId: item.id, data: { images: urls, image: urls[0] ?? null },
+        })).autoApproved && autoApproved
+      }
       showToast(autoApproved ? 'Saved' : 'Sent to the team for review', 'success')
       onClose()
     } catch (err) {
@@ -83,6 +101,8 @@ function OwnerEditModal({ kind, item, onClose }) {
       )}
       <CityPicker value={form.city} onChange={(city) => setForm((f) => ({ ...f, city }))} />
       <ContactField value={form.contacts} onChange={(contacts) => setForm((f) => ({ ...f, contacts }))} />
+      {/* The same photo grid as Add Photos: add, replace, remove, or make one the cover. */}
+      <PhotoManager label={`Photos (${photos.length})`} photos={photos} onChange={setPhotos} />
     </ModalCard>
   )
 }
