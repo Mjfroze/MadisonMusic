@@ -8,7 +8,9 @@ const CONTACT_TYPES = ['Instagram', 'TikTok', 'X', 'Facebook', 'Website', 'Email
 
 // The Contacts part of the band and venue forms: one row per contact, each a dropdown (type
 // of contact, with its logo) plus a text box (the handle or link). "+ Add another social media"
-// adds a row; the × removes one (shown once there's more than one row).
+// adds a row, but only shows once every row has its social media picked, so there's never more
+// than one unpicked dropdown at a time (like "Add another band" on the Add Show form).
+// The × removes a row (shown once there's more than one row).
 // Props: `value` is a list like [{ type: 'Instagram', handle: '@name' }] (type '' = not picked);
 // `onChange` is called with the updated list whenever anything changes.
 function ContactField({ value, onChange }) {
@@ -34,7 +36,9 @@ function ContactField({ value, onChange }) {
           )}
         </div>
       ))}
-      <AddBubble onClick={() => onChange([...value, EMPTY_CONTACT])}>Add another social media</AddBubble>
+      {value.every((row) => row.type) && (
+        <AddBubble onClick={() => onChange([...value, EMPTY_CONTACT])}>Add another social media</AddBubble>
+      )}
     </div>
   )
 }

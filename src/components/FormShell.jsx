@@ -10,8 +10,9 @@ import { useOverlay } from '../hooks/useOverlay'
 // Props: `kind` ('show' | 'band' | 'venue'), `title`, `onSubmit` (function run when the form
 //        is submitted), `submitLabel` (button text), `submitDisabled` (true greys the button
 //        out, e.g. until the required fields are filled in), `error` (a problem to show in
-//        red above the button, e.g. "Sorry, that didn't go through", or '' for none).
-function FormShell({ kind, title, onSubmit, submitLabel, submitDisabled = false, error = '', children }) {
+//        red above the button, e.g. "Sorry, that didn't go through", or '' for none),
+//        `className` (extra classes for the form, e.g. the Add Show form's left-column layout).
+function FormShell({ kind, title, onSubmit, submitLabel, submitDisabled = false, error = '', className = '', children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const titleId = useId()
@@ -24,7 +25,7 @@ function FormShell({ kind, title, onSubmit, submitLabel, submitDisabled = false,
     // `e.target === e.currentTarget` makes sure the click was on the dark backdrop itself,
     // not on something inside the form.
     <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
-      <form ref={formRef} className={`modal form-card form-card--${kind}`} onSubmit={onSubmit}
+      <form ref={formRef} className={`modal form-card form-card--${kind} ${className}`.trim()} onSubmit={onSubmit}
         role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="form-card__header">
           <h2 id={titleId}>{title}</h2>

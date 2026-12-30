@@ -169,7 +169,7 @@ function UpdateInfoPage({ kind }) {
           placeholder="Change description… (optional)" />
       </label>
       {isShow && form.id && (
-        <DateTimeField date={form.date} time={form.time}
+        <DateTimeField key={form.id} date={form.date} time={form.time}
           onChange={({ date, time }) => setForm((f) => ({ ...f, date, time }))} />
       )}
       {isShow ? (

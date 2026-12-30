@@ -160,3 +160,135 @@ drop trigger if exists owners_05_keep_private on public.owners;
 create trigger owners_05_keep_private
   before insert or update on public.owners
   for each row execute function public.owner_keep_private();
+
+
+-- ---------- 4. Add Show: new bands and a new venue in the same request ----------
+-- The Add Show form can now ask for brand-new bands and a brand-new venue at the same time as
+-- the show (its "+ Add" buttons). Each new band / venue is its own request, so the team can
+-- approve them separately. They're tied together with a "link": a random code the form puts
+-- in the band / venue request (bands.request_link / venues.request_link once approved) and in
+-- the show request's `waiting` value:
+--   waiting = { "lineup": [ {"id": "<band uuid>"} or {"link": "<code>", "name": "New Band"}, ... ],
+--               "venue":  {"link": "<code>", "name": "New Venue"} or null }
+-- The lineup is the bands in the order they were picked (headliner first).
+--
+-- Whichever gets approved first, it works out:
+--   - Show first: it goes live with only the bands / venue that already exist. A band still
+--     waiting isn't shown, and with no venue yet the site says "Venue unannounced".
+--   - Then, when a waiting band / venue is approved, it's filled into the show automatically,
+--     in its place in the lineup.
+--   - Band / venue first: the show picks it up the moment it's approved.
+-- A denied band / venue just never shows up; the show stays as it is.
+-- To undo: drop the three triggers and two functions below, then
+--   alter table public.shows drop column if exists waiting;
+--   alter table public.bands drop column if exists request_link;
+--   alter table public.venues drop column if exists request_link;
+
+alter table public.bands  add column if not exists request_link text;
+alter table public.venues add column if not exists request_link text;
+alter table public.shows  add column if not exists waiting jsonb;
+-- A show can now go live before its band / venue exists.
+alter table public.shows alter column band_id drop not null;
+alter table public.shows alter column venue drop not null;
+
+-- Fills in whatever the show is waiting for that now exists. Runs before every new / changed
+-- show (the name makes it run before shows_10_link_venue, which then finds the venue's id).
+create or replace function public.show_fill_waiting()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  entry     jsonb;
+  found_id  uuid;
+  lineup    jsonb := '[]'::jsonb;
+  newly     uuid[] := '{}';   -- bands found just now
+  current   uuid[];
+  ordered   uuid[] := '{}';
+  still_open boolean := false;
+  venue_row public.venues;
+begin
+  if new.waiting is null then
+    return new;
+  end if;
+
+  -- Bands: swap each found link for the band's id.
+  for entry in select value from jsonb_array_elements(coalesce(new.waiting->'lineup', '[]'::jsonb)) loop
+    if entry ? 'link' then
+      select id into found_id from public.bands where request_link = entry->>'link' limit 1;
+      if found_id is not null then
+        entry := jsonb_build_object('id', found_id);
+        newly := newly || found_id;
+      else
+        still_open := true;
+      end if;
+    end if;
+    lineup := lineup || jsonb_build_array(entry);
+  end loop;
+
+  -- Rebuild the bill only when a band was found (or for a brand-new show), so a band taken
+  -- off the show later doesn't come back. Order: the lineup order, keeping only bands still
+  -- on the show (or just found), then any band added since that isn't in the lineup.
+  if tg_op = 'INSERT' or cardinality(newly) > 0 then
+    current := public.show_band_ids(new.band_id, new.band_ids) || newly;
+    select coalesce(array_agg(id order by place), '{}') into ordered
+      from (
+        select (e->>'id')::uuid as id, min(place) as place
+          from jsonb_array_elements(lineup) with ordinality as t (e, place)
+         where e ? 'id' and (e->>'id')::uuid = any (current)
+         group by 1
+      ) as listed;
+    ordered := ordered || array(select c from unnest(current) as c where c <> all (ordered));
+    new.band_id := ordered[1];
+    new.band_ids := case when cardinality(ordered) > 1 then to_jsonb(ordered) else null end;
+  end if;
+
+  -- The venue.
+  if new.waiting->'venue' ? 'link' then
+    select * into venue_row from public.venues where request_link = new.waiting->'venue'->>'link' limit 1;
+    if venue_row.id is not null then
+      new.venue := venue_row.name;
+    else
+      still_open := true;
+    end if;
+  end if;
+
+  -- Still waiting for something? Keep the note; otherwise it's done.
+  new.waiting := case
+    when still_open then jsonb_build_object('lineup', lineup,
+      'venue', case when venue_row.id is null then new.waiting->'venue' else null end)
+    else null
+  end;
+  return new;
+end $$;
+
+drop trigger if exists shows_05_fill_waiting on public.shows;
+create trigger shows_05_fill_waiting
+  before insert or update on public.shows for each row execute function public.show_fill_waiting();
+
+-- When a band / venue that a show is waiting for gets approved, nudge those shows: the
+-- trigger above then fills it in.
+create or replace function public.fill_waiting_shows()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.request_link is null then
+    return new;
+  end if;
+  if tg_table_name = 'bands' then
+    update public.shows s set waiting = s.waiting
+     where s.waiting is not null
+       and exists (select 1 from jsonb_array_elements(coalesce(s.waiting->'lineup', '[]'::jsonb)) as e
+                    where e->>'link' = new.request_link);
+  else
+    update public.shows s set waiting = s.waiting
+     where s.waiting->'venue'->>'link' = new.request_link;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists bands_fill_waiting_shows on public.bands;
+create trigger bands_fill_waiting_shows
+  after insert on public.bands for each row execute function public.fill_waiting_shows();
+drop trigger if exists venues_fill_waiting_shows on public.venues;
+create trigger venues_fill_waiting_shows
+  after insert on public.venues for each row execute function public.fill_waiting_shows();
+
+-- Tells Supabase's API about the new columns right away (fixes "schema cache" errors).
+notify pgrst, 'reload schema';

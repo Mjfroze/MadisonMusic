@@ -17,7 +17,7 @@
 // by the database (marked "Matched"), without making the change twice.
 // ==================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useData } from '../context/DataContext'
 import {
   AlreadyHandledError, HISTORY_DAYS, approveRequest, canUndo, denyRequest, loadPeople, loadRequests,
@@ -25,7 +25,7 @@ import {
 } from '../lib/reviews'
 import { errorMessage } from '../lib/requests'
 import { photosOf } from '../utils/photos'
-import { NO_BAND, bandIdsOf, bandNamesOf } from '../utils/shows'
+import { NO_BAND, NO_VENUE, bandIdsOf, bandNamesOf } from '../utils/shows'
 import { formatShortDate, formatTime, splitDateTime } from '../utils/dates'
 import { cityLong } from '../utils/city'
 import { showToast } from '../utils/toast'
@@ -165,7 +165,14 @@ function RequestBoard({ mode }) {
       return owned?.name ?? req.target_name ?? 'Unknown item'
     }
     if (req.action === 'new') {
-      return req.kind === 'show' ? `${bandNamesOf(req.data, bands)} @ ${req.data.venue}` : req.data.name
+      if (req.kind !== 'show') return req.data.name
+      // A show added with new bands / a new venue lists them too, marked "(new)".
+      const waiting = req.data.waiting
+      const names = waiting
+        ? waiting.lineup.map((e) => (e.id ? bandName(e.id) : `${e.name} (new)`)).join(', ')
+        : bandNamesOf(req.data, bands)
+      const venue = req.data.venue || (waiting?.venue ? `${waiting.venue.name} (new)` : NO_VENUE)
+      return `${names} @ ${venue}`
     }
     const item = targetOf(req)
     if (!item) return req.target_name ?? req.data?.name ?? 'Unknown item'
@@ -227,6 +234,31 @@ function RequestBoard({ mode }) {
       return [formatShortDate(date), formatTime(time)].filter(Boolean).join(' ')
     }
     return formatValue(value)
+  }
+  // A new show sent together with new bands / a new venue (AddShowPage.jsx): the bands in
+  // order and the venue, with the new ones marked. They're separate requests, approved on
+  // their own; the show fills them in once they are.
+  const renderWaiting = (data) => {
+    const { lineup = [], venue } = data.waiting ?? {}
+    const newTag = (kind) => <span className="admin__new-tag">New {kind}: approve its own request</span>
+    return (
+      <Fragment key="waiting">
+        <div>
+          <dt>{lineup.length > 1 ? 'Bands' : 'Band'}</dt>
+          <dd>
+            <ol className="admin__lineup">
+              {lineup.map((e, i) => (
+                <li key={e.id ?? e.link ?? i}>{e.id ? bandName(e.id) : <>{e.name} {newTag('band')}</>}</li>
+              ))}
+            </ol>
+          </dd>
+        </div>
+        <div>
+          <dt>Venue</dt>
+          <dd>{venue ? <>{venue.name} {newTag('venue')}</> : (data.venue || '(none)')}</dd>
+        </div>
+      </Fragment>
+    )
   }
   const currentValue = (item, field) => {
     if (!item) return undefined
@@ -434,9 +466,14 @@ function RequestBoard({ mode }) {
                         )}
                         {Object.entries(req.data ?? {})
                           .filter(([field]) => !(field === 'image' && 'images' in req.data))
-                          .map(([field, value]) => (
+                          // The code tying a new band / venue to its show is for the database only.
+                          .filter(([field]) => field !== 'request_link')
+                          // A show with new bands / a new venue: its "waiting" list shows the full
+                          // lineup and venue instead (see renderWaiting).
+                          .filter(([field]) => !(req.data.waiting && ['band_id', 'band_ids', 'venue'].includes(field)))
+                          .map(([field, value]) => (field === 'waiting' ? renderWaiting(req.data) : (
                             <div key={field}><dt>{labelFor(field, req)}</dt><dd>{renderValue(field, value)}</dd></div>
-                          ))}
+                          )))}
                       </dl>
                     )}
 

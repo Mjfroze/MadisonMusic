@@ -1504,6 +1504,12 @@ button.back-link {
 /* Contacts with their logos. */
 .admin__contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .admin__contacts li { display: flex; align-items: center; gap: 6px; }
+/* A new show's bands in order, with any brand-new band / venue marked. */
+.admin__lineup { margin: 0; padding-left: 1.3em; }
+.admin__new-tag {
+  display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px;
+  background: var(--surface-alt); color: var(--text-soft); font-size: 0.75rem; font-weight: 600;
+}
 
 /* "Deny this request?" inside the card. */
 .admin__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
@@ -2714,6 +2720,9 @@ button.back-link {
 .datetime { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .field .datetime input[type='date'] { width: auto; flex: 1 1 160px; }
 .field .datetime select { width: auto; }
+.field .datetime .datetime__time { width: 5.5em; flex: 0 0 auto; text-align: center; }
+.datetime + .field__hint { margin: 4px 0 0; }
+.field__hint--error { color: var(--red-dark-text); font-weight: 600; }
 .datetime__ampm { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 .datetime__ampm button {
   padding: 9px 12px;
@@ -2862,3 +2871,41 @@ button.back-link {
   font-weight: 700;
   letter-spacing: 0.02em;
 }
+
+/* ---------- Add Show form (AddShowPage.jsx) ----------
+   The Settings layout (left column of section links, sections scrolling on the right) inside
+   the red Add form popup. Its section headings stay black. */
+.form-card.add-show { height: min(720px, calc(100vh - 48px)); padding-bottom: 16px; }
+.add-show .settings__title { color: var(--text); }
+.add-show .form-card__submit { margin-top: 14px; }
+.add-show .form-card__error { margin-top: 10px; }
+/* Date & Time and Price: the section heading already names the field. */
+.add-show__single > .field > .field__label:first-child {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.add-show .band-row { margin-bottom: 8px; }
+.add-show .field.band-row { flex-direction: row; }
+.add-show .band-row select { flex: 1; min-width: 0; }
+.add-show .band-row--new { align-items: flex-start; }
+.add-show .band-row--new .new-item { flex: 1; min-width: 0; }
+/* The "(+) Add" button to the right of a dropdown: opens the fields for a band / venue that
+   isn't listed yet. */
+.plus-add {
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+}
+.plus-add:hover { border-color: var(--red-text); color: var(--red-text); }
+.plus-add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.plus-add__icon { width: 18px; height: 18px; color: var(--red); }
+/* A brand-new band / venue being added inside the show form: a box tinted in its section's color. */
+.new-item { padding: 12px 14px 4px; border-radius: 8px; border: 1px solid var(--border); }
+.new-item--band { background: var(--tint-orange); border-left: 4px solid #c46a00; }
+.new-item--venue { background: var(--tint-blue); border-left: 4px solid #1e3a8a; }
+.new-item__header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.new-item__back {
+  padding: 0; border: none; background: none; color: var(--red-dark-text);
+  font: inherit; font-size: 0.85rem; text-decoration: underline; cursor: pointer;
+}
+.new-item__back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.new-item__note { margin: 4px 0 12px; font-size: 0.8rem; color: var(--text-soft); line-height: 1.35; }

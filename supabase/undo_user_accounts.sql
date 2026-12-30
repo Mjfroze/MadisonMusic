@@ -38,6 +38,14 @@ drop policy if exists "Owners approve or deny requests about their things" on pu
 drop trigger if exists requests_approve_matching on public.requests;
 drop trigger if exists requests_stamp_review on public.requests;
 drop trigger if exists requests_prepare on public.requests;
+drop trigger if exists shows_05_fill_waiting on public.shows;       -- from pending_changes.sql
+drop trigger if exists bands_fill_waiting_shows on public.bands;     -- from pending_changes.sql
+drop trigger if exists venues_fill_waiting_shows on public.venues;   -- from pending_changes.sql
+drop function if exists public.show_fill_waiting();                  -- from pending_changes.sql
+drop function if exists public.fill_waiting_shows();                 -- from pending_changes.sql
+alter table public.shows drop column if exists waiting;              -- from pending_changes.sql
+alter table public.bands drop column if exists request_link;         -- from pending_changes.sql
+alter table public.venues drop column if exists request_link;        -- from pending_changes.sql
 drop trigger if exists shows_10_link_venue on public.shows;
 drop trigger if exists shows_20_guard_update on public.shows;
 drop trigger if exists venues_rename_shows on public.venues;

@@ -27,6 +27,7 @@ import { supabase } from '../lib/supabase'
 import { setDataRefresher } from '../lib/requests'
 import { showToast } from '../utils/toast'
 import { splitDateTime } from '../utils/dates'
+import { NO_VENUE } from '../utils/shows'
 
 const FAVORITES_KEY = 'madisonmusic-favorites'
 // Holds the Accessibility settings. (Before accounts existed it held the whole profile; an
@@ -74,7 +75,8 @@ async function fetchAll() {
   return {
     // A show's saved date can carry its time ("2026-12-20T19:30"). Split it, so `date` is the day
     // everywhere (as before), `time` is "19:30" or null, and `dateTime` is what's saved.
-    shows: (showsRes.data ?? []).map((s) => ({ ...s, dateTime: s.date, ...splitDateTime(s.date) })),
+    // A show whose new venue isn't approved yet has no venue name: it says "Venue unannounced".
+    shows: (showsRes.data ?? []).map((s) => ({ ...s, venue: s.venue || NO_VENUE, dateTime: s.date, ...splitDateTime(s.date) })),
     bands: bandsRes.data ?? [],
     venues: venuesRes.data ?? [],
     owners: ownersRes.data ?? [],

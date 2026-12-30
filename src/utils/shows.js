@@ -35,6 +35,9 @@ export function bandsOf(show, bands) {
 
 // What a show with no bands (or only deleted ones) says instead of band names.
 export const NO_BAND = 'Band unavailable'
+// What a show says while its venue is still waiting for the team to approve it (a show
+// added together with a new venue; see AddShowPage.jsx).
+export const NO_VENUE = 'Venue unannounced'
 
 // The band names on a show as one piece of text: "A", "A & B" or "A, B & C".
 export function bandNamesOf(show, bands) {
