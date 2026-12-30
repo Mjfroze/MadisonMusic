@@ -10,6 +10,9 @@ import { showToast } from '../utils/toast'
 //   - the one it asked for, while the team checks it's really them;
 //   - an "Add your band" dropdown. Picking one opens the rest underneath: a contact to verify
 //     it's you, the "Keep this private?" switch, and a Send request button.
+// "Keep this private?" hides the fact that they run it: once approved, the database turns on
+// Hide My Band / Hide My Venue in Settings > Privacy (part 3 of supabase/pending_changes.sql).
+// The contact they give is only ever seen by admins.
 // Sending makes an "account" request (gray on the Admin page). Once an admin approves it, this
 // account can edit that band / venue and its shows without sending requests.
 // These act right away with their own buttons; the popup's Save button doesn't change them.
@@ -66,7 +69,7 @@ function OwnershipField({ kind, onLeave }) {
       .eq('user_id', user.id).eq(`${kind}_id`, item.id).select()
     // No error but nothing deleted: the database rule letting owners remove themselves is missing.
     if (err || !data?.length) {
-      setError(`Sorry, that didn’t go through. ${err ? errorMessage(err) : 'Removing isn’t set up yet (run supabase/owner_remove_self.sql).'}`)
+      setError(`Sorry, that didn’t go through. ${err ? errorMessage(err) : 'Removing isn’t set up yet (run supabase/pending_changes.sql).'}`)
     } else {
       showToast(`${item.name} was removed from your profile.`, 'success')
       setRemoving(null)
@@ -78,26 +81,28 @@ function OwnershipField({ kind, onLeave }) {
   return (
     <div className="ownership">
       {owned.map((item) => (
-        <div key={item.id} className="ownership__row">
-          {removing === item.id ? (
-            // Asked right here (not in a second popup) so Escape can't close both at once.
-            <div className="ownership__confirm" role="alert">
-              <span>Remove {item.name} from your profile? You’ll no longer be able to edit it without a request.</span>
-              <span className="ownership__actions">
-                <button type="button" className="button button--danger" disabled={busy} onClick={() => remove(item)}>
-                  {busy ? 'Removing…' : 'Yes, remove'}
+        <div key={item.id} className="ownership__owned">
+          <div className="ownership__row">
+            {removing === item.id ? (
+              // Asked right here (not in a second popup) so Escape can't close both at once.
+              <div className="ownership__confirm" role="alert">
+                <span>Remove {item.name} from your profile? You’ll no longer be able to edit it without a request.</span>
+                <span className="ownership__actions">
+                  <button type="button" className="button button--danger" disabled={busy} onClick={() => remove(item)}>
+                    {busy ? 'Removing…' : 'Yes, remove'}
+                  </button>
+                  <button type="button" className="button button--light" disabled={busy} onClick={() => setRemoving(null)}>Cancel</button>
+                </span>
+              </div>
+            ) : (
+              <>
+                <span><span className="ownership__kind">Your {kind}</span>{item.name}</span>
+                <button type="button" className="ownership__remove" onClick={() => setRemoving(item.id)}>
+                  Remove <span aria-hidden="true">✕</span>
                 </button>
-                <button type="button" className="button button--light" disabled={busy} onClick={() => setRemoving(null)}>Cancel</button>
-              </span>
-            </div>
-          ) : (
-            <>
-              <span><span className="ownership__kind">Your {kind}</span>{item.name}</span>
-              <button type="button" className="ownership__remove" onClick={() => setRemoving(item.id)}>
-                Remove <span aria-hidden="true">✕</span>
-              </button>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </div>
       ))}
 
@@ -142,7 +147,7 @@ function OwnershipField({ kind, onLeave }) {
                 <span className="switch__track" aria-hidden="true"><span className="switch__thumb" /></span>
                 <span className="switch__text">
                   Keep this private?
-                  <small id={`${ids}-private`}>Toggle on to keep this information off of your public profile</small>
+                  <small id={`${ids}-private`}>Toggle on to keep this {kind} off of your public profile</small>
                 </span>
               </label>
 

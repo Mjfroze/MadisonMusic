@@ -111,6 +111,10 @@ drop function if exists public.handle_user_email_change();
 
 -- ---------- Account tables ----------
 drop table if exists public.owners;
+-- (After the owners table, whose privacy rule uses can_view. From pending_changes.sql.)
+drop function if exists public.visible_favorites(uuid); -- from pending_changes.sql
+drop function if exists public.can_view(uuid, text);   -- from pending_changes.sql
+drop function if exists public.owner_keep_private();  -- from pending_changes.sql
 drop table if exists public.account_private;
 drop table if exists public.profiles;
 

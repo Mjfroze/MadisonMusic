@@ -943,6 +943,8 @@ a.browse-card:hover .browse-card__circle { transform: translateY(-3px); backgrou
 /* Two picture cards side by side (Band & Venue and Big Two boxes). */
 .bigtwo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }  /* two equal columns */
 /* Only one card (just a band, or just a venue): one card-sized column in the middle. */
+/* "Only you can see this" under a hidden band / venue card. */
+.profile .profile__hidden-note { margin: 6px 0 0; font-size: 0.85rem; color: var(--text-soft); text-align: center; }
 .bigtwo--single { grid-template-columns: minmax(0, calc((100% - 16px) / 2)); justify-content: center; }
 /* Only the Big Two box: about half the page wide, centered. */
 .profile__boxes--single { grid-template-columns: minmax(0, max(340px, calc((100% - 28px) / 2))); justify-content: center; }
@@ -2571,7 +2573,6 @@ button.back-link {
 }
 .bill__name { font-weight: 700; color: var(--red-text); }
 .bill__remove { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.fav-card__contact { margin: 6px 0 0; font-size: 0.9rem; color: var(--text-soft); text-align: center; overflow-wrap: anywhere; }
 /* "Logged in as Sam" + "Log out" in the footer. */
 .footer__who { color: rgba(255, 255, 255, 0.85); }
 .footer__who strong { color: #fff; }
@@ -2593,6 +2594,7 @@ button.back-link {
 .profile__follows button:hover { text-decoration: underline; }
 /* The Edit button sits after the counts, with its pencil to the left of the word. */
 .profile__follows .profile__edit { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.profile__follows .profile__settings { display: inline-flex; align-items: center; padding: 4px; }
 .profile__follows button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 640px) {
   .profile__banner { justify-content: center; }
@@ -2729,8 +2731,74 @@ button.back-link {
 }
 .ownership__remove:hover { background: var(--red-dark); }
 .ownership__remove:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* A band / venue you run: one bordered box holding its name and Remove. */
+.ownership__owned {
+  margin-bottom: 8px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+}
+.ownership__owned .ownership__row { margin: 0; padding: 0; border: none; background: none; }
 .ownership__confirm { display: flex; flex-direction: column; gap: 10px; width: 100%; font-weight: 600; }
 .ownership__actions { display: flex; gap: 8px; }
 /* The contact box and switch that open under the dropdown once a band / venue is picked. */
 .ownership__details { padding: 12px; margin-bottom: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.04); }
 :root[data-theme='dark'] .ownership__details { background: rgba(255, 255, 255, 0.06); }
+
+/* ---------- Settings popup (SettingsModal.jsx) ---------- */
+/* Wider than the other popups, with a fixed height so the right column scrolls inside it. */
+.settings { width: min(720px, 100%); max-width: 720px; display: flex; flex-direction: column; height: min(600px, calc(100vh - 48px)); padding-bottom: 0; overflow: hidden; }
+.settings__body { flex: 1; min-height: 0; display: grid; grid-template-columns: 130px 1fr; gap: 20px; }
+/* The skinny left column of section links. */
+.settings__nav { display: flex; flex-direction: column; gap: 2px; padding-right: 12px; border-right: 1px solid var(--border); }
+.settings__link {
+  padding: 8px 10px; border: none; border-radius: 6px; background: none;
+  color: var(--text); font: inherit; font-size: 0.95rem; text-align: left; cursor: pointer;
+}
+.settings__link:hover { background: var(--surface-alt); }
+.settings__link[aria-current] { background: var(--surface-alt); font-weight: 700; }
+.settings__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The right column: the sections, scrolling on their own. Extra space at the bottom lets the
+   last section scroll up to the top when its link is clicked. */
+.settings__content { position: relative; overflow-y: auto; padding: 0 4px 60% 0; }
+.settings__section + .settings__section { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+/* Section headings in Settings and Edit Profile: the header/footer's dark red (a lighter red
+   in dark mode, so it stays readable on the dark popup). */
+.settings__title { margin: 0 0 14px; font-size: 1.15rem; color: var(--red-dark-text); }
+/* Privacy: "Private Account" on top, then the Public and Followers columns side by side. */
+.privacy__switch { margin-bottom: 12px; }
+.privacy__switch .switch__text { font-weight: 600; font-size: 0.95rem; }
+.privacy > .privacy__switch .switch__text { font-weight: 700; font-size: 1rem; }
+.privacy__columns { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
+/* Each column uses the shared rows, so the switches on both sides line up. */
+.privacy__column { display: grid; grid-template-rows: subgrid; align-content: start; }
+.privacy__heading { margin: 0 0 2px; font-size: 1rem; }
+.privacy__note { margin: 0 0 12px; align-self: start; font-size: 0.78rem; color: var(--text-soft); line-height: 1.35; }
+/* A switch that can't be changed right now: faded, with a "not allowed" cursor. */
+/* Only the switch is clickable; the words beside it are plain text. */
+.switch--toggle-only { cursor: default; }
+.switch--toggle-only input { z-index: 1; }
+.switch--disabled { cursor: not-allowed; }
+.switch--disabled input { cursor: not-allowed; }
+.switch--disabled .switch__track, .switch--disabled .switch__text { opacity: 0.45; }
+/* Phones: the links sit in a row above the sections instead of in a column. */
+@media (max-width: 560px) {
+  .settings__body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 12px; }
+  .settings__nav { flex-direction: row; padding: 0 0 8px; border-right: none; border-bottom: 1px solid var(--border); }
+}
+/* The darker gray strip along the bottom of Settings, holding Save (stretches to the popup's edges). */
+.settings__footer {
+  display: flex; justify-content: center;
+  margin: 0 calc(-1 * clamp(16px, 4vw, 32px));
+  padding: 12px clamp(16px, 4vw, 32px);
+  /* Just a little darker than the popup itself (works in light and dark mode). */
+  background: color-mix(in srgb, var(--gray) 88%, #000);
+}
+/* A problem to fix before saving, shown beside Save. */
+.settings__footer { flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.settings__error { margin: 0; flex-basis: 100%; text-align: center; }
+.settings__save {
+  padding: 9px 28px; border: none; border-radius: 8px;
+  background: #8fd694; color: #0f3d14; font: inherit; font-weight: 700; cursor: pointer;
+}
+.settings__save:hover { background: #a6e0aa; }
+.settings__save:disabled { opacity: 0.7; cursor: wait; }
+.settings__save:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

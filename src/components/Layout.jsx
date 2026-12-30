@@ -39,7 +39,7 @@ function Layout() {
   const lastPath = useRef(pathname) // the page we were on, to spot real page changes
   const title = titleFor(pathname)
 
-  // Dark mode and reduced motion, from Edit Profile > Accessibility (see useTheme.js).
+  // Dark mode and reduced motion, from Settings > Accessibility (see useTheme.js).
   useTheme(profile)
 
   // The browser tab's title names the page, so screen readers announce it and tabs are easy to tell apart.

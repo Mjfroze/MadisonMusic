@@ -45,7 +45,7 @@ const EMPTY_PROFILE = {
   favColor2: '#ededed', // bio box color (an even lighter gray until picked)
 }
 
-// Accessibility settings (Edit Profile > Accessibility; applied by hooks/useTheme.js).
+// Accessibility settings (Settings > Accessibility, the gear on the Profile page; applied by hooks/useTheme.js).
 // These stay on the device instead of the account.
 const EMPTY_SETTINGS = {
   theme: 'light', // 'light', 'dark', or 'system' (match the device's setting)
@@ -65,7 +65,7 @@ async function fetchAll() {
     supabase.from('shows').select('*, bandId:band_id').order('date'),
     supabase.from('bands').select('*').order('name'),
     supabase.from('venues').select('*').order('name'),
-    supabase.from('owners').select('user_id, band_id, venue_id, public_contact'),
+    supabase.from('owners').select('user_id, band_id, venue_id'),
   ])
   const error = showsRes.error || bandsRes.error || venuesRes.error
   if (error) console.error('Could not load data from Supabase:', error.message)
@@ -106,14 +106,17 @@ const loadFavorites = () => readLocal(FAVORITES_KEY)
 // This device's Accessibility settings, filling in any missing ones with the defaults.
 const loadSettings = () => ({ ...EMPTY_SETTINGS, ...pick(readLocal(PROFILE_KEY) ?? {}, SETTING_KEYS) })
 
-// Loads a user's account: { userId, profile, emailVerified, favorites, claims }.
+// Loads a user's account: { userId, profile, emailVerified, privacy, favorites, claims }.
+//   privacy - their Settings > Privacy choices (see updatePrivacy below)
 //   claims - their account requests still waiting for an admin (asking to own a band / venue)
 // The database makes the rows when someone signs up. A brand-new account starts with what this
 // browser already had: its hearts, and any profile left over from before accounts existed
 // (which is then cleared, so it only moves over once).
 async function loadAccount(userId) {
   const [profileRes, privateRes, claimsRes] = await Promise.all([
-    supabase.from('profiles').select('profile, email_verified').eq('user_id', userId).maybeSingle(),
+    // '*' rather than naming the columns, so the page still loads before the `privacy` column
+    // exists (it's added by supabase/pending_changes.sql).
+    supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
     supabase.from('account_private').select('favorites').eq('user_id', userId).maybeSingle(),
     supabase.from('requests').select('id, band_id, venue_id, created_at')
       .eq('kind', 'account').eq('requested_by', userId).eq('status', 'pending'),
@@ -122,13 +125,14 @@ async function loadAccount(userId) {
   if (error || !profileRes.data) {
     console.error('Could not load the profile:', error?.message ?? 'no profile row')
     showToast('Couldn’t load your profile. Run supabase/user_accounts.sql in Supabase.', 'error')
-    return { userId, profile: {}, emailVerified: false, favorites: null, claims: [] }
+    return { userId, profile: {}, emailVerified: false, privacy: {}, favorites: null, claims: [] }
   }
 
   const account = {
     userId,
     profile: profileRes.data.profile ?? {},
     emailVerified: profileRes.data.email_verified,
+    privacy: profileRes.data.privacy ?? {},
     favorites: privateRes.data?.favorites ?? null,
     claims: claimsRes.data ?? [],
   }
@@ -278,6 +282,27 @@ function DataProvider({ children }) {
     [account, accountReady, userId],
   )
 
+  // Saves Settings > Privacy (the whole choices object) to the account. It shows the change
+  // right away, and puts the old choices back if the save fails. Returns true if it saved.
+  const updatePrivacy = useCallback(
+    async (next) => {
+      if (!accountReady) return false
+      const before = account.privacy
+      setAccount((prev) => ({ ...prev, privacy: next }))
+      const { error } = await supabase.from('profiles').update({ privacy: next }).eq('user_id', userId)
+      if (error) {
+        console.error('Could not save privacy:', error.message)
+        setAccount((prev) => ({ ...prev, privacy: before }))
+        showToast(/privacy|column|schema cache/i.test(error.message)
+          ? 'Privacy isn’t set up yet (run supabase/pending_changes.sql in Supabase).'
+          : 'Couldn’t save your privacy settings. Please try again.', 'error')
+        return false
+      }
+      return true
+    },
+    [account, accountReady, userId],
+  )
+
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut()
     showToast(error ? `Couldn’t log out: ${error.message}` : 'Logged out', error ? 'error' : '')
@@ -330,6 +355,9 @@ function DataProvider({ children }) {
       authChecking: session === undefined || (Boolean(userId) && !accountReady),
       // false shows the gray "Unverified" tag (see supabase/user_accounts.sql).
       emailVerified: accountReady ? account.emailVerified : false,
+      // Settings > Privacy choices, and the function that saves them.
+      privacy: accountReady ? account.privacy ?? {} : {},
+      updatePrivacy,
       // Their account requests still waiting for an admin.
       pendingClaims: accountReady ? account.claims : [],
       // Every ownership (public), and the logged-in account's own.
@@ -339,7 +367,7 @@ function DataProvider({ children }) {
       signOut,
     }),
     [shows, bands, venues, profile, loading, refresh, toggleFavorite, favoriteIds, updateProfile,
-      session, userId, accountReady, account, owners, ownedBandIds, ownedVenueIds, signOut],
+      session, userId, accountReady, account, owners, ownedBandIds, ownedVenueIds, signOut, updatePrivacy],
   )
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>

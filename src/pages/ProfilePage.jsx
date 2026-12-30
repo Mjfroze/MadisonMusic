@@ -18,6 +18,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProfilePhotoPicker from '../components/ProfilePhotoPicker'
 import EditProfileModal from '../components/EditProfileModal'
+import SettingsModal from '../components/SettingsModal'
 import ContactLink from '../components/ContactLink'
 import UnverifiedTag from '../components/UnverifiedTag'
 import FollowListModal from '../components/FollowListModal'
@@ -38,12 +39,14 @@ function ProfilePage() {
   // `updateProfile` is the function (from DataProvider) that saves profile changes.
   const {
     profile, bands, venues, updateProfile, user, authChecking,
-    emailVerified, ownedBandIds, ownedVenueIds, owners,
+    emailVerified, ownedBandIds, ownedVenueIds, privacy,
   } = useData()
 
   // Is the edit popup open? useState remembers this between redraws. It starts as false (closed).
   const [editing, setEditing] = useState(false)
   const openEditor = () => setEditing(true)
+  // Is the Settings popup (the gear) open?
+  const [settingsOpen, setSettingsOpen] = useState(false)
   // Following / Followers: the lists, and which one's popup is open ('following', 'followers', null).
   const { following, followers } = useFollows(user?.id)
   const [followList, setFollowList] = useState(null)
@@ -108,6 +111,13 @@ function ProfilePage() {
                 </svg>
                 Edit
               </button>
+              {/* The Settings button: just a gear. Opens the Settings popup (privacy, accessibility). */}
+              <button type="button" className="profile__settings" onClick={() => setSettingsOpen(true)}
+                aria-label="Settings" title="Settings">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <path d="M19.14 12.94a7.07 7.07 0 0 0 .06-.94 7.07 7.07 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.05.7 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7 7 0 0 0 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" />
+                </svg>
+              </button>
             </div>
           </div>
           <div
@@ -121,14 +131,13 @@ function ProfilePage() {
             )}
             {/* Socials/contacts in a row under the bio (wrapping to a new row when out of space):
                 each is its logo plus the clickable handle. */}
-            {contacts.length > 0 ? (
+            {/* (No socials yet: nothing shows here. They're added in the Edit popup.) */}
+            {contacts.length > 0 && (
               <ul className="profile__contacts" aria-label="Socials and contacts">
                 {contacts.map((c, i) => (
                   <li key={`${c.type}-${i}`}><ContactLink contact={c} showType={false} logoSize={24} /></li>
                 ))}
               </ul>
-            ) : (
-              <AddButton onClick={openEditor}>Add your socials</AddButton>
             )}
           </div>
         </div>
@@ -143,8 +152,18 @@ function ProfilePage() {
           <section className="panel panel--outline panel--scene" aria-labelledby="scene-heading">
             <h2 id="scene-heading" className="panel__title">{sceneTitle}</h2>
             <div className={`bigtwo ${myBand && myVenue ? '' : 'bigtwo--single'}`}>
-              {myBand && <OwnedCard label="My band" kind="band" item={myBand} items={bands} owners={owners} userId={user.id} />}
-              {myVenue && <OwnedCard label="My venue" kind="venue" item={myVenue} items={venues} owners={owners} userId={user.id} />}
+              {myBand && (
+                <div>
+                  <FavoriteCard label="My band" name={myBand.name} items={bands} basePath="/bands" />
+                  <HiddenNote privacy={privacy} item="band" />
+                </div>
+              )}
+              {myVenue && (
+                <div>
+                  <FavoriteCard label="My venue" name={myVenue.name} items={venues} basePath="/venues" />
+                  <HiddenNote privacy={privacy} item="venue" />
+                </div>
+              )}
             </div>
           </section>
         )}
@@ -171,6 +190,10 @@ function ProfilePage() {
           onClose={() => setFollowList(null)} />
       )}
 
+      {settingsOpen && (
+        <SettingsModal profile={profile} onChange={updateProfile} onClose={() => setSettingsOpen(false)} />
+      )}
+
       {editing && (
         <EditProfileModal
           profile={profile}
@@ -193,15 +216,16 @@ function AddButton({ onClick, className = '', children }) {
   )
 }
 
-// The band / venue this account runs, as a picture card. Under it: the contact they gave to
-// verify themselves, if they chose not to keep it private.
-function OwnedCard({ label, kind, item, items, owners, userId }) {
-  const contact = owners.find((o) => o.user_id === userId && o[`${kind}_id`] === item.id)?.public_contact
+// Under your band / venue card: who else can see it, when Settings > Privacy hides it.
+// (Others viewing your profile won't see the card at all.) Nothing when it's public.
+function HiddenNote({ privacy, item }) {
+  const fromPublic = privacy.private || privacy.public?.[item]
+  if (!fromPublic) return null
+  const fromFollowers = privacy.followers?.[item]
   return (
-    <div>
-      <FavoriteCard label={label} name={item.name} items={items} basePath={`/${kind}s`} />
-      {contact && <p className="fav-card__contact">Contact: {contact}</p>}
-    </div>
+    <p className="profile__hidden-note">
+      <span aria-hidden="true">🔒</span> {fromFollowers ? 'Only you can see this' : 'Only your followers can see this'}
+    </p>
   )
 }
 

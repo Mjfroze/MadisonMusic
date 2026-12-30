@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { useSectionNav } from '../hooks/useSectionNav'
 import ImageUpload from './ImageUpload'
 import ContactField from './ContactField'
 import ColorPicker from './ColorPicker'
@@ -8,12 +9,14 @@ import { showToast } from '../utils/toast'
 import { smallPhotoDataUrl } from '../utils/photos'
 import { EMPTY_CONTACT, cleanContacts, contactProblem } from '../utils/contact'
 
-// The three color theme choices in the Accessibility section, each with a small icon.
-const THEMES = [
-  { value: 'light', label: 'Light', icon: <SunIcon /> },
-  { value: 'dark', label: 'Dark', icon: <MoonIcon /> },
-  { value: 'system', label: 'Match my device', icon: <DeviceIcon /> },
+// The sections, in order. The left column lists them; clicking one scrolls to it.
+const SECTIONS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'colors', label: 'Colors' },
+  { id: 'bigtwo', label: 'Big Two' },
+  { id: 'scene', label: 'Band & Venue' },
 ]
+const SECTION_IDS = SECTIONS.map((s) => s.id)
 
 // The "Edit Profile" popup that appears on top of the profile page.
 // It edits a DRAFT copy of the profile, so nothing changes until the user presses Save.
@@ -31,13 +34,14 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
     contacts: profile.contacts?.length ? profile.contacts : [EMPTY_CONTACT],
   }))
   const titleId = useId() // a unique id that links the title to the dialog (for screen readers)
-  const themeId = useId() // groups the three theme radio buttons
   // A problem to show in red above Save (instead of a browser alert), or '' for none.
   const [error, setError] = useState('')
   // The popup is always "active" while it exists: Escape closes it, the page behind can't scroll,
   // and keyboard focus stays inside it (see useOverlay.js).
   const formRef = useRef(null)
   useOverlay(true, onClose, formRef)
+  // The left-column links: which section is on screen (highlighted), and scrolling to one.
+  const { scrollRef, sectionId, current, goTo } = useSectionNav(SECTION_IDS, profile.reduceMotion)
 
   // Returns a change-handler for one field, so we don't repeat the same code for each input.
   // Example: onChange={setField('bio')} updates only draft.bio.
@@ -72,118 +76,89 @@ function EditProfileModal({ profile, bands, venues, onSave, onClose }) {
   return (
     // Clicking the dark backdrop closes the popup. `e.target === e.currentTarget` makes sure the
     // click was on the backdrop itself and not on something inside the form.
-    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <form ref={formRef} className="modal form-card" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={handleSubmit}>
+    // Laid out like Settings: section links on the left, the sections scrolling on the right,
+    // and Save in the footer.
+    <div className="modal-backdrop modal-backdrop--center" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <form ref={formRef} className="modal form-card settings" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={handleSubmit}>
         <div className="form-card__header">
           <h2 id={titleId}>Edit Profile</h2>
           <button type="button" className="close-x" onClick={onClose} aria-label="Close without saving">×</button>
         </div>
 
-        {/* The picked photo is shrunk and saved as text so it survives a refresh (see smallPhotoDataUrl). */}
-        <ImageUpload label="Profile picture" variant="avatar" value={draft.photo} onChange={choosePhoto} />
-
-        <label className="field">
-          <span className="field__label">Username</span>
-          <input value={draft.username} onChange={setField('username')} placeholder="Your username" />
-        </label>
-        <label className="field">
-          <span className="field__label">Bio</span>
-          <textarea value={draft.bio} onChange={setField('bio')} placeholder="Tell people about yourself…" />
-        </label>
-        {/* `list="band-options"` connects the box to the <datalist> below, which gives autocomplete suggestions. */}
-        {/* Socials/contacts: a dropdown with logos plus a handle box, as many rows as you like. */}
-        <ContactField value={draft.contacts} onChange={(contacts) => setDraft((d) => ({ ...d, contacts }))} />
-
-
-        <p className="form-card__section">Your colors</p>
-        {/* Favorite color = the username banner; second favorite = the bio box under it. */}
-        <div className="color-picker__pair">
-          <ColorPicker label="Favorite color" value={draft.favColor}
-            onChange={(favColor) => setDraft((d) => ({ ...d, favColor }))} />
-          <ColorPicker label="Second favorite color" value={draft.favColor2}
-            onChange={(favColor2) => setDraft((d) => ({ ...d, favColor2 }))} />
-        </div>
-
-        <p className="form-card__section">Your Big Two</p>
-        <label className="field">
-          <span className="field__label">Favorite local venue</span>
-          <input list="venue-options" value={draft.favVenue} onChange={setField('favVenue')} />
-        </label>
-        <label className="field">
-          <span className="field__label">Favorite local band</span>
-          <input list="band-options" value={draft.favBand} onChange={setField('favBand')} />
-        </label>
-
-        {/* The band / venue this account runs: add one (the team verifies it's you first) or
-            remove it. These act right away with their own buttons, not with Save. */}
-        <p className="form-card__section">Your band &amp; venue</p>
-        <OwnershipField kind="band" onLeave={onClose} />
-        <OwnershipField kind="venue" onLeave={onClose} />
-
-        {/* ACCESSIBILITY: dark mode and reduced motion. Like everything else here, they take
-            effect when Save is pressed (useTheme.js applies them to the whole site). */}
-        <p className="form-card__section">Accessibility</p>
-        <fieldset className="a11y-settings">
-          <legend>Color theme</legend>
-          {/* Real radio buttons (arrow keys move between them, screen readers say "1 of 3"),
-              drawn as pills by the CSS. */}
-          <div className="theme-choice">
-            {THEMES.map(({ value, label, icon }) => (
-              <div key={value} className="theme-choice__option">
-                <input type="radio" id={`${themeId}-${value}`} name={themeId} value={value}
-                  className="visually-hidden" checked={(draft.theme ?? 'light') === value}
-                  onChange={() => setDraft((d) => ({ ...d, theme: value }))} />
-                <label htmlFor={`${themeId}-${value}`}>{icon}{label}</label>
-              </div>
+        <div className="settings__body">
+          {/* The skinny left column: one link per section, highlighting the one on screen. */}
+          <nav className="settings__nav" aria-label="Edit Profile sections">
+            {SECTIONS.map(({ id, label }) => (
+              <button key={id} type="button" className="settings__link"
+                aria-current={current === id ? 'true' : undefined} onClick={() => goTo(id)}>
+                {label}
+              </button>
             ))}
+          </nav>
+
+          {/* The right column: every section, one after another. It scrolls on its own. */}
+          <div ref={scrollRef} className="settings__content">
+            <section id={sectionId('profile')} className="settings__section" aria-labelledby={`${titleId}-profile`}>
+              <h3 id={`${titleId}-profile`} className="settings__title">Profile</h3>
+              {/* The picked photo is shrunk and saved as text so it survives a refresh (see smallPhotoDataUrl). */}
+              <ImageUpload label="Profile picture" variant="avatar" value={draft.photo} onChange={choosePhoto} />
+              <label className="field">
+                <span className="field__label">Username</span>
+                <input value={draft.username} onChange={setField('username')} placeholder="Your username" />
+              </label>
+              <label className="field">
+                <span className="field__label">Bio</span>
+                <textarea value={draft.bio} onChange={setField('bio')} placeholder="Tell people about yourself…" />
+              </label>
+              {/* Socials/contacts: a dropdown with logos plus a handle box, as many rows as you like. */}
+              <ContactField value={draft.contacts} onChange={(contacts) => setDraft((d) => ({ ...d, contacts }))} />
+            </section>
+
+            <section id={sectionId('colors')} className="settings__section" aria-labelledby={`${titleId}-colors`}>
+              <h3 id={`${titleId}-colors`} className="settings__title">Your colors</h3>
+              {/* Favorite color = the username banner; second favorite = the bio box under it. */}
+              <div className="color-picker__pair">
+                <ColorPicker label="Favorite color" value={draft.favColor}
+                  onChange={(favColor) => setDraft((d) => ({ ...d, favColor }))} />
+                <ColorPicker label="Second favorite color" value={draft.favColor2}
+                  onChange={(favColor2) => setDraft((d) => ({ ...d, favColor2 }))} />
+              </div>
+            </section>
+
+            <section id={sectionId('bigtwo')} className="settings__section" aria-labelledby={`${titleId}-bigtwo`}>
+              <h3 id={`${titleId}-bigtwo`} className="settings__title">Your Big Two</h3>
+              {/* `list="venue-options"` connects the box to the <datalist> below, which gives autocomplete suggestions. */}
+              <label className="field">
+                <span className="field__label">Favorite local venue</span>
+                <input list="venue-options" value={draft.favVenue} onChange={setField('favVenue')} />
+              </label>
+              <label className="field">
+                <span className="field__label">Favorite local band</span>
+                <input list="band-options" value={draft.favBand} onChange={setField('favBand')} />
+              </label>
+            </section>
+
+            {/* The band / venue this account runs: add one (the team verifies it's you first) or
+                remove it. These act right away with their own buttons, not with Save. */}
+            <section id={sectionId('scene')} className="settings__section" aria-labelledby={`${titleId}-scene`}>
+              <h3 id={`${titleId}-scene`} className="settings__title">Your band &amp; venue</h3>
+              <OwnershipField kind="band" onLeave={onClose} />
+              <OwnershipField kind="venue" onLeave={onClose} />
+            </section>
           </div>
-          <span className="field__hint">“Match my device” follows your phone or computer’s light/dark setting.</span>
-        </fieldset>
-        <div className="a11y-settings">
-          <label className="a11y-check">
-            <input type="checkbox" checked={Boolean(draft.reduceMotion)}
-              onChange={(e) => setDraft((d) => ({ ...d, reduceMotion: e.target.checked }))} />
-            <span>
-              Reduce motion
-              <small>Turns off animations and stops photo slideshows from moving on their own.</small>
-            </span>
-          </label>
         </div>
 
         {/* The suggestion lists: one <option> per existing band / venue name. */}
         <datalist id="band-options">{bands.map((b) => <option key={b.id} value={b.name} />)}</datalist>
         <datalist id="venue-options">{venues.map((v) => <option key={v.id} value={v.name} />)}</datalist>
 
-        {error && <p className="form-card__error" role="alert">{error}</p>}
-        <button type="submit" className="button button--primary form-card__submit">Save</button>
+        {/* The footer along the bottom, with any problem and the Save button in the middle. */}
+        <div className="settings__footer">
+          {error && <p className="form-card__error settings__error" role="alert">{error}</p>}
+          <button type="submit" className="settings__save">Save</button>
+        </div>
       </form>
     </div>
-  )
-}
-
-function SunIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <circle cx="12" cy="12" r="4.5" />
-      <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
-    </svg>
-  )
-}
-
-function MoonIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-      <path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z" />
-    </svg>
-  )
-}
-
-function DeviceIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-      <rect x="3" y="4" width="18" height="12" rx="1.5" />
-      <path d="M8 20h8M12 16v4" />
-    </svg>
   )
 }
 
