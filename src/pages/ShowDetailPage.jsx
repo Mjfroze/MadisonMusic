@@ -17,6 +17,8 @@ import BackLink from '../components/BackLink'
 import Carousel from '../components/Carousel'
 import EntityLink from '../components/EntityLink'
 import FavoriteButton from '../components/FavoriteButton'
+import RsvpButton from '../components/RsvpButton'
+import CountBubbles from '../components/CountBubbles'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ShowEditModal from '../components/ShowEditModal'
 import EditBillModal from '../components/EditBillModal'
@@ -27,13 +29,14 @@ import { photosOf } from '../utils/photos'
 import { NO_BAND, bandNamesOf, bandsOf, venuePhotoFor } from '../utils/shows'
 import { errorMessage, submitRequest } from '../lib/requests'
 import { showToast } from '../utils/toast'
+import TrendingTag from '../components/TrendingTag'
 
 function ShowDetailPage() {
   // Passed to the form links, so their popups open over this page (see App.jsx).
   const location = useLocation()
   const { id } = useParams()
   const navigate = useNavigate()
-  const { shows, bands, venues, loading, ownedBandIds, ownedVenueIds } = useData()
+  const { shows, bands, venues, loading, ownedBandIds, ownedVenueIds, isTrending } = useData()
   // Which owner popup is open: 'edit', 'bill', a band (the "Drop from show?" question), or null.
   const [popup, setPopup] = useState(null)
 
@@ -82,10 +85,16 @@ function ShowDetailPage() {
         <div className="detail__text">
           <div className="detail__heading">
             <h2>{title}</h2>
+            {/* "12 ♥  4 🎟": how many saved / RSVP'd (unless the show hides them). */}
+            <CountBubbles kind="show" item={show} />
+            <RsvpButton id={show.id} name={title} withLabel />
             <FavoriteButton kind="show" id={show.id} name={title} withLabel />
           </div>
           <p>{formatDayDateTime(show.date, show.time)}</p>
-          {show.price && <p><PriceTag price={show.price} /></p>}
+          {/* The price, with the gold "Trending" tag beside it (each shows only when it applies). */}
+          {(show.price || isTrending('show', show.id)) && (
+            <p className="tag-row"><PriceTag price={show.price} /><TrendingTag kind="show" id={show.id} /></p>
+          )}
           {/* `a || b` uses b when a is empty. Shows added without a description get this text. */}
           <p>{show.description || 'No description yet.'}</p>
           {/* Every band on the show, each linking to its page. "Bands" when there are several. */}

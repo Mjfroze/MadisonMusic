@@ -71,6 +71,24 @@ export function shadesFor(value) {
   return { border: mix(hex, '#000000', 0.45), fill: hex }
 }
 
+// The colors for an icon button drawn in someone's chosen color (the heart: favorite color;
+// the RSVP ticket: second favorite color). A pattern counts as its main color.
+//   light theme - the color itself, or a darker shade of a light color (so it shows on white);
+//   dark theme  - the color itself, or a lighter shade of a dark color (so it shows on dark).
+// Returns CSS variables named after `name`, e.g. { '--heart': .., '--heart-on-dark': .. },
+// or {} when no color is picked yet (`unpicked` is the starting gray), so the button keeps its
+// default (red hearts, orange tickets).
+// The grays every profile starts with, before its colors are picked (see DataProvider.jsx).
+export const UNPICKED_FAV_COLOR = '#d4d4d4'
+export const UNPICKED_FAV_COLOR2 = '#ededed'
+
+export function iconColorVars(name, color, unpicked) {
+  if (!color || color === unpicked) return {}
+  const { border } = shadesFor(color) // light colors darkened, dark colors as they are
+  const onDark = isDark(color) ? mix(border, '#ffffff', 0.45) : baseColor(color)
+  return { [`--${name}`]: border, [`--${name}-on-dark`]: onDark }
+}
+
 // ---------------------------------------------------------------------------
 // PATTERNS: a favorite "color" can also be a pattern (plaid, polka dots, stars or stripes).
 // It's saved like any color, as text: 'pattern:<style>:<base color>:<pattern color>', for

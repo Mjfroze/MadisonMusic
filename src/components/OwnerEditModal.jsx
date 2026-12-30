@@ -3,6 +3,7 @@ import ModalCard from './ModalCard'
 import ContactField from './ContactField'
 import CityPicker from './CityPicker'
 import PhotoManager from './PhotoManager'
+import HideCountsField from './HideCountsField'
 import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
 import { photosOf } from '../utils/photos'
 import { EMPTY_CONTACT, cleanContacts, contactProblem, contactsOf } from '../utils/contact'
@@ -22,6 +23,7 @@ function OwnerEditModal({ kind, item, onClose }) {
     tags: (item.tags ?? []).join(', '),
     city: item.city ?? null,
     contacts: contactsOf(item).length ? contactsOf(item) : [EMPTY_CONTACT],
+    hide_saves: Boolean(item.hide_saves), // "Hide Save Count"
   })
   // The photos being edited: each is { url, file } (file = a newly picked photo, still to upload).
   const original = photosOf(item)
@@ -44,7 +46,8 @@ function OwnerEditModal({ kind, item, onClose }) {
     }
     const contacts = cleanContacts(form.contacts)
     next.contact = contacts.length ? contacts : null
-    const before = { ...item, contact: cleanContacts(contactsOf(item)).length ? cleanContacts(contactsOf(item)) : null }
+    next.hide_saves = form.hide_saves
+    const before = { ...item, hide_saves: Boolean(item.hide_saves), contact: cleanContacts(contactsOf(item)).length ? cleanContacts(contactsOf(item)) : null }
     return Object.fromEntries(Object.entries(next)
       .filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before[field] ?? (field === 'tags' ? [] : field === 'city' ? null : ''))))
   }
@@ -103,6 +106,7 @@ function OwnerEditModal({ kind, item, onClose }) {
       <ContactField value={form.contacts} onChange={(contacts) => setForm((f) => ({ ...f, contacts }))} />
       {/* The same photo grid as Add Photos: add, replace, remove, or make one the cover. */}
       <PhotoManager label={`Photos (${photos.length})`} photos={photos} onChange={setPhotos} />
+      <HideCountsField kind={kind} value={form} onChange={(next) => setForm((f) => ({ ...f, hide_saves: next.hide_saves }))} />
     </ModalCard>
   )
 }

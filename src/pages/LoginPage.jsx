@@ -10,7 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import { useState } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useData } from '../context/DataContext'
 import { isValidEmail, passwordProblems } from '../utils/auth'
@@ -21,24 +21,31 @@ function LoginPage({ mode }) {
   const { user, authChecking } = useData()
   const location = useLocation()
   const from = location.state?.from ?? '/profile'
+  // Settings > Account > "Log in to a different account" opens this page while logged in. The
+  // current account stays logged in until a new email and password work (Supabase then swaps
+  // the login over); a wrong password changes nothing.
+  const switching = Boolean(location.state?.switchAccount) && mode !== 'create'
 
   if (authChecking) {
     return <div className="page"><p className="empty-note">Loading…</p></div>
   }
   // Already logged in (or just did): go on to where they were headed.
-  if (user) return <Navigate to={from} replace />
+  if (user && !switching) return <Navigate to={from} replace />
 
   return (
     <div className="page login-page">
       <div className="mm-logo login-page__logo" aria-hidden="true"><MMLogo /></div>
       {/* `key` gives each mode a fresh, empty form. */}
-      {mode === 'create' ? <CreateForm key="create" from={from} /> : <LoginForm key="login" from={from} />}
+      {mode === 'create' ? <CreateForm key="create" from={from} />
+        : <LoginForm key="login" from={from} switchingFrom={switching ? user?.email : null} />}
     </div>
   )
 }
 
 // ---------- Login ----------
-function LoginForm({ from }) {
+// `switchingFrom`: the email currently logged in, when logging in to a different account.
+function LoginForm({ from, switchingFrom = null }) {
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   // What went wrong: null, 'invalid' (no such account / wrong password), or a message to show.
@@ -55,8 +62,12 @@ function LoginForm({ from }) {
     setError(null)
     const { error: loginError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     setBusy(false)
-    // On success there's nothing to do here: the login is noticed and LoginPage moves on.
-    if (!loginError) showToast('Logged in', 'success')
+    // On success the login is noticed and LoginPage moves on. When switching accounts, the
+    // page doesn't move on by itself (someone was already logged in), so go there now.
+    if (!loginError) {
+      showToast(switchingFrom ? `Logged in as ${email.trim()}` : 'Logged in', 'success')
+      if (switchingFrom) navigate(from, { replace: true })
+    }
     else if (loginError.code === 'invalid_credentials' || /invalid login credentials/i.test(loginError.message)) {
       // Supabase gives this same answer for an unknown email and a wrong password.
       setError('invalid')
@@ -67,7 +78,12 @@ function LoginForm({ from }) {
 
   return (
     <form className="panel panel--outline panel--red login-page__box" onSubmit={handleSubmit} noValidate>
-      <h2 className="panel__title">Login</h2>
+      <h2 className="panel__title">{switchingFrom ? 'Log in to a different account' : 'Login'}</h2>
+      {switchingFrom && (
+        <p className="login-page__note">
+          You’re logged in as <strong>{switchingFrom}</strong>. Logging in here switches to the other account.
+        </p>
+      )}
       <label className="field">
         <span className="field__label">Email</span>
         <input type="email" autoComplete="email" placeholder="Enter email..." value={email} onChange={(e) => setEmail(e.target.value)} />

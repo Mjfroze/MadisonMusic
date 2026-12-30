@@ -46,6 +46,15 @@ drop function if exists public.fill_waiting_shows();                 -- from pen
 alter table public.shows drop column if exists waiting;              -- from pending_changes.sql
 alter table public.bands drop column if exists request_link;         -- from pending_changes.sql
 alter table public.venues drop column if exists request_link;        -- from pending_changes.sql
+drop function if exists public.item_counts();                        -- from pending_changes.sql
+drop function if exists public.trending_items();                     -- from pending_changes.sql
+drop trigger if exists account_private_favorite_events on public.account_private;
+drop function if exists public.note_favorite_events();
+drop table if exists public.favorite_events;
+alter table public.shows drop column if exists hide_saves;           -- from pending_changes.sql
+alter table public.shows drop column if exists hide_rsvps;           -- from pending_changes.sql
+alter table public.bands drop column if exists hide_saves;           -- from pending_changes.sql
+alter table public.venues drop column if exists hide_saves;          -- from pending_changes.sql
 drop trigger if exists shows_10_link_venue on public.shows;
 drop trigger if exists shows_20_guard_update on public.shows;
 drop trigger if exists venues_rename_shows on public.venues;

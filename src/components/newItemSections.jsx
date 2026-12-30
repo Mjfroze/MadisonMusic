@@ -1,6 +1,7 @@
 import PhotoManager from './PhotoManager'
 import ContactField from './ContactField'
 import CityPicker from './CityPicker'
+import HideCountsField from './HideCountsField'
 
 // The fields for a brand-new band or venue, split into titled sections:
 // [{ id, label, content, single }]. SectionedForm lays them out with the left column of links
@@ -64,6 +65,10 @@ export function newItemSections(kind, value, onChange, { autoFocusName = false }
     {
       id: 'contacts', label: 'Contacts', single: true,
       content: <ContactField value={value.contacts} onChange={(contacts) => onChange({ ...value, contacts })} />,
+    },
+    {
+      id: 'counts', label: 'Privacy',
+      content: <HideCountsField kind={kind} value={value} onChange={(next) => onChange({ ...value, hide_saves: next.hide_saves })} />,
     },
   ]
 }

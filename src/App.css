@@ -28,10 +28,11 @@
 }
 
 /* ---------- Header ---------- */
-/* A 3-column grid: menu button | centered title | logo. */
+/* A 3-column grid: menu button | centered title | profile picture + logo. The side columns are
+   the same width so the title stays centered. */
 .header {
   display: grid;
-  grid-template-columns: 56px 1fr 56px;
+  grid-template-columns: 120px 1fr 120px;
   align-items: center;
   padding: 14px clamp(12px, 3vw, 40px) 10px;
   background: var(--red-dark);  /* UW-Madison dark red */
@@ -89,6 +90,18 @@
   color: var(--red-dark);
 }
 .mm-logo svg { display: block; }
+/* The right side of the header: the profile picture (logged in), then the logo. */
+.header__right { display: flex; align-items: center; justify-content: flex-end; gap: 22px; }
+.header__avatar {
+  display: grid; place-items: center; flex: 0 0 auto;
+  width: 38px; height: 38px; border-radius: 50%; overflow: hidden;
+  border: 2px solid #fff; background: #d0d0d0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.header__avatar img { width: 100%; height: 100%; object-fit: cover; }
+.header__avatar svg { width: 68%; height: 68%; fill: #fff; }
+.header__avatar:hover { filter: brightness(1.08); }
+.header__avatar:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 /* The small rounded rectangle in the top-right of the header. */
 .header__logo {
   justify-self: end;
@@ -286,26 +299,40 @@
   border-radius: 6px;
 }
 .calendar__day--outside { color: var(--muted); }
-.calendar__day--today { font-weight: 800; background: var(--surface-alt); border-color: var(--ring); }
+.calendar__day--today { font-weight: 800; border-color: var(--ring); }  /* just the border; hovering still darkens it */
 
 /* The highlight colors. */
 /* Red box = show; orange box = show by a band the user liked */
 /* Show days are Madison red. Saved days use the profile's favorite color, set in Calendar.jsx
    as the --cal-saved-* variables (orange if none applies). Text always stays black. */
 .calendar__day--show {
-  border-color: var(--red);
+  /* No border, a shadow so it pops instead; the border fades in on hover (below). */
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
   background: var(--show-fill);
   color: var(--text);
 }
 .calendar__day--liked {
-  border-color: var(--cal-saved-border, var(--orange));
-  background: var(--cal-saved-fill, #fde9cf);
+  /* No border, a shadow so it pops instead; the border fades in on hover (below). */
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  background: var(--cal-saved-fill, var(--show-fill));
   background-image: var(--cal-saved-pattern, none);  /* a favorite pattern, drawn faintly */
   color: var(--text);
 }
 /* Today WITH a show keeps its red/orange border and gets the black outline around it. */
 .calendar__day--today.calendar__day--show,
-.calendar__day--today.calendar__day--liked { box-shadow: 0 0 0 3px var(--ring); }
+.calendar__day--today.calendar__day--liked,
+.calendar__day--today.calendar__day--rsvp { box-shadow: 0 0 0 3px var(--ring), 0 3px 10px rgba(0, 0, 0, 0.28); }
+/* Days with a show they RSVP'd to: the second favorite color (orange until it's picked). */
+.calendar__day--rsvp {
+  /* No border, a shadow so it pops instead; the border fades in on hover (below). */
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  background: var(--cal-rsvp-fill, #fde9cf);
+  background-image: var(--cal-rsvp-pattern, none);
+  color: var(--text);
+}
 
 /* A day with shows is a button: undo the browser's button look so it matches the other days. */
 .calendar__cell { position: relative; display: grid; }
@@ -326,10 +353,22 @@ button.calendar__day {
   .calendar__day { transition: background-color 0.12s, filter 0.12s; }
   div.calendar__day:hover { background-color: rgba(0, 0, 0, 0.07); }
   button.calendar__day:hover { filter: brightness(0.86); }
+  /* Saved and RSVP days: their border appears on hover, a little see-through. */
+  button.calendar__day--show:hover { border-color: color-mix(in srgb, var(--red) 55%, transparent); }
+  button.calendar__day--liked:hover { border-color: color-mix(in srgb, var(--cal-saved-border, var(--red)) 55%, transparent); }
+  button.calendar__day--rsvp:hover { border-color: color-mix(in srgb, var(--cal-rsvp-border, var(--orange)) 55%, transparent); }
 }
 button.calendar__day:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* An empty day from today on is a button too (it opens "+ Add show?"), but looks like a plain
+   day. (:where keeps this from outweighing the show / saved / RSVP fills.) */
+:where(button.calendar__day) { background: none; }
+@media (hover: hover) {
+  button.calendar__day--empty:hover { background-color: rgba(0, 0, 0, 0.07); filter: none; }
+  :root[data-theme='dark'] button.calendar__day--empty:hover { background-color: rgba(255, 255, 255, 0.07); }
+}
 /* Saved days keep their light fill in dark mode, so their number must stay dark (not inherit). */
-button.calendar__day.calendar__day--liked { color: var(--text); }
+button.calendar__day.calendar__day--liked,
+button.calendar__day.calendar__day--rsvp { color: var(--text); }
 /* The short darkening right after a click, and the day whose popup is open. */
 .calendar__day--pressed { filter: brightness(0.78) !important; }
 .calendar__day--open { filter: brightness(0.9); }
@@ -374,6 +413,18 @@ button.calendar__day.calendar__day--liked { color: var(--text); }
 }
 .day-popup__date { position: relative; margin: 0 0 8px; font-size: 0.85rem; font-weight: 700; color: var(--text-soft); }
 .day-popup__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* A busy day: the list scrolls inside the popup instead of running off the page. */
+.day-popup__list { max-height: min(320px, 50vh); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+/* "+ Add show?" under the shows (or on its own on a day with none). */
+.day-popup__add {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 8px; padding: 8px 12px; border: 2px dashed var(--red); border-radius: 10px;
+  color: var(--red-text); font-weight: 700; text-decoration: none;
+}
+.day-popup__add span { font-size: 1.2rem; line-height: 1; }
+.day-popup__add:hover { background: var(--tint-red); }
+.day-popup__add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.day-popup__date + .day-popup__add { margin-top: 0; }
 
 /* One show inside the popup: red when not saved, orange when the show, a band or the venue is saved. */
 .show-bubble {
@@ -391,8 +442,8 @@ button.calendar__day.calendar__day--liked { color: var(--text); }
 }
 .show-bubble:hover { background: rgba(197, 5, 12, 0.07); transform: translateY(-1px); }
 /* Saved shows' mini cards match their calendar day: the saved color's border and fill. */
-.show-bubble--saved { border-color: var(--cal-saved-border, var(--orange)); background: var(--cal-saved-fill, #fde9cf); background-image: var(--cal-saved-pattern, none); }
-.show-bubble--saved:hover { background: var(--cal-saved-fill, #fde9cf); background-image: var(--cal-saved-pattern, none); filter: brightness(0.96); }
+.show-bubble--saved { border-color: var(--cal-saved-border, var(--red)); background: var(--cal-saved-fill, var(--show-fill)); background-image: var(--cal-saved-pattern, none); }
+.show-bubble--saved:hover { background: var(--cal-saved-fill, var(--show-fill)); background-image: var(--cal-saved-pattern, none); filter: brightness(0.96); }
 .show-bubble:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* The mini card's photo: a small rounded square on the left. */
 .show-bubble__image {
@@ -405,8 +456,12 @@ button.calendar__day.calendar__day--liked { color: var(--text); }
 .show-bubble__text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
 .show-bubble__title { font-weight: 700; color: var(--red-dark-text); line-height: 1.2; }
 .show-bubble--saved .show-bubble__title { color: var(--text); }
+.show-bubble--rsvp { border-color: var(--cal-rsvp-border, var(--orange)); background: var(--cal-rsvp-fill, #fde9cf); background-image: var(--cal-rsvp-pattern, none); }
+.show-bubble--rsvp:hover { background: var(--cal-rsvp-fill, #fde9cf); background-image: var(--cal-rsvp-pattern, none); filter: brightness(0.96); }
+.show-bubble--rsvp .show-bubble__title { color: var(--text); }
 .show-bubble__meta { font-size: 0.85rem; color: var(--text-soft); }
-.show-bubble__price { margin-top: 2px; font-size: 0.72rem; padding: 1px 8px; }
+.show-bubble__price { margin-top: 2px; gap: 4px; }
+.show-bubble__price > * { font-size: 0.72rem; padding: 1px 8px; }
 
 /* The little count dot in the corner of a calendar day with shows. */
 button.calendar__day { position: relative; }
@@ -426,7 +481,8 @@ button.calendar__day { position: relative; }
   font-weight: 800;
   line-height: 1;
 }
-.calendar__day--liked .calendar__count { background: var(--cal-saved-border, var(--orange)); }
+.calendar__day--liked .calendar__count { background: var(--cal-saved-border, var(--red)); }
+.calendar__day--rsvp .calendar__count { background: var(--cal-rsvp-border, var(--orange)); }
 
 .calendar__legend {
   display: flex;
@@ -446,8 +502,23 @@ button.calendar__day { position: relative; }
   border-radius: 3px;
 }
 .legend-box--show { border-color: var(--red); background: var(--show-fill); }
-.legend-box--liked { border-color: var(--cal-saved-border, var(--orange)); background: var(--cal-saved-fill, #fde9cf); background-image: var(--cal-saved-pattern, none); margin-left: 12px; }
+.legend-box--liked { border-color: var(--cal-saved-border, var(--red)); background: var(--cal-saved-fill, var(--show-fill)); background-image: var(--cal-saved-pattern, none); margin-left: 12px; }
+.legend-box--rsvp { border-color: var(--cal-rsvp-border, var(--orange)); background: var(--cal-rsvp-fill, #fde9cf); background-image: var(--cal-rsvp-pattern, none); }
 .legend-box--today { border-color: var(--ring); margin-left: 12px; }
+/* Saved / RSVP in the key: the color box and its icon, with what it means on hover. */
+.legend-key { position: relative; display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; cursor: help; border-radius: 4px; }
+.legend-key .legend-box--liked { margin-left: 0; }
+.legend-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.legend-key::after {
+  content: attr(data-tip);
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  padding: 4px 8px; border-radius: 6px; background: #1f1f1f; color: #fff;
+  font-size: 0.78rem; font-weight: 600; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.12s;
+}
+.legend-key:hover::after, .legend-key:focus-visible::after { opacity: 1; }
+.legend-ticket { width: 18px; height: 18px; fill: var(--cal-rsvp-border, var(--orange)); stroke: var(--cal-rsvp-border, var(--orange)); stroke-width: 2; }
+.legend-ticket .icon-ticket__tear, .calendar__ticket .icon-ticket__tear { stroke: var(--surface); }
 
 /* ---------- Footer ---------- */
 /* The gray bar at the bottom. */
@@ -614,7 +685,17 @@ button.calendar__day { position: relative; }
 .media-card__title { font-weight: 700; }
 /* The picture area of a card: holds the image and (for shows) the price tag on its corner. */
 .media-card__image { position: relative; display: block; }
-.media-card__price { position: absolute; top: 8px; left: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+/* The image's top-left corner: the price tag, with the gold Trending tag under it. */
+.media-card__tags {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.media-card__tags > * { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
 
 /* Price tags (PriceTag.jsx): green "FREE", or a dark tag with the price. */
 .price-tag {
@@ -629,6 +710,31 @@ button.calendar__day { position: relative; }
   line-height: 1.4;
 }
 .price-tag--free { background: #23782f; }
+/* The light gold "✦ Trending" tag (see TrendingTag.jsx), the same shape as the price tag. */
+.trending-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #e2c15a;
+  background: #fff4c7;
+  color: #7a5a00;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  vertical-align: middle;
+  text-shadow: none;
+}
+.trending-tag svg { width: 1.15em; height: 1.15em; fill: #d4a017; }
+:root[data-theme='dark'] .trending-tag { background: #4a3c0e; border-color: #8a6d1c; color: #ffe08a; }
+:root[data-theme='dark'] .trending-tag svg { fill: #ffd34d; }
+/* A price tag and a Trending tag side by side. */
+.tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.detail__trending { margin: 0 0 10px; }
+/* In the search list, under the date / price line. */
+.browser-row__trending { align-self: flex-start; margin-top: 3px; font-size: 0.72rem; padding: 1px 8px 1px 6px; }
 a.media-card:hover .media-card__title { text-decoration: underline; }
 a.media-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 6px; }
 
@@ -1051,6 +1157,16 @@ a.fav-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px;
 .fav-card--empty:hover .fav-card__plus,
 .fav-card--empty:hover .fav-card__label { color: var(--red-dark-text); }
 .fav-card--empty:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Inside the profile's Band & Venue and Big Two boxes, which are filled with the second
+   favorite color: on a dark color the card text and the dashed "+ Add" box turn white. */
+.panel.profile--on-dark :is(.fav-card__label, .fav-card__name, .fav-card__plus, .profile__hidden-note) { color: #fff; }
+.panel.profile--on-dark .fav-card--empty { border-color: rgba(255, 255, 255, 0.6); }
+.panel.profile--on-dark .fav-card--empty:hover { border-color: #fff; }
+.panel.profile--on-dark .fav-card--empty:hover :is(.fav-card__plus, .fav-card__label) { color: #fff; }
+/* ...and on a pattern, the words get a soft outline in the pattern's main color. */
+.panel.inside-patterned :is(.fav-card__label, .fav-card__name, .fav-card__plus, .profile__hidden-note) {
+  text-shadow: 0 0 2px var(--inside-base), 0 0 4px var(--inside-base), 0 0 8px var(--inside-base), 0 0 12px var(--inside-base);
+}
 
 
 /* ---------- Buttons ---------- */
@@ -1807,9 +1923,27 @@ button.back-link {
 }
 .browser-row__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .browser-row__meta { font-size: 0.85rem; color: rgba(255, 255, 255, 0.85); }
-.browser-row__heart {
+/* The ticket and heart on the right of a row (each only when it applies). */
+/* Stacked: the ticket above the heart, centered top to bottom in the row. */
+.browser-row__marks {
   position: relative;
   margin-left: auto;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.browser-row__ticket {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: #fff;
+  stroke: #fff;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+.browser-row__ticket .icon-ticket__tear { stroke: rgba(0, 0, 0, 0.45); stroke-width: 1.4; fill: none; }
+.browser-row__heart {
+  position: relative;
   color: #fff;
   font-size: 1.1rem;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
@@ -1855,7 +1989,7 @@ button.back-link {
   .browser__list li { width: 150px; }
   .browser-row { height: 96px; margin-bottom: 0; align-items: flex-end; }
   .browser-row__text { width: 100%; }
-  .browser-row__heart { position: absolute; top: 6px; right: 8px; }
+  .browser-row__marks { position: absolute; top: 6px; right: 8px; }
 }
 
 /* =====================================================
@@ -1901,6 +2035,25 @@ button.back-link {
 .fav-button--on { border-color: var(--heart-now); color: var(--heart-now); }
 .fav-button--on svg { fill: var(--heart-now); stroke: var(--heart-now); }
 .fav-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The RSVP button (RsvpButton.jsx) works like the heart, in the user's SECOND favorite color
+   (--ticket), or orange until they pick one. Filled in, its dotted tear line shows through. */
+.rsvp-button { --heart-now: var(--ticket, var(--orange-text)); }
+:root[data-theme='dark'] .rsvp-button { --heart-now: var(--ticket-on-dark, var(--orange-text)); }
+.fav-button--on .icon-ticket__tear { stroke: var(--surface); }
+/* Save and RSVP counts beside a name (CountBubbles.jsx): bubbles like the filled-in buttons. */
+.count-bubbles { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; vertical-align: middle; }
+.count-bubble {
+  --count-color: var(--heart, var(--red-text));
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border: 1px solid var(--count-color); border-radius: 999px;
+  background: var(--surface); color: var(--count-color);
+  font-size: 0.85rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
+}
+:root[data-theme='dark'] .count-bubble--saves { --count-color: var(--heart-on-dark, var(--red-text)); }
+.count-bubble--rsvps { --count-color: var(--ticket, var(--orange-text)); }
+:root[data-theme='dark'] .count-bubble--rsvps { --count-color: var(--ticket-on-dark, var(--orange-text)); }
+.count-bubble svg { width: 15px; height: 15px; fill: var(--count-color); stroke: var(--count-color); stroke-width: 2; }
+.count-bubble .icon-ticket__tear { stroke: var(--surface); }
 /* Short pop-up messages (Toast.jsx), e.g. after tapping a heart, floating at the bottom center. */
 .toast {
   position: fixed;
@@ -1928,6 +2081,12 @@ button.back-link {
 
 /* The heart on a card sits over the top-right corner of the card's image. */
 .media-card-wrap { position: relative; }
+/* Show cards hold the RSVP ticket and the heart side by side in that corner. */
+/* Show cards: the heart always has the corner, and the ticket its own spot just left of it, so
+   neither moves when the other fades in or out (the box itself has no size). */
+.media-card__buttons { position: absolute; top: 8px; right: 8px; }
+.media-card__buttons .media-card__fav { top: 0; right: 0; }
+.media-card__buttons .rsvp-button { right: 42px; }
 .media-card__fav {
   position: absolute;
   top: 8px;
@@ -1942,6 +2101,27 @@ button.back-link {
   .media-card-wrap:focus-within .media-card__fav,
   .fav-card-wrap:hover .media-card__fav,
   .fav-card-wrap:focus-within .media-card__fav { opacity: 1; }
+}
+/* Show cards, with a mouse: a button that isn't on leaves the row until you hover over the card,
+   so an RSVP'd-but-unsaved show's ticket sits right in the corner. Hovering brings the heart
+   back in, pushing the ticket left. Taken out of the row (not display: none) so the keyboard
+   can still reach it; focusing it shows it like hovering does. */
+@media (hover: hover) {
+  /* RSVP'd but not saved: the ticket sits in the corner while the heart is hidden. Hovering
+     slides it left as the heart fades in; leaving waits for the heart to fade out first, then
+     slides it back more slowly, so the two never overlap. */
+  .media-card__buttons--ticket-only .rsvp-button {
+    right: 0;
+    transition: right 0.35s ease 0.15s, opacity 0.15s;
+  }
+  .media-card-wrap:is(:hover, :focus-within) .media-card__buttons--ticket-only .rsvp-button {
+    right: 42px;
+    transition: right 0.25s ease, opacity 0.15s;
+  }
+  /* …and the heart waits a moment for the ticket to clear the corner before fading in. */
+  .media-card-wrap:is(:hover, :focus-within) .media-card__buttons--ticket-only .fav-button:not(.rsvp-button) {
+    transition: opacity 0.15s ease 0.12s;
+  }
 }
 /* The profile's picture cards hold their heart the same way. */
 .fav-card-wrap { position: relative; min-width: 0; }
@@ -2455,14 +2635,18 @@ button.back-link {
 
 /* The small heart on calendar days with something saved, so they differ by more than color. */
 .calendar__heart {
-  position: absolute;
-  top: 3px;
-  left: 6px;
   font-size: 0.8rem;
   line-height: 1;
-  color: var(--cal-saved-border, var(--orange));
+  color: var(--cal-saved-border, var(--red));
 }
-.legend-heart { color: var(--cal-saved-border, var(--orange)); }
+/* The small heart and/or ticket in a day's top-left corner, side by side. */
+.calendar__icons { position: absolute; top: 3px; left: 5px; display: flex; align-items: center; gap: 2px; }
+.legend-heart { color: var(--cal-saved-border, var(--red)); }
+/* The small ticket in the corner of an RSVP day (beside the heart when the day has both). */
+.calendar__ticket {
+  width: 0.95rem; height: 0.95rem;
+  fill: var(--cal-rsvp-border, var(--orange)); stroke: var(--cal-rsvp-border, var(--orange)); stroke-width: 2;
+}
 
 /* =====================================================
    Dark mode touch-ups. Most of dark mode comes from the variables in index.css; these are the
@@ -2475,8 +2659,10 @@ button.back-link {
 :root[data-theme='dark'] .admin-filter__popup { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px #444; }
 :root[data-theme='dark'] .day-popup::before { box-shadow: -1px -1px 0 #444; }
 /* Show days: a brighter red edge, and hovering lightens instead of darkening. */
-:root[data-theme='dark'] .calendar__day--show,
 :root[data-theme='dark'] .legend-box--show { border-color: #e0393f; }
+@media (hover: hover) {
+  :root[data-theme='dark'] button.calendar__day--show:hover { border-color: rgb(224 57 63 / 55%); }
+}
 @media (hover: hover) {
   :root[data-theme='dark'] button.calendar__day--show:hover { filter: brightness(1.3); }
   :root[data-theme='dark'] div.calendar__day:hover { background-color: rgba(255, 255, 255, 0.07); }
@@ -2909,3 +3095,20 @@ button.back-link {
 }
 .new-item__back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .new-item__note { margin: 4px 0 12px; font-size: 0.8rem; color: var(--text-soft); line-height: 1.35; }
+
+/* "Hide Save Count" / "Hide RSVP Count" switches, side by side (HideCountsField.jsx). */
+.hide-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 20px; }
+.hide-counts .switch__text { font-size: 0.95rem; }
+
+/* Dark mode: a shadow barely shows on black, so show / saved / RSVP days also get a faint light edge. */
+:root[data-theme='dark'] .calendar__day--show,
+:root[data-theme='dark'] .calendar__day--liked,
+:root[data-theme='dark'] .calendar__day--rsvp { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 3px 10px rgba(0, 0, 0, 0.6); }
+
+/* Settings > Account: the email that's logged in, then Log out / Log in to a different account. */
+.account-settings__email { margin: 0 0 12px; overflow-wrap: anywhere; }
+.account-settings__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.account-settings__actions a { text-decoration: none; }
+/* Log out / Log in to a different account: red text. */
+.account-settings__actions .button { color: var(--red-text); }
+.login-page__note { margin: 0 0 14px; font-size: 0.9rem; color: var(--text-soft); overflow-wrap: anywhere; }

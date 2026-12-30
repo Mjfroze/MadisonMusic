@@ -32,7 +32,17 @@ import { baseColor, fillStyle, isDark, isPattern, patternImage } from '../utils/
 
 // The colors for a box drawn in a favorite color: its border and heading strip use the color
 // (a pattern's base color), and a pattern is also drawn on the heading strip.
-const panelColors = (value) => ({ '--panel-accent': baseColor(value), '--panel-pattern': patternImage(value), '--fill-base': baseColor(value) })
+// The Band & Venue and Big Two boxes: border and heading strip in the favorite color (`value`),
+// the inside in the second favorite color (`inside`, its pattern too if it's one).
+const panelColors = (value, inside) => ({
+  '--panel-accent': baseColor(value), '--panel-pattern': patternImage(value), '--fill-base': baseColor(value),
+  backgroundColor: baseColor(inside), backgroundImage: patternImage(inside) ?? 'none',
+  '--inside-base': baseColor(inside),
+})
+// White text inside those boxes when the second favorite color is dark, and a soft outline
+// around the text when it's a pattern (so the words read over dots and stripes).
+const insideClass = (inside) =>
+  `${isDark(inside) ? 'profile--on-dark' : ''} ${isPattern(inside) ? 'inside-patterned' : ''}`
 
 // Finds the band/venue whose name matches (ignoring capitals and extra spaces), or undefined.
 function findByName(items, name) {
@@ -167,8 +177,8 @@ function ProfilePage() {
         {/* The band / venue this account runs, as picture cards (dark red box). Left out when
             they run neither. With just one card, "--single" centers it. */}
         {(myBand || myVenue) && (
-          <section className={`panel panel--outline panel--scene ${isDark(profile.favColor) ? '' : 'panel--light-accent'} ${isPattern(profile.favColor) ? 'is-patterned' : ''}`}
-            style={panelColors(profile.favColor)} aria-labelledby="scene-heading">
+          <section className={`panel panel--outline panel--scene ${isDark(profile.favColor) ? '' : 'panel--light-accent'} ${isPattern(profile.favColor) ? 'is-patterned' : ''} ${insideClass(profile.favColor2)}`}
+            style={panelColors(profile.favColor, profile.favColor2)} aria-labelledby="scene-heading">
             <h2 id="scene-heading" className="panel__title">{sceneTitle}</h2>
             <div className={`bigtwo ${myBand && myVenue ? '' : 'bigtwo--single'}`}>
               {myBand && (
@@ -188,8 +198,8 @@ function ProfilePage() {
         )}
 
         {/* "Big Two": the user's favorite local band and venue, as two picture cards (deep blue box). */}
-        <section className={`panel panel--outline panel--bigtwo ${isDark(profile.favColor) ? '' : 'panel--light-accent'} ${isPattern(profile.favColor) ? 'is-patterned' : ''}`}
-          style={panelColors(profile.favColor)} aria-labelledby="bigtwo-heading">
+        <section className={`panel panel--outline panel--bigtwo ${isDark(profile.favColor) ? '' : 'panel--light-accent'} ${isPattern(profile.favColor) ? 'is-patterned' : ''} ${insideClass(profile.favColor2)}`}
+          style={panelColors(profile.favColor, profile.favColor2)} aria-labelledby="bigtwo-heading">
           <h2 id="bigtwo-heading" className="panel__title">
             {profile.username ? `${profile.username}’s Big Two` : 'Big Two'}
           </h2>

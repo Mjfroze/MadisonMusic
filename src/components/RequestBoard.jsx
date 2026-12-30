@@ -59,6 +59,7 @@ const FIELD_LABELS = {
   name: 'Name', genre: 'Genre', description: 'Description', price: 'Price', date: 'Date',
   venue: 'Venue', tags: 'Tags', contact: 'Contacts', band_id: 'Headliner', band_ids: 'Bands',
   images: 'Photos', reason: 'Reason', city: 'City',
+  hide_saves: 'Hide save count', hide_rsvps: 'Hide RSVP count',
 }
 const labelFor = (field, req) => {
   if (field === 'images' && req.action === 'photo') return 'Requested photos'

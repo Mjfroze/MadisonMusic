@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSectionNav } from '../hooks/useSectionNav'
 import { useOverlay } from '../hooks/useOverlay'
 import { showToast } from '../utils/toast'
@@ -28,6 +29,7 @@ const PRIVACY_ITEMS = [
 const SECTIONS = [
   { id: 'privacy', label: 'Privacy' },
   { id: 'accessibility', label: 'Accessibility' },
+  { id: 'account', label: 'Account' },
 ]
 const SECTION_IDS = SECTIONS.map((s) => s.id)
 
@@ -49,7 +51,7 @@ function SettingsModal({ profile, onChange, onClose }) {
   useOverlay(true, onClose, boxRef)
 
   // The drafts: copies of the saved settings that the switches change until Save.
-  const { privacy, updatePrivacy } = useData()
+  const { privacy, updatePrivacy, user, signOut } = useData()
   const [draftPrivacy, setDraftPrivacy] = useState(privacy)
   const [draftA11y, setDraftA11y] = useState({ theme: profile.theme ?? 'light', reduceMotion: Boolean(profile.reduceMotion) })
   const [saving, setSaving] = useState(false)
@@ -124,6 +126,27 @@ function SettingsModal({ profile, onChange, onClose }) {
                     <small>Turns off animations and stops photo slideshows from moving on their own.</small>
                   </span>
                 </label>
+              </div>
+            </section>
+
+            {/* ACCOUNT: who's logged in, logging out, and switching to another account. These
+                happen straight away (they don't wait for Save). */}
+            <section id={sectionId('account')} className="settings__section" aria-labelledby={`${titleId}-account`}>
+              <h3 id={`${titleId}-account`} className="settings__title">Account</h3>
+              <p className="account-settings__email">
+                Logged in as <strong>{user?.email}</strong>
+              </p>
+              <div className="account-settings__actions">
+                <button type="button" className="button button--light" onClick={() => { onClose(); signOut() }}>
+                  Log out
+                </button>
+                {/* Opens the Login page. Only once the new email and password work is this
+                    account logged out and the other one logged in; a wrong password changes
+                    nothing. */}
+                <Link to="/login" state={{ switchAccount: true, from: '/profile' }} className="button button--light"
+                  onClick={onClose}>
+                  Log in to a different account
+                </Link>
               </div>
             </section>
           </div>

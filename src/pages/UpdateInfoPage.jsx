@@ -23,6 +23,7 @@ import { formatPrice } from '../utils/price'
 import { joinDateTime } from '../utils/dates'
 import { bandNamesOf, bandsOf } from '../utils/shows'
 import { useGoBack } from '../hooks/useGoBack'
+import HideCountsField from '../components/HideCountsField'
 
 function UpdateInfoPage({ kind }) {
   // After submitting, go back to the screen this form was opened from (see useGoBack.js).
@@ -34,6 +35,7 @@ function UpdateInfoPage({ kind }) {
   const [form, setForm] = useState({
     id: '', description: '', price: '', contacts: [EMPTY_CONTACT], city: null,
     date: '', time: null, // shows only: starts as the show's current date and time
+    hide_saves: false, hide_rsvps: false, // "Hide Save Count" / "Hide RSVP Count", as they are now
   })
   // Bands to add to the chosen show, one entry per dropdown ('' = not picked yet).
   const [addedBands, setAddedBands] = useState([])
@@ -63,6 +65,8 @@ function UpdateInfoPage({ kind }) {
       city: item?.city ?? null,
       date: item?.date ?? '',
       time: item?.time ?? null,
+      hide_saves: Boolean(item?.hide_saves),
+      hide_rsvps: Boolean(item?.hide_rsvps),
     }))
     setAddedBands([])
   }
@@ -93,6 +97,9 @@ function UpdateInfoPage({ kind }) {
       // A show with no band yet (its bands were deleted) gets the first new band as headliner.
       if (selectedShow?.bandId !== allBands[0]) changes.band_id = allBands[0]
     }
+    // Hide Save Count / Hide RSVP Count: only if switched.
+    if (currentItem && form.hide_saves !== Boolean(currentItem.hide_saves)) changes.hide_saves = form.hide_saves
+    if (isShow && currentItem && form.hide_rsvps !== Boolean(currentItem.hide_rsvps)) changes.hide_rsvps = form.hide_rsvps
     // City: only if a different one was picked.
     if (!isShow && form.id && JSON.stringify(form.city ?? null) !== JSON.stringify(currentItem?.city ?? null)) {
       changes.city = form.city
@@ -181,6 +188,10 @@ function UpdateInfoPage({ kind }) {
           <ContactField value={form.contacts}
             onChange={(contacts) => setForm((f) => ({ ...f, contacts }))} />
         </>
+      )}
+      {form.id && (
+        <HideCountsField kind={kind} value={form}
+          onChange={(next) => setForm((f) => ({ ...f, hide_saves: next.hide_saves, hide_rsvps: next.hide_rsvps }))} />
       )}
     </FormShell>
   )

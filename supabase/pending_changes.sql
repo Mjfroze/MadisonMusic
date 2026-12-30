@@ -292,3 +292,158 @@ create trigger venues_fill_waiting_shows
 
 -- Tells Supabase's API about the new columns right away (fixes "schema cache" errors).
 notify pgrst, 'reload schema';
+
+
+-- ---------- 5. RSVPs, and save / RSVP counts ----------
+-- RSVPs are kept with each account's hearts, in account_private.favorites, as one more list:
+--   favorites = { "show": [...], "band": [...], "venue": [...], "rsvp": [show ids] }
+-- (so nothing new is needed for storing them: the account already saves that value).
+--
+-- Every show, band and venue shows how many accounts saved it ("12 ♥"); shows also show how
+-- many RSVP'd ("4 🎟"). Each can hide its counts with "Hide Save Count" / "Hide RSVP Count"
+-- (the Add and Edit forms). Hidden counts aren't sent to anyone.
+--
+-- item_counts() adds them up across every account. Nobody can read other accounts' hearts
+-- directly, so it runs with the database's own rights (security definer) and returns only the
+-- totals, never who saved what.
+-- To undo: drop function public.item_counts(); then
+--   alter table public.shows drop column if exists hide_saves, drop column if exists hide_rsvps;
+--   alter table public.bands drop column if exists hide_saves;
+--   alter table public.venues drop column if exists hide_saves;
+
+alter table public.shows  add column if not exists hide_saves boolean not null default false;
+alter table public.shows  add column if not exists hide_rsvps boolean not null default false;
+alter table public.bands  add column if not exists hide_saves boolean not null default false;
+alter table public.venues add column if not exists hide_saves boolean not null default false;
+
+-- One row per show / band / venue that anyone has saved or RSVP'd to:
+--   kind ('show' | 'band' | 'venue'), item_id, saves, rsvps (null when hidden; bands and venues
+--   have no RSVPs, so always 0).
+create or replace function public.item_counts()
+returns table (kind text, item_id text, saves integer, rsvps integer)
+language sql stable security definer set search_path = '' as $$
+  with entries as (
+    -- Every (account, list, id), once each, even if a list somehow holds an id twice.
+    select distinct a.user_id, l.list, e.id
+      from public.account_private a
+      cross join (values ('show'), ('band'), ('venue'), ('rsvp')) as l (list)
+      cross join lateral jsonb_array_elements_text(
+        case when jsonb_typeof(a.favorites -> l.list) = 'array' then a.favorites -> l.list else '[]'::jsonb end
+      ) as e (id)
+  ),
+  totals as (
+    select case when list = 'rsvp' then 'show' else list end as kind,
+           id as item_id,
+           (count(*) filter (where list <> 'rsvp'))::integer as saves,
+           (count(*) filter (where list = 'rsvp'))::integer as rsvps
+      from entries
+     group by 1, 2
+  )
+  select t.kind, t.item_id,
+         case when coalesce(s.hide_saves, b.hide_saves, v.hide_saves, false) then null else t.saves end,
+         case when coalesce(s.hide_rsvps, false) then null else t.rsvps end
+    from totals t
+    left join public.shows  s on t.kind = 'show'  and s.id::text = t.item_id
+    left join public.bands  b on t.kind = 'band'  and b.id::text = t.item_id
+    left join public.venues v on t.kind = 'venue' and v.id::text = t.item_id
+   -- Only things still on the site.
+   where s.id is not null or b.id is not null or v.id is not null;
+$$;
+
+grant execute on function public.item_counts() to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+
+-- =============================================================================================
+-- PART 6: "Trending" tags for shows, bands and venues
+-- =============================================================================================
+-- A show, band or venue is trending when, over the last 7 days, it got at least 50% more new
+-- saves (plus RSVPs, for shows) than 90% of the others of its kind did, and at least
+-- TRENDING_FLOOR (3) of them, so one or two hearts on a quiet week don't count.
+--
+-- Favorites live in one jsonb column with no dates, so a trigger now notes WHEN each heart or
+-- RSVP was added (favorite_events). Taking a heart back off removes its note. Only hearts added
+-- after this runs have dates, so nothing is trending until people save things.
+-- Nobody can read favorite_events directly; trending_items() returns only which items trend.
+-- To undo: drop function public.trending_items(); drop trigger account_private_favorite_events
+--   on public.account_private; drop function public.note_favorite_events();
+--   drop table public.favorite_events;
+
+create table if not exists public.favorite_events (
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  list       text not null check (list in ('show', 'band', 'venue', 'rsvp')),
+  item_id    text not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, list, item_id)
+);
+alter table public.favorite_events enable row level security;
+-- No policies: only the functions below (which run with the database's own rights) touch it.
+create index if not exists favorite_events_recent on public.favorite_events (list, created_at);
+
+create or replace function public.note_favorite_events()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  l text;
+  old_ids text[];
+  new_ids text[];
+begin
+  foreach l in array array['show', 'band', 'venue', 'rsvp'] loop
+    old_ids := case when tg_op = 'UPDATE' and jsonb_typeof(old.favorites -> l) = 'array'
+                    then array(select jsonb_array_elements_text(old.favorites -> l)) else '{}' end;
+    new_ids := case when jsonb_typeof(new.favorites -> l) = 'array'
+                    then array(select jsonb_array_elements_text(new.favorites -> l)) else '{}' end;
+    -- Newly added: note them now.
+    insert into public.favorite_events (user_id, list, item_id)
+      select distinct new.user_id, l, i from unnest(new_ids) as i where not (i = any (old_ids))
+      on conflict do nothing;
+    -- Taken back off: forget them.
+    delete from public.favorite_events e
+     where e.user_id = new.user_id and e.list = l and not (e.item_id = any (new_ids));
+  end loop;
+  return new;
+end;
+$$;
+
+drop trigger if exists account_private_favorite_events on public.account_private;
+create trigger account_private_favorite_events
+  after insert or update of favorites on public.account_private
+  for each row execute function public.note_favorite_events();
+
+-- One row per trending item: kind ('show' | 'band' | 'venue') and item_id.
+create or replace function public.trending_items()
+returns table (kind text, item_id text)
+language sql stable security definer set search_path = '' as $$
+  with recent as (
+    -- New saves and RSVPs in the last 7 days, per item (an RSVP counts toward its show).
+    select case when list = 'rsvp' then 'show' else list end as kind, item_id, count(*) as n
+      from public.favorite_events
+     where created_at > now() - interval '7 days'
+     group by 1, 2
+  ),
+  everything as (
+    -- Every item on the site, with 0 for the ones nobody saved this week.
+    select 'show' as kind, s.id::text as item_id, coalesce(r.n, 0) as n
+      from public.shows s left join recent r on r.kind = 'show' and r.item_id = s.id::text
+    union all
+    select 'band', b.id::text, coalesce(r.n, 0)
+      from public.bands b left join recent r on r.kind = 'band' and r.item_id = b.id::text
+    union all
+    select 'venue', v.id::text, coalesce(r.n, 0)
+      from public.venues v left join recent r on r.kind = 'venue' and r.item_id = v.id::text
+  ),
+  cutoff as (
+    -- The number 90% of each kind are at or below.
+    select kind, percentile_cont(0.9) within group (order by n) as p90
+      from everything group by kind
+  )
+  select e.kind, e.item_id
+    from everything e join cutoff c using (kind)
+   where e.n >= 1.5 * c.p90
+     and e.n > c.p90
+     and e.n >= 3;  -- TRENDING_FLOOR: the fewest new saves/RSVPs that can count as trending
+$$;
+
+grant execute on function public.trending_items() to anon, authenticated;
+
+notify pgrst, 'reload schema';

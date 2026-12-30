@@ -31,6 +31,10 @@ import Carousel from './Carousel'
 import AddPrompt from './AddPrompt'
 import AdminDeleteButton from './AdminDeleteButton'
 import FavoriteButton from './FavoriteButton'
+import RsvpButton from './RsvpButton'
+import CountBubbles from './CountBubbles'
+import TrendingTag from './TrendingTag'
+import { TicketIcon } from './Icons'
 import { coverOf, photosOf } from '../utils/photos'
 
 function MediaBrowser({
@@ -115,9 +119,14 @@ function MediaBrowser({
                   <span className="browser-row__text">
                     <span className="browser-row__name">{titleOf(item)}</span>
                     {subtitleOf(item) && <span className="browser-row__meta">{subtitleOf(item)}</span>}
+                    <TrendingTag kind={kind} id={item.id} className="browser-row__trending" />
                   </span>
-                  {(item.liked || item.saved) && (
-                    <span className="browser-row__heart" aria-label="Saved">♥</span>
+                  {/* A ticket for a show you RSVP'd to, a heart for anything you saved. */}
+                  {(item.rsvp || item.liked || item.saved) && (
+                    <span className="browser-row__marks">
+                      {item.rsvp && <TicketIcon className="browser-row__ticket" aria-label="RSVP'd" role="img" aria-hidden={undefined} />}
+                      {(item.liked || item.saved) && <span className="browser-row__heart" aria-label="Saved">♥</span>}
+                    </span>
                   )}
                 </button>
               </li>
@@ -139,7 +148,7 @@ function MediaBrowser({
 
         <div className="browser__info">
           <div>
-            <h2 className="browser__name">{titleOf(selected)}</h2>
+            <h2 className="browser__name">{titleOf(selected)} <CountBubbles kind={kind} item={selected} /></h2>
             {detailsOf(selected).filter(Boolean).map((line, i) => (
               <p key={i} className="browser__meta">{line}</p>
             ))}
@@ -148,6 +157,7 @@ function MediaBrowser({
             </p>
           </div>
           <div className="browser__actions">
+            {kind === 'show' && <RsvpButton id={selected.id} name={titleOf(selected)} withLabel />}
             <FavoriteButton kind={kind} id={selected.id} name={titleOf(selected)} withLabel />
             <Link to={`/add-music/${kind}/photos?id=${selected.id}`} state={{ background: location }} className="button button--light">
               Manage photos

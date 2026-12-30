@@ -9,6 +9,7 @@ export const emptyItem = () => ({
   city: null, // picked from the city search (see utils/city.js)
   contacts: [EMPTY_CONTACT],
   photos: [], // { url (preview), file } for each; the first is the cover
+  hide_saves: false, // "Hide Save Count"
 })
 
 // What's wrong with it before sending, or '' if nothing (each contact needs its type picked).
@@ -30,5 +31,6 @@ export async function itemRequestData(kind, item) {
     images,
     image: images[0] ?? null, // the cover, for anything that still reads `image`
     contact: contacts.length ? contacts : null, // every filled-in contact, or null for none
+    ...(item.hide_saves && { hide_saves: true }), // only sent when switched on
   }
 }

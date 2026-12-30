@@ -13,9 +13,10 @@ import { useTodayKey } from '../hooks/useTodayKey'
 import { formatDayDate, formatShortDate } from '../utils/dates'
 import PriceTag from '../components/PriceTag'
 import { NO_BAND, bandNamesOf, bandsOf, venuePhotoFor } from '../utils/shows'
+import TrendingTag from '../components/TrendingTag'
 
 function ShowsPage() {
-  const { shows, bands, venues, loading } = useData()
+  const { shows, bands, venues, loading, isTrending } = useData()
   const todayKey = useTodayKey()
 
   // A show only stores its bands' ids (like 'b2'), so look the bands up to get their names.
@@ -40,7 +41,10 @@ function ShowsPage() {
     const showBands = bandsOf(show, bands)
     return [
       `${formatDayDate(show.date)}${show.date < todayKey ? ' (past)' : ''}`,
-      show.price && <PriceTag price={show.price} />,
+      // The price tag, with the gold "Trending" tag beside it when the show is trending.
+      (show.price || isTrending('show', show.id)) && (
+        <span className="tag-row"><PriceTag price={show.price} /><TrendingTag kind="show" id={show.id} /></span>
+      ),
       <>
         {showBands.length === 0 ? NO_BAND : (
           <>

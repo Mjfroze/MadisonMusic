@@ -60,13 +60,18 @@ const PROFILE_FIELDS = Object.keys(EMPTY_PROFILE)
 
 // Fetches the lists at once. It only RETURNS the data; DataProvider stores it.
 async function fetchAll() {
-  const [showsRes, bandsRes, venuesRes, ownersRes] = await Promise.all([
+  const [showsRes, bandsRes, venuesRes, ownersRes, countsRes, trendingRes] = await Promise.all([
     // 'bandId:band_id' renames the database column band_id to bandId,
     // the name the rest of the app already uses.
     supabase.from('shows').select('*, bandId:band_id').order('date'),
     supabase.from('bands').select('*').order('name'),
     supabase.from('venues').select('*').order('name'),
     supabase.from('owners').select('user_id, band_id, venue_id'),
+    // How many accounts saved / RSVP'd to each show, band and venue (part 5 of
+    // supabase/pending_changes.sql). Hidden counts come back empty.
+    supabase.rpc('item_counts'),
+    // Which shows / bands / venues are trending this week (part 6 of pending_changes.sql).
+    supabase.rpc('trending_items'),
   ])
   const error = showsRes.error || bandsRes.error || venuesRes.error
   if (error) console.error('Could not load data from Supabase:', error.message)
@@ -80,6 +85,12 @@ async function fetchAll() {
     bands: bandsRes.data ?? [],
     venues: venuesRes.data ?? [],
     owners: ownersRes.data ?? [],
+    // { 'show:<id>': { saves, rsvps }, ... }, or null if the counts aren't set up yet (then no
+    // counts are shown anywhere).
+    // 'show:<id>' for every trending item (none until the SQL is run).
+    trending: new Set(trendingRes.error ? [] : (trendingRes.data ?? []).map((r) => `${r.kind}:${r.item_id}`)),
+    counts: countsRes.error ? null : Object.fromEntries((countsRes.data ?? [])
+      .map((c) => [`${c.kind}:${c.item_id}`, { saves: c.saves, rsvps: c.rsvps }])),
   }
 }
 
@@ -167,6 +178,9 @@ function DataProvider({ children }) {
   const [rawBands, setBands] = useState([])
   const [rawVenues, setVenues] = useState([])
   const [owners, setOwners] = useState([])
+  // Save / RSVP counts (see fetchAll), or null when they aren't available.
+  const [counts, setCounts] = useState(null)
+  const [trending, setTrending] = useState(() => new Set())
   const [loading, setLoading] = useState(true)
   // This browser's own hearts, used while logged out.
   // This device's Accessibility settings.
@@ -182,6 +196,8 @@ function DataProvider({ children }) {
     setBands(data.bands)
     setVenues(data.venues)
     setOwners(data.owners)
+    setCounts(data.counts)
+    setTrending(data.trending)
     setLoading(false)
   }, [])
 
@@ -238,27 +254,42 @@ function DataProvider({ children }) {
   // ...or, for an account with none yet, the database flags.
   const favoriteIds = useMemo(
     () =>
-      !userId ? { band: [], venue: [], show: [] }
-        : favorites ?? {
-          band: rawBands.filter((b) => b.liked).map((b) => b.id),
-          venue: rawVenues.filter((v) => v.saved).map((v) => v.id),
-          show: rawShows.filter((s) => s.saved).map((s) => s.id),
-        },
+      !userId ? { band: [], venue: [], show: [], rsvp: [] }
+        : favorites
+          // `rsvp` (the shows they RSVP'd to) is newer than the hearts, so older accounts lack it.
+          ? { band: [], venue: [], show: [], ...favorites, rsvp: favorites.rsvp ?? [] }
+          : {
+            band: rawBands.filter((b) => b.liked).map((b) => b.id),
+            venue: rawVenues.filter((v) => v.saved).map((v) => v.id),
+            show: rawShows.filter((s) => s.saved).map((s) => s.id),
+            rsvp: [],
+          },
     [userId, favorites, rawBands, rawVenues, rawShows],
   )
 
   // Adds the item if it isn't a favorite yet, removes it if it is.
+  // kind: 'show' | 'band' | 'venue' (the hearts) or 'rsvp' (a show's RSVP).
   const toggleFavorite = useCallback(
     (kind, id) => {
       const current = favoriteIds[kind] ?? []
+      const adding = !current.includes(id)
       const next = {
         ...favoriteIds,
-        [kind]: current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
+        [kind]: adding ? [...current, id] : current.filter((x) => x !== id),
       }
       // Only logged-in accounts can save (and only once their hearts have loaded).
       if (!userId || !accountReady) return
       setAccount((prev) => ({ ...prev, favorites: next }))
       saveToAccount('account_private', userId, { favorites: next })
+      // Move the count by one straight away (the database adds it up again on the next load).
+      setCounts((prev) => {
+        if (!prev) return prev
+        const key = kind === 'rsvp' ? `show:${id}` : `${kind}:${id}`
+        const field = kind === 'rsvp' ? 'rsvps' : 'saves'
+        const entry = prev[key] ?? { saves: 0, rsvps: 0 }
+        if (entry[field] === null) return prev // hidden
+        return { ...prev, [key]: { ...entry, [field]: Math.max(0, entry[field] + (adding ? 1 : -1)) } }
+      })
     },
     [favoriteIds, userId, accountReady],
   )
@@ -333,7 +364,7 @@ function DataProvider({ children }) {
     [rawVenues, favoriteIds],
   )
   const shows = useMemo(
-    () => rawShows.map((s) => ({ ...s, saved: favoriteIds.show.includes(s.id) })),
+    () => rawShows.map((s) => ({ ...s, saved: favoriteIds.show.includes(s.id), rsvp: favoriteIds.rsvp.includes(s.id) })),
     [rawShows, favoriteIds],
   )
 
@@ -347,6 +378,18 @@ function DataProvider({ children }) {
       refresh,
       toggleFavorite,
       isFavorite: (kind, id) => (favoriteIds[kind] ?? []).includes(id),
+      // An item's counts: { saves, rsvps } (null = hidden by the show / band / venue), or null
+      // when counts aren't available at all. `item` is the show / band / venue object.
+      countsFor: (kind, item) => {
+        if (!counts || !item) return null
+        const entry = counts[`${kind}:${item.id}`] ?? { saves: 0, rsvps: 0 }
+        return {
+          saves: item.hide_saves ? null : entry.saves,
+          rsvps: kind !== 'show' || item.hide_rsvps ? null : entry.rsvps,
+        }
+      },
+      // True when the show / band / venue gets the gold "Trending" tag.
+      isTrending: (kind, id) => trending.has(`${kind}:${id}`),
       updateProfile,
       // The logged-in user (has .email and .id), or null when logged out.
       user: session?.user ?? null,
@@ -365,7 +408,7 @@ function DataProvider({ children }) {
       ownedVenueIds,
       signOut,
     }),
-    [shows, bands, venues, profile, loading, refresh, toggleFavorite, favoriteIds, updateProfile,
+    [shows, bands, venues, profile, loading, refresh, toggleFavorite, favoriteIds, counts, trending, updateProfile,
       session, userId, accountReady, account, owners, ownedBandIds, ownedVenueIds, signOut, updatePrivacy],
   )
 

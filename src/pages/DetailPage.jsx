@@ -17,6 +17,7 @@ import Carousel from '../components/Carousel'
 import ContactLink from '../components/ContactLink'
 import { contactsOf } from '../utils/contact'
 import FavoriteButton from '../components/FavoriteButton'
+import CountBubbles from '../components/CountBubbles'
 import { useData } from '../context/DataContext'
 import { useTodayKey } from '../hooks/useTodayKey'
 import { photosOf } from '../utils/photos'
@@ -24,6 +25,7 @@ import { bandNamesOf, nextShowAtVenue, nextShowForBand } from '../utils/shows'
 import NextShowLine from '../components/NextShowLine'
 import { cityShort } from '../utils/city'
 import OwnerEditModal from '../components/OwnerEditModal'
+import TrendingTag from '../components/TrendingTag'
 
 function DetailPage({ kind }) {
   // Passed to the form links, so their popups open over this page (see App.jsx).
@@ -73,10 +75,14 @@ function DetailPage({ kind }) {
         <div className="detail__text">
           <div className="detail__heading">
             <h2>{item.name}</h2>
+            {/* "12 ♥": how many saved it (unless the band / venue hides it). */}
+            <CountBubbles kind={kind} item={item} />
             <FavoriteButton kind={kind} id={item.id} name={item.name} withLabel />
           </div>
           {/* Bands have a genre; venues have tags. Show whichever applies. */}
           <p>{isBand ? item.genre : (item.tags ?? []).join(', ')}</p>
+          {/* The gold "Trending" tag, when it's trending this week. */}
+          <TrendingTag kind={kind} id={item.id} className="detail__trending" />
           {/* Their city, like "Madison, WI" (see utils/city.js). */}
           {item.city?.name && <p className="detail__city">{cityShort(item.city)}</p>}
           {/* The next show, linking to that show's page. Bands: "date | venue | price";

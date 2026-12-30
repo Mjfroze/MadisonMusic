@@ -3,6 +3,7 @@ import ModalCard from './ModalCard'
 import PhotoManager from './PhotoManager'
 import PriceInput from './PriceInput'
 import DateTimeField from './DateTimeField'
+import HideCountsField from './HideCountsField'
 import { errorMessage, submitRequest, uploadPhotos } from '../lib/requests'
 import { formatPrice } from '../utils/price'
 import { joinDateTime } from '../utils/dates'
@@ -21,6 +22,9 @@ function ShowEditModal({ show, onClose }) {
     // The box takes just the number ('$15' -> '15'); "Free" starts as 0.
     price: show.price === 'Free' ? '0' : (show.price ?? '').replace(/^\$/, ''),
     description: show.description ?? '',
+    // "Hide Save Count" / "Hide RSVP Count"
+    hide_saves: Boolean(show.hide_saves),
+    hide_rsvps: Boolean(show.hide_rsvps),
   })
   const original = photosOf(show)
   const [photos, setPhotos] = useState(original.map((url) => ({ url, file: null })))
@@ -40,6 +44,8 @@ function ShowEditModal({ show, onClose }) {
       const price = form.price.trim() ? formatPrice(form.price) : null
       if ((price ?? '') !== (show.price ?? '')) data.price = price
       if (form.description.trim() !== (show.description ?? '').trim()) data.description = form.description.trim()
+      if (form.hide_saves !== Boolean(show.hide_saves)) data.hide_saves = form.hide_saves
+      if (form.hide_rsvps !== Boolean(show.hide_rsvps)) data.hide_rsvps = form.hide_rsvps
       const photosChanged = photos.length !== original.length || photos.some((p, i) => p.file || p.url !== original[i])
       if (photosChanged) {
         const urls = await uploadPhotos(photos)
@@ -69,6 +75,8 @@ function ShowEditModal({ show, onClose }) {
         <textarea value={form.description} onChange={setField('description')} />
       </label>
       <PhotoManager label="Photos" photos={photos} onChange={setPhotos} />
+      <HideCountsField kind="show" value={form}
+        onChange={(next) => setForm((f) => ({ ...f, hide_saves: next.hide_saves, hide_rsvps: next.hide_rsvps }))} />
     </ModalCard>
   )
 }

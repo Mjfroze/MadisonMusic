@@ -52,21 +52,24 @@ function Section({ title, tone, emptyText, browseTo, children, count }) {
 
 // Props: `id` - put on the heading's box, so links can scroll straight to My Music.
 function MyMusic({ id }) {
-  const { bands, venues, shows } = useData()
+  const { bands, venues, shows, profile } = useData()
 
   // .filter(...) keeps only the items where the test is true.
   // "Saved" bands are the ones with liked = true; venues and shows use saved = true.
   const savedBands = bands.filter((b) => b.liked)
   const savedVenues = venues.filter((v) => v.saved)
-  // Saved shows are also sorted by date (soonest first).
-  const savedShows = shows.filter((s) => s.saved).sort((a, b) => a.date.localeCompare(b.date))
+  // Saved shows, and shows they RSVP'd to (those show a filled ticket by the heart), sorted by
+  // date (soonest first).
+  const savedShows = shows.filter((s) => s.saved || s.rsvp).sort((a, b) => a.date.localeCompare(b.date))
 
   return (
     // Drawn OUTSIDE the profile's own box (see ProfilePage), so the profile's bigger text
     // sizes don't change how these cards look.
     <section id={id} className="page my-music" aria-labelledby="my-music-heading">
       {/* The heading: dark red text with a dark red line under it, marking the new section. */}
-      <h2 id="my-music-heading" className="my-music__heading">My Music</h2>
+      <h2 id="my-music-heading" className="my-music__heading">
+        {profile?.username ? `${profile.username}’s Music` : 'My Music'}
+      </h2>
 
       {/* Same order as the sidebar: Shows, Bands, Venues. */}
       <Section title="Saved Shows" tone="red" emptyText="No saved shows yet." browseTo="/shows" count={savedShows.length}>

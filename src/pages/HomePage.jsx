@@ -55,6 +55,8 @@ function HomePage() {
           s.saved
           || bandsOf(s, bands).some((b) => b.liked)
           || savedVenueNames.has(s.venue.trim().toLowerCase()),
+        // `rsvp` (the show was RSVP'd to) comes from DataProvider; the calendar colors those
+        // days in the second favorite color, over the saved color.
       }))
       .sort((a, b) => a.date.localeCompare(b.date))
 

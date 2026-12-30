@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useData } from '../context/DataContext'
-import { isReddish, patternImage, shadesFor } from '../utils/colors'
+import { UNPICKED_FAV_COLOR, UNPICKED_FAV_COLOR2, isReddish, patternImage, shadesFor } from '../utils/colors'
 import { formatDayDate, formatLongDate, toKey } from '../utils/dates'
 import { coverOf } from '../utils/photos'
 import { venuePhotoFor } from '../utils/shows'
 import PriceTag from './PriceTag'
+import TrendingTag from './TrendingTag'
+import { TicketIcon } from './Icons'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
@@ -24,19 +26,30 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
 const PRESS_MS = 150
 function Calendar({ showsByDate }) {
   const { venues, profile } = useData() // venues: for each show's photo in the day popup
+  // The page the calendar is on: the Add Show form opens over it (see "+ Add show?" below).
+  const location = useLocation()
 
   // Days with a SAVED show/band/venue use the profile's favorite color (days with other
   // shows stay Madison red). If the favorite color is a shade of red it would blend in with
-  // those, so the second favorite is used instead; if that's red too, the original orange.
+  // those, so the second favorite is used instead; if that's red too, red with the heart.
   // The color becomes a dark border + light fill (see shadesFor); text always stays black.
-  const savedHex = [profile.favColor, profile.favColor2].find((c) => c && !isReddish(c))
+  // Before a favorite color is picked, saved days are red, like the heart.
+  const savedHex = profile.favColor && profile.favColor !== UNPICKED_FAV_COLOR
+    ? [profile.favColor, profile.favColor2].find((c) => c && c !== UNPICKED_FAV_COLOR2 && !isReddish(c))
+    : null
   const savedColors = savedHex ? shadesFor(savedHex) : null
   // A favorite PATTERN is drawn on those days too, but faint (20% strength), so the
   // calendar doesn't get cluttered.
-  const colorVars = savedColors
-    ? { '--cal-saved-border': savedColors.border, '--cal-saved-fill': savedColors.fill,
-      '--cal-saved-pattern': patternImage(savedHex, 0.2) }
-    : {}
+  // Days with a show they RSVP'd to use the SECOND favorite color (orange until it's picked),
+  // and win over the saved color when a day has both.
+  const rsvpHex = profile.favColor2 && profile.favColor2 !== UNPICKED_FAV_COLOR2 ? profile.favColor2 : null
+  const rsvpColors = rsvpHex ? shadesFor(rsvpHex) : null
+  const colorVars = {
+    ...(savedColors && { '--cal-saved-border': savedColors.border, '--cal-saved-fill': savedColors.fill,
+      '--cal-saved-pattern': patternImage(savedHex, 0.2) }),
+    ...(rsvpColors && { '--cal-rsvp-border': rsvpColors.border, '--cal-rsvp-fill': rsvpColors.fill,
+      '--cal-rsvp-pattern': patternImage(rsvpHex, 0.2) }),
+  }
 
   const today = new Date()
   // `viewDate` is the first day of the month currently being viewed. It starts on this month.
@@ -72,7 +85,8 @@ function Calendar({ showsByDate }) {
   // Stop a pending "open the popup" timer if the calendar goes away first.
   useEffect(() => () => clearTimeout(pressTimer.current), [])
 
-  // Clicking a day with shows: darken it briefly, then open its popup. Clicking the day whose
+  // Clicking any day: darken it briefly, then open
+  // its popup: the day's shows, and a "+ Add show?" button. Clicking the day whose
   // popup is already open closes it instead.
   const handleDayClick = (key) => {
     clearTimeout(pressTimer.current)
@@ -186,8 +200,7 @@ function Calendar({ showsByDate }) {
         </button>
       </div>
 
-      {/* Screen readers skip the plain day numbers and weekday labels (the day buttons say
-          their full date), so they hear just the days that have shows. */}
+      {/* Screen readers skip the weekday labels: each day button says its full date. */}
       <div className="calendar__grid" ref={gridRef}>
         {/* The Sun, Mon, Tue... labels across the top. */}
         {WEEKDAYS.map((d) => (
@@ -196,9 +209,13 @@ function Calendar({ showsByDate }) {
 
         {/* One box for each day. */}
         {visibleCells.map(({ date, key, inMonth }, index) => {
-          const shows = showsByDate[key] || [] // shows on this day (empty list if none)
+          // Shows on this day (empty list if none): earliest time first (shows with no time
+          // last), then A to Z by band name.
+          const shows = [...(showsByDate[key] || [])].sort((a, b) =>
+            (a.time ?? '99:99').localeCompare(b.time ?? '99:99') || (a.bandName ?? '').localeCompare(b.bandName ?? ''))
           const hasShow = shows.length > 0
           const hasFavorite = shows.some((s) => s.favorite) // any saved show, band or venue?
+          const hasRsvp = shows.some((s) => s.rsvp) // any show they RSVP'd to? (wins over saved)
           const isOpen = openKey === key
           // Which way the popup lines up, so it doesn't run off the side of the screen:
           // days in the first two columns open to the right, the last two to the left.
@@ -210,55 +227,60 @@ function Calendar({ showsByDate }) {
             'calendar__day',
             !inMonth && 'calendar__day--outside', // grayed out (belongs to another month)
             key === todayKey && 'calendar__day--today', // bold (today)
-            hasShow && (hasFavorite ? 'calendar__day--liked' : 'calendar__day--show'), // orange or red box
+            // The day's box: RSVP color, saved color, or red.
+            hasShow && (hasRsvp ? 'calendar__day--rsvp' : hasFavorite ? 'calendar__day--liked' : 'calendar__day--show'),
+            !hasShow && 'calendar__day--empty', // no shows yet, but can be clicked to add one
             pressedKey === key && 'calendar__day--pressed', // briefly darkened after a click
             isOpen && 'calendar__day--open',
           ].filter(Boolean).join(' ')
 
           return (
             <div key={key} className="calendar__cell" data-day={key}>
-              {hasShow ? (
+              {/* Every day is a button (past days too): it opens the day's shows and
+                  "+ Add show?". */}
                 <button type="button" className={classes} onClick={() => handleDayClick(key)}
                   aria-expanded={isOpen}
-                  aria-label={`${key === todayKey ? 'Today, ' : ''}${formatLongDate(key)}: ${shows.length} show${shows.length === 1 ? '' : 's'}${hasFavorite ? ', including something you saved' : ''}`}>
+                  aria-label={`${key === todayKey ? 'Today, ' : ''}${formatLongDate(key)}: ${hasShow ? `${shows.length} show${shows.length === 1 ? '' : 's'}` : 'no shows, add one'}${hasRsvp ? ', including a show you RSVP’d to' : ''}${hasFavorite ? ', including something you saved' : ''}`}>
                   {date.getDate()}
-                  {/* Saved days get a small heart too, so they differ by more than color. */}
-                  {hasFavorite && <span className="calendar__heart" aria-hidden="true">♥</span>}
+                  {/* Saved days get a small heart (in the saved color), RSVP days a small ticket,
+                      so they differ by more than color. A day with both shows both icons, on
+                      the RSVP color. */}
+                  {(hasFavorite || hasRsvp) && (
+                    <span className="calendar__icons" aria-hidden="true">
+                      {hasFavorite && <span className="calendar__heart">♥</span>}
+                      {hasRsvp && <TicketIcon className="calendar__ticket" />}
+                    </span>
+                  )}
                   {/* A small dot in the corner with how many shows are on this day. */}
-                  <span className="calendar__count" aria-hidden="true">{shows.length}</span>
+                  {hasShow && <span className="calendar__count" aria-hidden="true">{shows.length}</span>}
                 </button>
-              ) : (
-                <div className={classes} aria-hidden={key !== todayKey}>
-                  {key === todayKey ? (
-                    <>
-                      <span aria-hidden="true">{date.getDate()}</span>
-                      <span className="visually-hidden">Today, {formatLongDate(key)}: no shows</span>
-                    </>
-                  ) : date.getDate()}
-                </div>
-              )}
 
               {/* The speech-bubble popup. Its little point (CSS ::before) aims up at the day. */}
               {isOpen && (
                 <div className={`day-popup day-popup--${align}`} role="dialog"
-                  aria-label={`Shows on ${formatLongDate(key)}`}>
+                  aria-label={hasShow ? `Shows on ${formatLongDate(key)}` : `Add a show on ${formatLongDate(key)}`}>
                   <p className="day-popup__date">{formatDayDate(key)}</p>
-                  <ul className="day-popup__list">
+                  {/* The list scrolls when a day has more shows than fit. */}
+                  {hasShow && <ul className="day-popup__list">
                     {/* Each show is a mini card: its photo, the band(s), the venue and a price tag. */}
                     {shows.map((s) => (
                       <li key={s.id}>
                         <Link to={`/shows/${s.id}`}
-                          className={`show-bubble ${s.favorite ? 'show-bubble--saved' : ''}`}>
+                          className={`show-bubble ${s.rsvp ? 'show-bubble--rsvp' : s.favorite ? 'show-bubble--saved' : ''}`}>
                           <img className="show-bubble__image" src={venuePhotoFor(s, venues) ?? coverOf(s)} alt="" />
                           <span className="show-bubble__text">
                             <span className="show-bubble__title">{s.bandName}</span>
                             <span className="show-bubble__meta">@ {s.venue}</span>
-                            <PriceTag price={s.price} className="show-bubble__price" />
+                            <span className="tag-row show-bubble__price"><PriceTag price={s.price} /><TrendingTag kind="show" id={s.id} /></span>
                           </span>
                         </Link>
                       </li>
                     ))}
-                  </ul>
+                  </ul>}
+                  {/* Opens the Add Show form over this page, with the date filled in. */}
+                  <Link to="/add-music/show" state={{ background: location, date: key }} className="day-popup__add">
+                    <span aria-hidden="true">+</span> Add show?
+                  </Link>
                 </div>
               )}
             </div>
@@ -266,10 +288,20 @@ function Calendar({ showsByDate }) {
         })}
       </div>
 
-      {/* A small key explaining the colors. */}
+      {/* A small key explaining the colors. Saved and RSVP are just the color and its icon;
+          hovering (or focusing) one shows what it means. */}
       <p className="calendar__legend">
         <span className="legend-box legend-box--show" /> Show
-        <span className="legend-box legend-box--liked" /> <span className="legend-heart" aria-hidden="true">♥</span> Saved show, band or venue
+        <span className="legend-key" tabIndex={0} data-tip="Saved show, band or venue">
+          <span className="legend-box legend-box--liked" />
+          <span className="legend-heart" aria-hidden="true">♥</span>
+          <span className="visually-hidden">Saved show, band or venue</span>
+        </span>
+        <span className="legend-key" tabIndex={0} data-tip="RSVP’d show">
+          <span className="legend-box legend-box--rsvp" />
+          <TicketIcon className="legend-ticket" />
+          <span className="visually-hidden">RSVP’d show</span>
+        </span>
         <span className="legend-box legend-box--today" /> Today
       </p>
     </section>

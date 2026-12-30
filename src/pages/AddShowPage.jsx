@@ -12,6 +12,7 @@
 // ==================================================
 
 import { useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import AddBubble from '../components/AddBubble'
 import FormShell from '../components/FormShell'
 import NewItemFields from '../components/NewItemFields'
@@ -20,6 +21,7 @@ import { showToast } from '../utils/toast'
 import PhotoManager from '../components/PhotoManager'
 import PriceInput from '../components/PriceInput'
 import DateTimeField from '../components/DateTimeField'
+import HideCountsField from '../components/HideCountsField'
 import { useData } from '../context/DataContext'
 import { errorMessage, sentMessage, submitRequest, uploadPhotos } from '../lib/requests'
 import { emptyItem, itemProblem, itemRequestData } from '../utils/newItem'
@@ -64,7 +66,9 @@ function AddShowPage() {
   // bands and venues fill the dropdown menus.
   const { bands, venues } = useData()
 
-  const [form, setForm] = useState({ venue: '', date: '', time: null, price: '', description: '' })
+  // Opened from a calendar day's "+ Add show?" button: that day is filled in.
+  const location = useLocation()
+  const [form, setForm] = useState({ venue: '', date: location.state?.date ?? '', time: null, price: '', description: '', hide_saves: false, hide_rsvps: false })
   // The bands, in order (the first is the headliner). Each is either picked from the list
   // (id) or brand new (item, from emptyItem()). `key` only keeps React's rows apart.
   const nextKey = useRef(1)
@@ -140,6 +144,9 @@ function AddShowPage() {
           description: form.description.trim(),
           images,
           image: images[0] ?? null, // the cover, for anything that still reads `image`
+          // "Hide Save Count" / "Hide RSVP Count": only sent when switched on.
+          ...(form.hide_saves && { hide_saves: true }),
+          ...(form.hide_rsvps && { hide_rsvps: true }),
         },
       })
 
@@ -240,6 +247,10 @@ function AddShowPage() {
 
           { id: 'photos', label: 'Pictures', content: (
             <PhotoManager label="Show photos (optional)" photos={photos} onChange={setPhotos} />
+          ) },
+
+          { id: 'counts', label: 'Privacy', content: (
+            <HideCountsField kind="show" value={form} onChange={(next) => setForm((f) => ({ ...f, hide_saves: next.hide_saves, hide_rsvps: next.hide_rsvps }))} />
           ) },
       ]} />
     </FormShell>
